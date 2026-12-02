@@ -25,9 +25,7 @@
       cursor: grabbing;
     }
     body.pixel-mode #scene-canvas {
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      filter: contrast(1.06) saturate(1.08);
+      filter: contrast(1.07) saturate(1.10);
     }
     #crt-overlay {
       position: fixed;
@@ -39,11 +37,18 @@
       background-image:
         radial-gradient(circle at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.28) 100%),
         repeating-linear-gradient(
+          to right,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0.06) 2px,
+          rgba(0, 0, 0, 0.06) 3px
+        ),
+        repeating-linear-gradient(
           to bottom,
           rgba(0, 0, 0, 0) 0px,
           rgba(0, 0, 0, 0) 2px,
-          rgba(0, 0, 0, 0.16) 2px,
-          rgba(0, 0, 0, 0.16) 3px
+          rgba(0, 0, 0, 0.18) 2px,
+          rgba(0, 0, 0, 0.18) 3px
         );
     }
     body.pixel-mode #crt-overlay {
@@ -387,7 +392,7 @@
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: false,
+        antialias: true,
         powerPreference: 'high-performance',
       });
     } catch (err) {
@@ -457,26 +462,10 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
 
-      if (pixelMode) {
-        const aspect = w / Math.max(1, h);
-        let targetW, targetH;
-        if (aspect >= W / H) {
-          targetH = H * 2;
-          targetW = Math.round(targetH * aspect);
-        } else {
-          targetW = W * 2;
-          targetH = Math.round(targetW / aspect);
-        }
-        renderer.setPixelRatio(1);
-        renderer.setSize(targetW, targetH, false);
-        canvas.style.width = '100vw';
-        canvas.style.height = '100vh';
-      } else {
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(w, h, false);
-        canvas.style.width = '100vw';
-        canvas.style.height = '100vh';
-      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h, false);
+      canvas.style.width = '100vw';
+      canvas.style.height = '100vh';
     }
     window.addEventListener('resize', updateRendererSize);
     updateRendererSize();
