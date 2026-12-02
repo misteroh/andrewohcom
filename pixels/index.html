@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Pixel Dioramas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0b12;
+      --card: rgba(24, 18, 30, 0.78);
+      --border: rgba(255, 214, 158, 0.20);
+      --border-hover: rgba(255, 214, 158, 0.56);
+      --gold: #ffd89b;
+      --text: #f6eadc;
+      --muted: rgba(246, 234, 220, 0.66);
+    }
+    html, body {
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255, 168, 92, 0.12), transparent 42%),
+        radial-gradient(circle at 84% 18%, rgba(102, 178, 255, 0.10), transparent 46%),
+        radial-gradient(circle at 50% 95%, rgba(255, 130, 88, 0.08), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 48px 22px 44px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      margin-bottom: 34px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(255, 214, 158, 0.10);
+      border: 1px solid rgba(255, 214, 158, 0.24);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #fff6ea;
+      margin-bottom: 8px;
+    }
+    .lead {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 620px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .header-meta, .home-link {
+      font-size: 11px;
+      color: rgba(246, 234, 220, 0.56);
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(24, 18, 30, 0.62);
+      border: 1px solid rgba(255, 214, 158, 0.15);
+    }
+    .home-link {
+      color: #f2e1cc;
+      text-decoration: none;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .home-link:hover {
+      background: rgba(255, 210, 145, 0.16);
+      border-color: rgba(255, 214, 158, 0.45);
+      color: #fff6e6;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px;
+      flex: 1;
+      align-content: start;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      color: inherit;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 240, 215, 0.06);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover, .card:focus-visible {
+      transform: translateY(-4px);
+      border-color: var(--border-hover);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55), 0 0 24px rgba(255, 194, 108, 0.14);
+      outline: none;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      overflow: hidden;
+      background: #130f18;
+      border-bottom: 1px solid rgba(255, 214, 158, 0.14);
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      transition: transform 0.35s ease;
+    }
+    .thumb-wrap.portrait-crop img {
+      object-position: center 60%;
+    }
+    .card:hover .thumb-wrap img {
+      transform: scale(1.03);
+    }
+
+    .badge-row {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .pill {
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 11, 18, 0.78);
+      border: 1px solid rgba(255, 214, 158, 0.26);
+      color: #f6e7d3;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .pill-cta {
+      color: var(--gold);
+      border-color: rgba(255, 216, 155, 0.42);
+    }
+
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff5e6;
+      letter-spacing: 0.02em;
+    }
+    .card-desc {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 214, 158, 0.14);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: rgba(246, 234, 220, 0.54);
+    }
+    footer strong {
+      color: var(--gold);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <div class="eyebrow">Three.js · 3D Voxel Gallery</div>
+        <h1>Interactive Pixel Dioramas</h1>
+        <p class="lead">
+          Photo-inspired 3D pixel-art scenes built with 38,400 perspective-compensated Three.js voxels,
+          custom depth layers, animated lighting, and retro CRT Pixel Mode.
+        </p>
+      </div>
+      <div class="header-actions">
+        <div class="header-meta">3 scenes · Self-contained WebGL</div>
+        <a class="home-link" href="../">← Home</a>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="Diorama Collection">
+      <a class="card" href="./bistro-pixel-portrait/">
+        <div class="thumb-wrap">
+          <img src="./assets/thumbs/bistro-pixel-portrait.png" alt="Bistro Twilight 3D pixel art portrait" width="480" height="320" />
+          <div class="badge-row">
+            <span class="pill">240 × 160 · 38.4k voxels</span>
+            <span class="pill pill-cta">Open 3D →</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <h2 class="card-title">Bistro Twilight</h2>
+          <p class="card-desc">
+            Evening patio portrait with animated eye blinks, glinting sapphire &amp; gold jewelry, pulsing string-light bokeh, and a bubbly Aperol Spritz.
+          </p>
+        </div>
+      </a>
+
+      <a class="card" href="./bay-bridge-pixel-diorama/">
+        <div class="thumb-wrap">
+          <img src="./assets/thumbs/bay-bridge-pixel-diorama.png" alt="Bay Bridge Twilight 3D pixel art panorama" width="480" height="320" />
+          <div class="badge-row">
+            <span class="pill">240 × 160 · 38.4k voxels</span>
+            <span class="pill pill-cta">Open 3D →</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <h2 class="card-title">Bay Bridge Twilight</h2>
+          <p class="card-desc">
+            San Francisco sunset vista across 7 depth planes featuring Sutro Tower, cyan-crowned Salesforce Tower, Bay Bridge spans, and sloped Bay water.
+          </p>
+        </div>
+      </a>
+
+      <a class="card" href="./rincon-frenchie-pixel-diorama/">
+        <div class="thumb-wrap portrait-crop">
+          <img src="./assets/thumbs/rincon-frenchie-pixel-diorama.png" alt="Rincon Park Frenchie 3D pixel art portrait" width="320" height="480" />
+          <div class="badge-row">
+            <span class="pill">160 × 240 · 38.4k voxels</span>
+            <span class="pill pill-cta">Open 3D →</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <h2 class="card-title">Rincon Park Frenchie</h2>
+          <p class="card-desc">
+            Sunny Embarcadero park portrait of a smiling pied French Bulldog in a sage-mint harness in front of Cupid's Span and the SF skyline.
+          </p>
+        </div>
+      </a>
+    </section>
+
+    <footer>
+      <span>Controls inside each scene: <strong>Drag</strong> to orbit · <strong>Scroll</strong> to zoom · <strong>Pixel Mode</strong> for 2× CRT scanlines · <strong>H</strong> to hide UI</span>
+      <span>Built with Three.js &amp; pixel-diorama</span>
+    </footer>
+  </main>
+</body>
+</html>
