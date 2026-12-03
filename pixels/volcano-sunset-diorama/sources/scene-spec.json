@@ -8,145 +8,147 @@
   },
   "layers": [
     {
-      "id": "sunset_sky",
+      "id": "sunset_volcano_backdrop",
       "isHero": false,
-      "scroll": { "axis": "x", "speed": 0.12, "amplitude": 0.08 },
-      "z": -3.2,
-      "depth": 0.54,
+      "z": -2.85,
+      "depth": 0.52,
       "rect": [0, 0, 1, 1]
     },
     {
-      "id": "sunset_clouds",
+      "id": "terrace_foliage",
       "isHero": false,
-      "z": -2.55,
-      "depth": 0.48,
-      "minComponentPx": 36,
-      "polygon": [
-        [0.14, 0.48],
-        [0.20, 0.28],
-        [0.42, 0.11],
-        [0.64, 0.04],
-        [1.0, 0.04],
-        [1.0, 0.72],
-        [0.14, 0.72]
-      ],
-      "colorFilter": [
-        { "minRedMinusBlue": 8 },
-        { "maxLum": 95, "maxBlueMinusRed": 2 }
-      ]
-    },
-    {
-      "id": "volcano_peak",
-      "isHero": false,
-      "z": -1.95,
-      "depth": 0.46,
-      "polygon": [
-        [0.40, 0.80],
-        [0.575, 0.57],
-        [0.74, 0.565],
-        [0.88, 0.78]
-      ],
-      "colorFilter": { "maxLum": 62 }
-    },
-    {
-      "id": "right_tree",
-      "isHero": false,
-      "z": -1.25,
-      "depth": 0.40,
       "minComponentPx": 4,
-      "rect": [0.80, 0.05, 0.94, 0.45],
+      "z": { "type": "slope", "axis": "y", "from": 0.48, "to": 1.0, "base": -1.25, "delta": 0.85 },
+      "depth": 0.42,
+      "rect": [0.0, 0.05, 1.0, 1.0],
       "colorFilter": [
-        { "maxLum": 105, "maxRedMinusBlue": 40 },
-        { "maxLum": 85 }
-      ]
-    },
-    {
-      "id": "terrace_hedge",
-      "isHero": false,
-      "minComponentPx": 24,
-      "z": { "type": "slope", "axis": "y", "from": 0.48, "to": 1.0, "base": -1.25, "delta": 0.95 },
-      "depth": 0.44,
-      "polygon": [
-        [0.0, 0.48],
-        [0.12, 0.50],
-        [0.24, 0.58],
-        [0.28, 0.71],
-        [0.45, 0.67],
-        [1.0, 0.63],
-        [1.0, 1.0],
-        [0.0, 1.0]
-      ],
-      "colorFilter": [
-        { "maxLum": 76 },
-        { "minG": 40, "maxB": 72, "maxLum": 140 },
+        { "rect": [0.80, 0.05, 0.94, 0.45], "maxLum": 105, "maxRedMinusBlue": 40 },
+        { "rect": [0.80, 0.05, 0.94, 0.45], "maxLum": 85 },
+        {
+          "polygon": [
+            [0.0, 0.48],
+            [0.12, 0.50],
+            [0.24, 0.58],
+            [0.28, 0.71],
+            [0.45, 0.67],
+            [1.0, 0.63],
+            [1.0, 1.0],
+            [0.0, 1.0]
+          ],
+          "maxLum": 76
+        },
+        {
+          "polygon": [
+            [0.0, 0.48],
+            [0.12, 0.50],
+            [0.24, 0.58],
+            [0.28, 0.71],
+            [0.45, 0.67],
+            [1.0, 0.63],
+            [1.0, 1.0],
+            [0.0, 1.0]
+          ],
+          "minG": 40,
+          "maxB": 72,
+          "maxLum": 140
+        },
         { "rect": [0.0, 0.48, 0.22, 0.68], "maxLum": 95, "maxRedMinusBlue": 38 },
         { "rect": [0.58, 0.79, 1.0, 0.96], "minLum": 0 }
       ]
     },
     {
-      "id": "woman_silhouette",
+      "id": "woman_wine",
       "isHero": true,
       "cutout": false,
+      "minComponentPx": 4,
       "z": -0.25,
       "depth": 0.30,
-      "polygon": [
-        [0.295, 0.456],
-        [0.332, 0.458],
-        [0.346, 0.485],
-        [0.360, 0.54],
-        [0.402, 0.598],
-        [0.440, 0.999],
-        [0.188, 0.999],
-        [0.195, 0.665],
-        [0.236, 0.57],
-        [0.254, 0.51],
-        [0.268, 0.478]
+      "polygons": [
+        [
+          [0.295, 0.456],
+          [0.332, 0.458],
+          [0.346, 0.485],
+          [0.360, 0.54],
+          [0.402, 0.598],
+          [0.440, 0.999],
+          [0.188, 0.999],
+          [0.195, 0.665],
+          [0.236, 0.57],
+          [0.254, 0.51],
+          [0.268, 0.478]
+        ],
+        [
+          [0.344, 0.515],
+          [0.415, 0.538],
+          [0.415, 0.596],
+          [0.342, 0.596]
+        ]
       ],
       "colorFilter": [
-        { "maxLum": 72 },
-        { "minR": 100, "maxLum": 225, "minRedMinusBlue": 15 }
+        { "rect": [0.342, 0.515, 0.415, 0.596], "maxRedMinusBlue": 38 },
+        { "rect": [0.342, 0.515, 0.415, 0.596], "maxLum": 72 },
+        {
+          "polygon": [
+            [0.295, 0.456],
+            [0.332, 0.458],
+            [0.346, 0.485],
+            [0.360, 0.54],
+            [0.402, 0.598],
+            [0.440, 0.999],
+            [0.188, 0.999],
+            [0.195, 0.665],
+            [0.236, 0.57],
+            [0.254, 0.51],
+            [0.268, 0.478]
+          ],
+          "maxLum": 72
+        },
+        {
+          "polygon": [
+            [0.295, 0.456],
+            [0.332, 0.458],
+            [0.346, 0.485],
+            [0.360, 0.54],
+            [0.402, 0.598],
+            [0.440, 0.999],
+            [0.188, 0.999],
+            [0.195, 0.665],
+            [0.236, 0.57],
+            [0.254, 0.51],
+            [0.268, 0.478]
+          ],
+          "minR": 100,
+          "maxLum": 225,
+          "minRedMinusBlue": 15
+        }
       ],
       "excludeZones": [
         { "rect": [0.18, 0.45, 0.256, 0.565], "colorFilter": { "minLum": 82 } },
         { "rect": [0.336, 0.456, 0.370, 0.525], "colorFilter": { "minLum": 85 } }
-      ]
-    },
-    {
-      "id": "wine_glass",
-      "isHero": true,
-      "cutout": false,
-      "minComponentPx": 4,
-      "z": -0.18,
-      "depth": 0.18,
-      "metallic": true,
-      "polygon": [
-        [0.344, 0.515],
-        [0.415, 0.538],
-        [0.415, 0.596],
-        [0.342, 0.596]
       ],
-      "colorFilter": [
-        { "maxRedMinusBlue": 38 },
-        { "maxLum": 72 }
+      "metallicZones": [
+        {
+          "rect": [0.342, 0.515, 0.415, 0.596],
+          "colorFilter": { "minLum": 100 }
+        }
       ]
     },
     {
       "id": "right_pillar",
       "isHero": false,
-      "z": 0.18,
+      "z": 0.22,
       "depth": 0.36,
       "rect": [0.932, 0, 1, 1]
     }
   ],
   "bgFill": {
     "regions": [
-      { "vMin": 0.0, "vMax": 0.72, "layerId": "sunset_clouds", "mode": "nearest", "maxSearchPx": 36 },
-      { "vMin": 0.72, "vMax": 1.0, "layerId": "terrace_hedge", "mode": "tile", "sourceRect": [0.50, 0.80, 0.75, 0.96] }
+      { "vMin": 0.0, "vMax": 0.72, "layerId": "sunset_volcano_backdrop", "mode": "nearest", "maxSearchPx": 36 },
+      { "vMin": 0.72, "vMax": 1.0, "layerId": "terrace_foliage", "mode": "tile", "sourceRect": [0.50, 0.80, 0.75, 0.96] }
     ],
     "extraLayers": [
-      { "layerId": "sunset_sky" },
-      { "layerId": "sunset_clouds", "rect": [0.10, 0.04, 1, 0.76], "extendDownPx": 32, "skipColorFilter": [{ "maxLum": 108 }, { "minLum": 210 }] },
-      { "layerId": "terrace_hedge", "rect": [0.0, 0.65, 1.0, 1.0], "fullRect": true, "extendDownPx": 0, "skipColorFilter": { "minLum": 80 } }
+      { "layerId": "sunset_volcano_backdrop", "skipColorFilter": [{ "maxLum": 108 }, { "minLum": 210 }] },
+      { "layerId": "terrace_foliage", "rect": [0.0, 0.65, 1.0, 1.0], "fullRect": true, "extendDownPx": 0, "skipColorFilter": { "minLum": 80 } }
     ]
   },
   "effects": {

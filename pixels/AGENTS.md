@@ -15,6 +15,7 @@ This directory (`pixels/`) is a self-contained workspace for generating and publ
 
 ## Project Conventions
 
+- **Layer cap (3–4 max)**: Constrain every diorama to 3–4 depth layers max (`L0` far backdrop, 1–2 midground planes, unified hero subject, optional foreground frame) — enforced by `build_diorama_data.mjs`. Keep `scroll` disabled and never paste `--bg-image` as occluded fill.
 - **Per-diorama bundles (`<slug>/`)**: Each scene contains `index.html`, `README.md`, and `<slug>/sources/` (`reference.jpg`, `pixel_art.jpg`, `bg_plate.jpg`, `scene-spec.json`) so any diorama can be re-iterated cleanly on any machine or paired with future reference-photo comparison views.
 - **Grid resolution**: Build at `480 × 320` for 3:2, `320 × 480` for 2:3, and `384 × 384` for 1:1 (about 153,600 pixels). Do not drop back to `240 × 160`.
 - **Gallery (`index.html` + `assets/thumbs/<slug>.png`)**: Generate `480×320` (`320×480` for portrait) nearest-neighbor thumbnails from `preview_quantized.png` and add a matching card to `index.html`.

@@ -27,131 +27,83 @@
   },
   "layers": [
     {
-      "id": "sunny_sky",
+      "id": "sky_city_backdrop",
       "isHero": false,
-      "scroll": { "axis": "x", "speed": 0.1, "amplitude": 0.08 },
-      "z": -3.20,
-      "depth": 0.54
+      "z": -2.85,
+      "depth": 0.52,
+      "rect": [0, 0, 1, 1]
     },
     {
-      "id": "sf_buildings",
+      "id": "park_ground",
       "isHero": false,
-      "polygon": [
-        [0.0, 0.21],
-        [0.14, 0.21],
-        [0.16, 0.198],
-        [0.255, 0.198],
-        [0.27, 0.25],
-        [0.375, 0.255],
-        [0.385, 0.435],
-        [0.515, 0.435],
-        [0.525, 0.34],
-        [0.60, 0.295],
-        [0.695, 0.295],
-        [0.705, 0.36],
-        [0.81, 0.36],
-        [0.82, 0.29],
-        [1.0, 0.255],
-        [1.0, 0.61],
-        [0.0, 0.61]
-      ],
-      "z": -2.65,
-      "depth": 0.62
-    },
-    {
-      "id": "park_trees_hedge",
-      "isHero": false,
-      "rect": [0.0, 0.495, 1.0, 0.625],
+      "rect": [0.0, 0.495, 1.0, 1.0],
       "colorFilter": [
         { "rect": [0.165, 0.495, 0.335, 0.605], "maxB": 105, "maxBlueMinusRed": 4 },
         { "rect": [0.615, 0.495, 0.755, 0.605], "maxR": 142, "maxB": 88, "maxRedMinusGreen": 22 },
         { "rect": [0.0, 0.575, 1.0, 0.625], "maxLum": 125, "maxBlueMinusRed": 8 },
         { "rect": [0.0, 0.545, 0.11, 0.625], "minLum": 0 },
-        { "rect": [0.71, 0.545, 0.79, 0.625], "maxB": 135, "maxBlueMinusRed": 12 }
-      ],
-      "z": -1.65,
-      "depth": 0.40
-    },
-    {
-      "id": "park_lawn",
-      "isHero": false,
-      "polygon": [
-        [0.0, 0.605],
-        [1.0, 0.605],
-        [1.0, 1.0],
-        [0.0, 1.0]
+        { "rect": [0.71, 0.545, 0.79, 0.625], "maxB": 135, "maxBlueMinusRed": 12 },
+        { "rect": [0.0, 0.605, 1.0, 1.0] }
       ],
       "z": {
         "type": "slope",
         "axis": "y",
         "from": 0.605,
         "to": 1.0,
-        "base": -1.45,
-        "delta": 1.75
+        "base": -1.55,
+        "delta": 1.80
       },
-      "depth": 0.46
+      "depth": 0.44
     },
     {
-      "id": "cupids_bow_left",
+      "id": "cupids_span",
       "isHero": true,
-      "polygon": [
-        [0.0, 0.552],
-        [0.075, 0.578],
-        [0.075, 0.608],
-        [0.0, 0.592]
-      ],
-      "z": -1.10,
-      "depth": 0.30
-    },
-    {
-      "id": "cupids_arrow",
-      "isHero": true,
-      "polygon": [
-        [0.232, 0.032],
-        [0.325, 0.045],
-        [0.335, 0.005],
-        [0.375, 0.005],
-        [0.445, 0.145],
-        [0.492, 0.255],
-        [0.468, 0.312],
-        [0.590, 0.525],
-        [0.562, 0.535],
-        [0.438, 0.318],
-        [0.340, 0.245],
-        [0.265, 0.125]
+      "polygons": [
+        [
+          [0.0, 0.552],
+          [0.075, 0.578],
+          [0.075, 0.608],
+          [0.0, 0.592]
+        ],
+        [
+          [0.232, 0.032],
+          [0.325, 0.045],
+          [0.335, 0.005],
+          [0.375, 0.005],
+          [0.445, 0.145],
+          [0.492, 0.255],
+          [0.468, 0.312],
+          [0.590, 0.525],
+          [0.562, 0.535],
+          [0.438, 0.318],
+          [0.340, 0.245],
+          [0.265, 0.125]
+        ],
+        [
+          [0.790, 0.585],
+          [0.865, 0.515],
+          [0.955, 0.415],
+          [1.0, 0.375],
+          [1.0, 0.535],
+          [0.905, 0.592],
+          [0.795, 0.595]
+        ]
       ],
       "excludeZones": [
         {
           "rect": [0.22, 0.0, 0.62, 0.55],
           "colorFilter": { "minB": 148, "minG": 135, "minBlueMinusRed": 12 }
-        }
-      ],
-      "z": -1.10,
-      "depth": 0.30
-    },
-    {
-      "id": "cupids_bow_right",
-      "isHero": true,
-      "polygon": [
-        [0.790, 0.585],
-        [0.865, 0.515],
-        [0.955, 0.415],
-        [1.0, 0.375],
-        [1.0, 0.535],
-        [0.905, 0.592],
-        [0.795, 0.595]
-      ],
-      "excludeZones": [
+        },
         {
           "rect": [0.78, 0.37, 0.96, 0.58],
           "colorFilter": { "minB": 135, "minBlueMinusRed": 10 }
         }
       ],
-      "z": -1.10,
+      "z": -1.12,
       "depth": 0.30
     },
     {
-      "id": "frenchie_body",
+      "id": "frenchie",
       "isHero": true,
       "polygon": [
         [0.095, 0.818],
@@ -196,7 +148,7 @@
       "excludeZones": [
         {
           "rect": [0.09, 0.625, 0.62, 0.86],
-          "colorFilter": { "minGreenMinusRed": -8, "maxB": 112 }
+          "colorFilter": { "minGreenMinusRed": 4, "maxB": 112 }
         }
       ],
       "z": {
@@ -204,10 +156,10 @@
         "axis": "x",
         "from": 0.11,
         "to": 0.56,
-        "base": -0.46,
-        "delta": 0.12
+        "base": -0.52,
+        "delta": 0.14
       },
-      "depth": 0.32,
+      "depth": 0.34,
       "metallicZones": [
         {
           "rect": [0.41, 0.585, 0.47, 0.635],
@@ -218,31 +170,6 @@
           "colorFilter": { "minLum": 175 }
         }
       ]
-    },
-    {
-      "id": "frenchie_head",
-      "isHero": true,
-      "requireHero": true,
-      "polygon": [
-        [0.450, 0.492],
-        [0.510, 0.492],
-        [0.545, 0.532],
-        [0.585, 0.525],
-        [0.648, 0.495],
-        [0.652, 0.625],
-        [0.610, 0.655],
-        [0.515, 0.650],
-        [0.465, 0.615]
-      ],
-      "z": {
-        "type": "dome",
-        "center": [0.56, 0.575],
-        "radius": [0.115, 0.095],
-        "base": -0.22,
-        "peak": 0.14,
-        "falloff": 0.75
-      },
-      "depth": 0.34
     }
   ],
   "bgFill": {
@@ -250,20 +177,19 @@
       {
         "rect": [0.0, 0.0, 1.0, 0.605],
         "mode": "nearest",
-        "maxSearchPx": 32
+        "maxSearchPx": 32,
+        "layerId": "sky_city_backdrop"
       },
       {
         "rect": [0.0, 0.605, 1.0, 1.0],
         "mode": "nearest",
         "maxSearchPx": 35,
-        "layerId": "park_lawn"
+        "layerId": "park_ground"
       }
     ],
     "extraLayers": [
-      { "layerId": "sunny_sky", "skipColorFilter": { "maxLum": 100 } },
-      { "layerId": "sf_buildings", "rect": [0.0, 0.435, 1.0, 0.62], "fullRect": true, "extendDownPx": 32 },
-      { "layerId": "park_trees_hedge", "rect": [0.0, 0.49, 1.0, 0.63], "extendDownPx": 20 },
-      { "layerId": "park_lawn", "rect": [0.0, 0.60, 1.0, 1.0], "fullRect": true, "extendDownPx": 0 }
+      { "layerId": "sky_city_backdrop", "skipColorFilter": { "rect": [0.0, 0.0, 1.0, 0.28], "maxLum": 95 } },
+      { "layerId": "park_ground", "rect": [0.0, 0.60, 1.0, 1.0], "fullRect": true, "extendDownPx": 0 }
     ]
   },
   "effects": {
@@ -271,15 +197,15 @@
     "blinks": [],
     "bokehLights": {
       "points": [[0.78, 0.04], [0.85, 0.07]],
-      "layerId": "sunny_sky",
+      "layerId": "sky_city_backdrop",
       "color": "#fff5cc",
       "baseScale": 1.45,
       "opacity": 0.30
     },
     "sparkles": [
-      { "pos": [0.438, 0.604], "z": -0.18, "color": "#ffffff", "phase": 0.4 },
-      { "pos": [0.556, 0.715], "z": -0.14, "color": "#ffffff", "phase": 2.1 },
-      { "pos": [0.352, 0.025], "z": -0.90, "color": "#ffe8d0", "phase": 3.4 }
+      { "pos": [0.438, 0.604], "z": -0.22, "color": "#ffffff", "phase": 0.4 },
+      { "pos": [0.556, 0.715], "z": -0.18, "color": "#ffffff", "phase": 2.1 },
+      { "pos": [0.352, 0.025], "z": -0.92, "color": "#ffe8d0", "phase": 3.4 }
     ],
     "pointLights": [
       { "pos": [0.82, 0.05], "z": -1.4, "color": "#fff2cc", "intensity": 0.95, "distance": 20, "decay": 1.2 }

@@ -79,6 +79,10 @@ function lum(rgb) {
 function matchesColorFilter(rgb, f, x, y) {
   if (!f) return true;
   if (f.rect && x !== undefined && y !== undefined && !inNormRect(x, y, f.rect)) return false;
+  if (f.polygon && x !== undefined && y !== undefined) {
+    if (!f._pxPoly) f._pxPoly = expandPolygon(f.polygon);
+    if (!pointInPoly(x + 0.5, y + 0.5, f._pxPoly)) return false;
+  }
   const [r, g, b] = rgb;
   const l = lum(rgb);
   let ok = true;
@@ -310,6 +314,9 @@ const layers = spec.layers ?? [
   { id: 'background', isHero: false, z: -2.0, depth: 0.5 },
   { id: 'subject', isHero: true, z: 0.1, depth: 0.28, rect: [0.15, 0.1, 0.85, 1.0] },
 ];
+if (layers.length > 4) {
+  throw new Error(`Scene spec has ${layers.length} layers; maximum allowed is 4 (far background, 1–2 midground, hero/foreground).`);
+}
 
 function expandPolygon(poly) {
   return poly.map(([u, v]) => [
@@ -322,12 +329,17 @@ function layerExcludes(layer, rgb, x, y) {
   if (!layer.excludeZones) return false;
   for (const ez of layer.excludeZones) {
     if (ez.rect && !inNormRect(x, y, ez.rect)) continue;
+    if (ez.polygon) {
+      if (!ez._pxPoly) ez._pxPoly = expandPolygon(ez.polygon);
+      if (!pointInPoly(x + 0.5, y + 0.5, ez._pxPoly)) continue;
+    }
     if (!ez.colorFilter || matchesAnyColorFilter(rgb, ez.colorFilter, x, y)) return true;
   }
   return false;
 }
 
 function layerGeomMatch(layer, x, y) {
+  if (layer.pxPolys) return layer.pxPolys.some((p) => pointInPoly(x + 0.5, y + 0.5, p));
   if (layer.pxPoly) return pointInPoly(x + 0.5, y + 0.5, layer.pxPoly);
   if (layer.rect) return inNormRect(x, y, layer.rect);
   if (layer.pxStrip) {
@@ -363,6 +375,7 @@ const compiledLayers = layers.map((l, idx) => ({
   ...l,
   index: idx,
   pxPoly: l.polygon ? expandPolygon(l.polygon) : null,
+  pxPolys: Array.isArray(l.polygons) ? l.polygons.map(expandPolygon) : null,
   pxStrip: l.strip ? {
     ax: l.strip.p0[0] * W,
     ay: l.strip.p0[1] * H,
@@ -384,7 +397,7 @@ for (let y = 0; y < H; y++) {
       const layer = compiledLayers[li];
       if (layer.requireHero && !compiledLayers[assigned]?.isHero) continue;
 
-      if ((layer.pxPoly || layer.rect || layer.pxStrip) && !layerGeomMatch(layer, x, y)) continue;
+      if ((layer.pxPoly || layer.pxPolys || layer.rect || layer.pxStrip) && !layerGeomMatch(layer, x, y)) continue;
 
       if (layer.colorFilter && !matchesAnyColorFilter(rgb, layer.colorFilter, x, y)) continue;
 
@@ -415,11 +428,15 @@ const matteClass = new Uint8Array(W * H); // 0 confident bg, 1 uncertain, 2 conf
 const cutoutStats = { promoted: 0, demoted: 0, snapped: 0, closed: 0 };
 
 function pickBgLayer(x, y) {
+  const rgb = allPixels[y * W + x];
   let bgLayer = compiledLayers.findIndex((_, idx) => !usesCutout[idx]);
   if (bgLayer < 0) bgLayer = 0;
   for (const bl of bgCandidateLayers) {
     if (usesCutout[bl.index]) continue;
-    if (layerGeomMatch(bl, x, y)) bgLayer = bl.index;
+    if ((bl.pxPoly || bl.pxPolys || bl.rect || bl.pxStrip) && !layerGeomMatch(bl, x, y)) continue;
+    if (bl.colorFilter && !matchesAnyColorFilter(rgb, bl.colorFilter, x, y)) continue;
+    if (layerExcludes(bl, rgb, x, y)) continue;
+    bgLayer = bl.index;
   }
   return bgLayer;
 }
@@ -495,7 +512,7 @@ if (cutoutEnabled && usesCutout.some(Boolean)) {
   heroGeom = compiledLayers.map((layer) => {
     const mask = new Uint8Array(W * H);
     if (!usesCutout[layer.index]) return mask;
-    if (!layer.pxPoly && !layer.rect && !layer.pxStrip) return mask;
+    if (!layer.pxPoly && !layer.pxPolys && !layer.rect && !layer.pxStrip) return mask;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (!layerGeomMatch(layer, x, y)) continue;

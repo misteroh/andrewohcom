@@ -8,110 +8,47 @@
   },
   "layers": [
     {
-      "id": "sf_sky",
+      "id": "scenic_backdrop",
       "isHero": false,
-      "scroll": { "axis": "x", "speed": 0.12, "amplitude": 0.1 },
-      "z": -3.2,
-      "depth": 0.54,
+      "z": -2.65,
+      "depth": 0.50,
       "rect": [0, 0, 1, 1]
     },
     {
-      "id": "twin_peaks_hill",
+      "id": "balcony_midground",
       "isHero": false,
-      "z": -2.7,
-      "depth": 0.50,
-      "polygon": [
-        [0.0, 0.30],
-        [0.62, 0.30],
-        [0.80, 0.16],
-        [1.0, 0.15],
-        [1.0, 0.55],
-        [0.0, 0.55]
-      ],
+      "z": { "type": "slope", "axis": "y", "from": 0.71, "to": 1.0, "base": -1.35, "delta": 0.90 },
+      "depth": 0.42,
+      "rect": [0.0, 0.33, 1.0, 1.0],
       "colorFilter": [
-        { "maxLum": 175, "maxBlueMinusRed": 26 },
-        { "minLum": 120, "maxBlueMinusRed": 12 }
-      ]
-    },
-    {
-      "id": "neighbor_houses",
-      "isHero": false,
-      "z": -2.1,
-      "depth": 0.48,
-      "polygon": [
-        [0.0, 0.31],
-        [1.0, 0.30],
-        [1.0, 0.80],
-        [0.0, 0.80]
-      ],
-      "colorFilter": [
-        { "minBlueMinusRed": 8, "maxLum": 225 },
-        { "minLum": 100, "maxLum": 215, "maxRedMinusGreen": 20 },
-        { "rect": [0.35, 0.30, 0.72, 0.72], "maxLum": 90 }
-      ]
-    },
-    {
-      "id": "balcony_trees",
-      "isHero": false,
-      "z": -1.65,
-      "depth": 0.38,
-      "minComponentPx": 24,
-      "rect": [0.155, 0.15, 0.915, 0.78],
-      "colorFilter": [
-        { "rect": [0.155, 0.19, 0.315, 0.42], "maxLum": 142, "maxB": 145 },
-        { "rect": [0.745, 0.15, 0.915, 0.43], "maxLum": 125, "maxB": 115 },
-        { "rect": [0.16, 0.42, 0.31, 0.78], "maxLum": 115, "maxBlueMinusRed": 8, "minGreenMinusBlue": -12 }
-      ]
-    },
-    {
-      "id": "balcony_railing",
-      "isHero": false,
-      "z": -1.35,
-      "depth": 0.38,
-      "rect": [0.15, 0.392, 0.82, 0.78],
-      "colorFilter": [
-        { "maxBlueMinusRed": 2, "maxLum": 148 },
-        { "rect": [0.15, 0.392, 0.82, 0.455], "maxBlueMinusRed": 12, "maxLum": 210 },
+        { "rect": [0.0, 0.71, 1.0, 1.0] },
+        {
+          "polygon": [
+            [0.625, 0.56],
+            [0.75, 0.555],
+            [0.78, 0.345],
+            [0.912, 0.332],
+            [0.912, 0.83],
+            [0.625, 0.82]
+          ],
+          "maxBlueMinusRed": 12
+        },
+        {
+          "polygon": [
+            [0.152, 0.38],
+            [0.21, 0.38],
+            [0.24, 0.59],
+            [0.385, 0.62],
+            [0.375, 0.98],
+            [0.165, 0.98]
+          ],
+          "minRedMinusGreen": 22,
+          "minR": 95
+        },
+        { "rect": [0.165, 0.635, 0.31, 0.72], "minLum": 75, "maxLum": 145, "maxBlueMinusRed": 4 },
+        { "rect": [0.155, 0.392, 0.82, 0.76], "maxBlueMinusRed": 2, "maxLum": 148 },
+        { "rect": [0.155, 0.392, 0.82, 0.455], "maxBlueMinusRed": 12, "maxLum": 210 },
         { "rect": [0.155, 0.392, 0.80, 0.468], "minR": 205, "minG": 180, "maxBlueMinusRed": -10 }
-      ]
-    },
-    {
-      "id": "wood_deck",
-      "isHero": false,
-      "z": { "type": "slope", "axis": "y", "from": 0.71, "to": 1.0, "base": -1.10, "delta": 0.72 },
-      "depth": 0.44,
-      "rect": [0.0, 0.71, 1.0, 1.0]
-    },
-    {
-      "id": "red_chair",
-      "isHero": false,
-      "z": -0.32,
-      "depth": 0.32,
-      "polygon": [
-        [0.152, 0.38],
-        [0.21, 0.38],
-        [0.24, 0.59],
-        [0.385, 0.62],
-        [0.375, 0.98],
-        [0.165, 0.98]
-      ],
-      "colorFilter": [
-        { "minRedMinusGreen": 22, "minR": 95 },
-        { "rect": [0.165, 0.635, 0.31, 0.89], "minLum": 75, "maxLum": 145, "maxBlueMinusRed": 4 }
-      ]
-    },
-    {
-      "id": "lounge_chair",
-      "isHero": false,
-      "z": -0.44,
-      "depth": 0.34,
-      "polygon": [
-        [0.625, 0.56],
-        [0.75, 0.555],
-        [0.78, 0.345],
-        [0.912, 0.332],
-        [0.912, 0.83],
-        [0.625, 0.82]
       ],
       "excludeZones": [
         { "rect": [0.62, 0.33, 0.78, 0.555], "colorFilter": { "minBlueMinusRed": 8 } },
@@ -120,24 +57,28 @@
       ]
     },
     {
-      "id": "ottoman",
-      "isHero": false,
-      "z": -0.36,
-      "depth": 0.36,
-      "rect": [0.392, 0.625, 0.598, 0.928]
-    },
-    {
-      "id": "frenchie_body",
+      "id": "frenchie_ottoman",
       "isHero": true,
-      "z": -0.24,
-      "depth": 0.30,
-      "polygon": [
-        [0.458, 0.400],
-        [0.548, 0.400],
-        [0.552, 0.652],
-        [0.450, 0.652]
+      "z": -0.58,
+      "depth": 0.34,
+      "polygons": [
+        [
+          [0.458, 0.400],
+          [0.548, 0.400],
+          [0.552, 0.652],
+          [0.450, 0.652]
+        ],
+        [
+          [0.402, 0.625],
+          [0.588, 0.625],
+          [0.598, 0.655],
+          [0.598, 0.928],
+          [0.392, 0.928],
+          [0.392, 0.655]
+        ]
       ],
       "colorFilter": [
+        { "rect": [0.392, 0.625, 0.598, 0.928] },
         { "minR": 165, "minG": 135, "maxBlueMinusRed": 0 },
         { "rect": [0.454, 0.628, 0.546, 0.652], "maxLum": 148, "maxBlueMinusRed": 2 },
         { "rect": [0.488, 0.438, 0.536, 0.498], "maxLum": 148, "maxBlueMinusRed": 2 }
@@ -150,62 +91,28 @@
       ]
     },
     {
-      "id": "frenchie_head",
-      "isHero": true,
-      "requireHero": true,
-      "z": {
-        "type": "dome",
-        "center": [0.506, 0.462],
-        "radius": [0.062, 0.082],
-        "base": -0.16,
-        "peak": 0.12,
-        "falloff": 0.75
-      },
-      "depth": 0.32,
-      "polygon": [
-        [0.462, 0.400],
-        [0.548, 0.400],
-        [0.548, 0.512],
-        [0.468, 0.512]
-      ],
-      "colorFilter": [
-        { "minR": 165, "minG": 135, "maxBlueMinusRed": 0 },
-        { "rect": [0.488, 0.438, 0.536, 0.505], "maxLum": 148, "maxBlueMinusRed": 2 }
-      ],
-      "excludeZones": [
-        { "rect": [0.493, 0.395, 0.517, 0.422] },
-        { "rect": [0.460, 0.400, 0.555, 0.515], "colorFilter": { "minBlueMinusRed": 6 } },
-        { "rect": [0.460, 0.430, 0.474, 0.515], "colorFilter": { "maxR": 168 } },
-        { "rect": [0.538, 0.440, 0.555, 0.515], "colorFilter": { "maxR": 168 } }
-      ]
-    },
-    {
       "id": "doorway_frame",
       "isHero": false,
       "z": 0.25,
       "depth": 0.36,
-      "rect": [0, 0, 1, 1],
-      "excludeZones": [
-        { "rect": [0.161, 0, 0.906, 1] }
+      "polygons": [
+        [[0.0, 0.0], [0.161, 0.0], [0.161, 1.0], [0.0, 1.0]],
+        [[0.906, 0.0], [1.0, 0.0], [1.0, 1.0], [0.906, 1.0]]
       ]
     }
   ],
   "bgFill": {
     "regions": [
-      { "vMin": 0.0, "vMax": 0.38, "layerId": "sf_sky", "mode": "nearest", "maxSearchPx": 36 },
-      { "vMin": 0.38, "vMax": 0.72, "layerId": "balcony_railing", "mode": "nearest", "maxSearchPx": 36 },
-      { "vMin": 0.72, "vMax": 1.0, "layerId": "wood_deck", "mode": "nearest", "maxSearchPx": 36 }
+      { "vMin": 0.0, "vMax": 0.38, "layerId": "scenic_backdrop", "mode": "nearest", "maxSearchPx": 36 },
+      { "vMin": 0.38, "vMax": 1.0, "layerId": "balcony_midground", "mode": "nearest", "maxSearchPx": 36 }
     ],
     "extraLayers": [
-      { "layerId": "sf_sky", "skipColorFilter": { "maxLum": 95 } },
-      { "layerId": "twin_peaks_hill", "rect": [0.28, 0.15, 1, 0.55], "extendDownPx": 20 },
-      { "layerId": "neighbor_houses", "rect": [0, 0.30, 1, 0.80], "fullRect": true, "extendDownPx": 20 },
-      { "layerId": "balcony_railing", "rect": [0, 0.392, 1, 0.78], "fullRect": true, "extendDownPx": 12 },
-      { "layerId": "wood_deck", "rect": [0, 0.71, 1, 1.0], "fullRect": true, "extendDownPx": 0 }
+      { "layerId": "scenic_backdrop", "skipColorFilter": { "maxLum": 85 } },
+      { "layerId": "balcony_midground", "rect": [0, 0.392, 1, 1.0], "fullRect": true, "extendDownPx": 0 }
     ]
   },
   "effects": {
-    "breathing": { "amplitude": 0.014, "speed": 1.45 },
+    "breathing": { "amplitude": 0.0, "speed": 1.45 },
     "blinks": [
       {
         "rect": [0.492, 0.440, 0.506, 0.456],
@@ -213,7 +120,7 @@
         "shadowSample": [0.485, 0.448],
         "lashHex": "#161418",
         "lashRowOffset": 1,
-        "layerId": "frenchie_head",
+        "layerId": "frenchie_ottoman",
         "intervalMin": 3.5,
         "intervalMax": 6.0,
         "duration": 0.14
@@ -224,7 +131,7 @@
         "shadowSample": [0.535, 0.448],
         "lashHex": "#161418",
         "lashRowOffset": 1,
-        "layerId": "frenchie_head",
+        "layerId": "frenchie_ottoman",
         "intervalMin": 3.5,
         "intervalMax": 6.0,
         "duration": 0.14
@@ -234,7 +141,7 @@
       "autoDetectRect": [0.18, 0.38, 0.78, 0.46],
       "minLum": 225,
       "minSpacingPx": 10,
-      "layerId": "balcony_railing",
+      "layerId": "balcony_midground",
       "color": "#fff0b8",
       "baseScale": 0.65,
       "opacity": 0.38

@@ -28,43 +28,15 @@
   },
   "layers": [
     {
-      "id": "sunset_sky",
+      "id": "sky_sf_skyline",
       "isHero": false,
-      "z": -3.20,
-      "depth": 0.54
+      "z": -2.75,
+      "depth": 0.52,
+      "rect": [0, 0, 1, 1]
     },
     {
-      "id": "sf_skyline_hills",
+      "id": "bay_water_port",
       "isHero": false,
-      "polygon": [
-        [0.0, 0.264],
-        [0.33, 0.264],
-        [0.37, 0.246],
-        [0.42, 0.264],
-        [0.635, 0.264],
-        [0.640, 0.175],
-        [0.662, 0.175],
-        [0.668, 0.264],
-        [0.71, 0.248],
-        [0.82, 0.250],
-        [0.92, 0.264],
-        [1.0, 0.264],
-        [1.0, 0.425],
-        [0.0, 0.425]
-      ],
-      "excludeZones": [
-        {
-          "rect": [0.632, 0.170, 0.672, 0.263],
-          "colorFilter": { "minR": 240, "minG": 140, "maxB": 95 }
-        }
-      ],
-      "z": -2.45,
-      "depth": 0.48
-    },
-    {
-      "id": "bay_water",
-      "isHero": false,
-      "scroll": { "axis": "x", "speed": 0.22, "amplitude": 0.04 },
       "polygon": [
         [0.0, 0.388],
         [0.24, 0.398],
@@ -83,22 +55,6 @@
         "delta": 1.55
       },
       "depth": 0.46
-    },
-    {
-      "id": "port_oakland",
-      "isHero": false,
-      "polygon": [
-        [0.0, 0.435],
-        [0.10, 0.435],
-        [0.14, 0.422],
-        [0.21, 0.425],
-        [0.255, 0.405],
-        [0.255, 0.465],
-        [0.215, 0.505],
-        [0.0, 0.515]
-      ],
-      "z": -1.55,
-      "depth": 0.36
     },
     {
       "id": "ybi_bay_bridge",
@@ -142,9 +98,12 @@
       ]
     },
     {
-      "id": "emeryville_shore",
+      "id": "east_bay_foreground",
       "isHero": true,
       "polygon": [
+        [0.0, 0.642],
+        [0.14, 0.645],
+        [0.335, 0.652],
         [0.34, 0.610],
         [0.388, 0.610],
         [0.398, 0.582],
@@ -156,34 +115,16 @@
         [0.82, 0.585],
         [0.92, 0.595],
         [1.0, 0.608],
-        [1.0, 0.635],
-        [0.72, 0.635],
-        [0.54, 0.665],
-        [0.33, 0.665]
-      ],
-      "z": -0.32,
-      "depth": 0.34
-    },
-    {
-      "id": "east_bay_foreground",
-      "isHero": true,
-      "polygon": [
-        [0.0, 0.642],
-        [0.14, 0.645],
-        [0.32, 0.652],
-        [0.54, 0.668],
-        [0.78, 0.682],
-        [1.0, 0.688],
         [1.0, 1.0],
         [0.0, 1.0]
       ],
       "z": {
         "type": "slope",
         "axis": "y",
-        "from": 0.645,
+        "from": 0.582,
         "to": 1.0,
-        "base": -0.14,
-        "delta": 0.60
+        "base": -0.34,
+        "delta": 0.78
       },
       "depth": 0.38
     }
@@ -193,14 +134,12 @@
       {
         "mode": "nearest",
         "maxSearchPx": 26,
-        "layerId": "bay_water"
+        "layerId": "bay_water_port"
       }
     ],
     "extraLayers": [
-      { "layerId": "sunset_sky" },
-      { "layerId": "sf_skyline_hills", "rect": [0.0, 0.17, 1.0, 0.44], "fullRect": true, "extendDownPx": 28 },
-      { "layerId": "bay_water", "rect": [0.0, 0.388, 1.0, 0.74], "fullRect": true, "extendDownPx": 40 },
-      { "layerId": "port_oakland", "rect": [0.0, 0.40, 0.30, 0.54], "extendDownPx": 20 }
+      { "layerId": "sky_sf_skyline" },
+      { "layerId": "bay_water_port", "rect": [0.0, 0.388, 1.0, 0.74], "fullRect": true, "extendDownPx": 40 }
     ]
   },
   "effects": {
@@ -210,16 +149,16 @@
       "autoDetectRect": [0.02, 0.365, 0.89, 0.50],
       "minLum": 218,
       "minSpacingPx": 14,
-      "layerId": "port_oakland",
+      "layerId": "bay_water_port",
       "color": "#ffe2a8",
       "baseScale": 0.42,
       "opacity": 0.24
     },
     "sparkles": [
       { "pos": [0.856, 0.382], "z": -1.14, "color": "#fff8dc", "phase": 0.2 },
-      { "pos": [0.718, 0.268], "z": -2.42, "color": "#8be2ff", "phase": 1.6 },
-      { "pos": [0.652, 0.184], "z": -2.42, "color": "#ffd28c", "phase": 2.8 },
-      { "pos": [0.125, 0.468], "z": -1.52, "color": "#fff5d0", "phase": 3.7 }
+      { "pos": [0.718, 0.268], "z": -2.70, "color": "#8be2ff", "phase": 1.6 },
+      { "pos": [0.652, 0.184], "z": -2.70, "color": "#ffd28c", "phase": 2.8 },
+      { "pos": [0.125, 0.468], "z": -1.75, "color": "#fff5d0", "phase": 3.7 }
     ],
     "pointLights": [
       { "pos": [0.55, 0.18], "z": -1.8, "color": "#ff9e5e", "intensity": 0.85, "distance": 18, "decay": 1.2 },
