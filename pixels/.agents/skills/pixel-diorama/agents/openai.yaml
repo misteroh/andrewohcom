@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pixel Diorama"
+  short_description: "Turn photos into 3D Three.js pixel-voxel dioramas"
+  default_prompt: "Use $pixel-diorama to convert the provided photo into an interactive 3D Three.js pixel-voxel diorama."

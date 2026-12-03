@@ -1,0 +1,310 @@
+{
+  "title": "Rincon Park Frenchie",
+  "subtitle": "320 × 480 3D Pixel Diorama · Drag to orbit · Scroll to zoom · H to toggle UI",
+  "grid": {
+    "width": 320,
+    "height": 480
+  },
+  "palette": {
+    "count": 64,
+    "pinnedAccents": [
+      "#66a6d8",
+      "#fffdf2",
+      "#c63c3a",
+      "#d89628",
+      "#7db5a4",
+      "#eb908a",
+      "#f5ede2",
+      "#1b191d"
+    ],
+    "colorBoosts": [
+      {
+        "rect": [0.36, 0.58, 0.60, 0.78],
+        "colorFilter": { "minG": 135, "minB": 115, "maxR": 175 },
+        "addRgb": [0, 12, 10]
+      }
+    ]
+  },
+  "layers": [
+    {
+      "id": "sunny_sky",
+      "isHero": false,
+      "scroll": { "axis": "x", "speed": 0.1, "amplitude": 0.08 },
+      "z": -3.20,
+      "depth": 0.54
+    },
+    {
+      "id": "sf_buildings",
+      "isHero": false,
+      "polygon": [
+        [0.0, 0.21],
+        [0.14, 0.21],
+        [0.16, 0.198],
+        [0.255, 0.198],
+        [0.27, 0.25],
+        [0.375, 0.255],
+        [0.385, 0.435],
+        [0.515, 0.435],
+        [0.525, 0.34],
+        [0.60, 0.295],
+        [0.695, 0.295],
+        [0.705, 0.36],
+        [0.81, 0.36],
+        [0.82, 0.29],
+        [1.0, 0.255],
+        [1.0, 0.61],
+        [0.0, 0.61]
+      ],
+      "z": -2.65,
+      "depth": 0.62
+    },
+    {
+      "id": "park_trees_hedge",
+      "isHero": false,
+      "rect": [0.0, 0.495, 1.0, 0.625],
+      "colorFilter": [
+        { "rect": [0.165, 0.495, 0.335, 0.605], "maxB": 105, "maxBlueMinusRed": 4 },
+        { "rect": [0.615, 0.495, 0.755, 0.605], "maxR": 142, "maxB": 88, "maxRedMinusGreen": 22 },
+        { "rect": [0.0, 0.575, 1.0, 0.625], "maxLum": 125, "maxBlueMinusRed": 8 },
+        { "rect": [0.0, 0.545, 0.11, 0.625], "minLum": 0 },
+        { "rect": [0.71, 0.545, 0.79, 0.625], "maxB": 135, "maxBlueMinusRed": 12 }
+      ],
+      "z": -1.65,
+      "depth": 0.40
+    },
+    {
+      "id": "park_lawn",
+      "isHero": false,
+      "polygon": [
+        [0.0, 0.605],
+        [1.0, 0.605],
+        [1.0, 1.0],
+        [0.0, 1.0]
+      ],
+      "z": {
+        "type": "slope",
+        "axis": "y",
+        "from": 0.605,
+        "to": 1.0,
+        "base": -1.45,
+        "delta": 1.75
+      },
+      "depth": 0.46
+    },
+    {
+      "id": "cupids_bow_left",
+      "isHero": true,
+      "polygon": [
+        [0.0, 0.552],
+        [0.075, 0.578],
+        [0.075, 0.608],
+        [0.0, 0.592]
+      ],
+      "z": -1.10,
+      "depth": 0.30
+    },
+    {
+      "id": "cupids_arrow",
+      "isHero": true,
+      "polygon": [
+        [0.232, 0.032],
+        [0.325, 0.045],
+        [0.335, 0.005],
+        [0.375, 0.005],
+        [0.445, 0.145],
+        [0.492, 0.255],
+        [0.468, 0.312],
+        [0.590, 0.525],
+        [0.562, 0.535],
+        [0.438, 0.318],
+        [0.340, 0.245],
+        [0.265, 0.125]
+      ],
+      "excludeZones": [
+        {
+          "rect": [0.22, 0.0, 0.62, 0.55],
+          "colorFilter": { "minB": 148, "minG": 135, "minBlueMinusRed": 12 }
+        }
+      ],
+      "z": -1.10,
+      "depth": 0.30
+    },
+    {
+      "id": "cupids_bow_right",
+      "isHero": true,
+      "polygon": [
+        [0.790, 0.585],
+        [0.865, 0.515],
+        [0.955, 0.415],
+        [1.0, 0.375],
+        [1.0, 0.535],
+        [0.905, 0.592],
+        [0.795, 0.595]
+      ],
+      "excludeZones": [
+        {
+          "rect": [0.78, 0.37, 0.96, 0.58],
+          "colorFilter": { "minB": 135, "minBlueMinusRed": 10 }
+        }
+      ],
+      "z": -1.10,
+      "depth": 0.30
+    },
+    {
+      "id": "frenchie_body",
+      "isHero": true,
+      "polygon": [
+        [0.095, 0.818],
+        [0.145, 0.728],
+        [0.215, 0.655],
+        [0.225, 0.626],
+        [0.262, 0.626],
+        [0.275, 0.642],
+        [0.388, 0.635],
+        [0.422, 0.590],
+        [0.455, 0.588],
+        [0.455, 0.496],
+        [0.505, 0.496],
+        [0.535, 0.538],
+        [0.585, 0.536],
+        [0.618, 0.498],
+        [0.645, 0.502],
+        [0.642, 0.595],
+        [0.648, 0.618],
+        [0.608, 0.658],
+        [0.592, 0.708],
+        [0.562, 0.758],
+        [0.568, 0.822],
+        [0.535, 0.835],
+        [0.512, 0.785],
+        [0.515, 0.745],
+        [0.468, 0.778],
+        [0.450, 0.778],
+        [0.448, 0.848],
+        [0.415, 0.855],
+        [0.398, 0.790],
+        [0.392, 0.735],
+        [0.325, 0.722],
+        [0.285, 0.742],
+        [0.285, 0.808],
+        [0.258, 0.815],
+        [0.240, 0.755],
+        [0.210, 0.748],
+        [0.160, 0.785],
+        [0.132, 0.825]
+      ],
+      "excludeZones": [
+        {
+          "rect": [0.09, 0.625, 0.62, 0.86],
+          "colorFilter": { "minGreenMinusRed": -8, "maxB": 112 }
+        }
+      ],
+      "z": {
+        "type": "slope",
+        "axis": "x",
+        "from": 0.11,
+        "to": 0.56,
+        "base": -0.46,
+        "delta": 0.12
+      },
+      "depth": 0.32,
+      "metallicZones": [
+        {
+          "rect": [0.41, 0.585, 0.47, 0.635],
+          "colorFilter": { "minLum": 180 }
+        },
+        {
+          "rect": [0.53, 0.695, 0.58, 0.735],
+          "colorFilter": { "minLum": 175 }
+        }
+      ]
+    },
+    {
+      "id": "frenchie_head",
+      "isHero": true,
+      "requireHero": true,
+      "polygon": [
+        [0.450, 0.492],
+        [0.510, 0.492],
+        [0.545, 0.532],
+        [0.585, 0.525],
+        [0.648, 0.495],
+        [0.652, 0.625],
+        [0.610, 0.655],
+        [0.515, 0.650],
+        [0.465, 0.615]
+      ],
+      "z": {
+        "type": "dome",
+        "center": [0.56, 0.575],
+        "radius": [0.115, 0.095],
+        "base": -0.22,
+        "peak": 0.14,
+        "falloff": 0.75
+      },
+      "depth": 0.34
+    }
+  ],
+  "bgFill": {
+    "regions": [
+      {
+        "rect": [0.0, 0.0, 1.0, 0.605],
+        "mode": "nearest",
+        "maxSearchPx": 32
+      },
+      {
+        "rect": [0.0, 0.605, 1.0, 1.0],
+        "mode": "nearest",
+        "maxSearchPx": 35,
+        "layerId": "park_lawn"
+      }
+    ],
+    "extraLayers": [
+      { "layerId": "sunny_sky", "skipColorFilter": { "maxLum": 100 } },
+      { "layerId": "sf_buildings", "rect": [0.0, 0.435, 1.0, 0.62], "fullRect": true, "extendDownPx": 32 },
+      { "layerId": "park_trees_hedge", "rect": [0.0, 0.49, 1.0, 0.63], "extendDownPx": 20 },
+      { "layerId": "park_lawn", "rect": [0.0, 0.60, 1.0, 1.0], "fullRect": true, "extendDownPx": 0 }
+    ]
+  },
+  "effects": {
+    "breathing": { "amplitude": 0.0, "speed": 1.0 },
+    "blinks": [],
+    "bokehLights": {
+      "points": [[0.78, 0.04], [0.85, 0.07]],
+      "layerId": "sunny_sky",
+      "color": "#fff5cc",
+      "baseScale": 1.45,
+      "opacity": 0.30
+    },
+    "sparkles": [
+      { "pos": [0.438, 0.604], "z": -0.18, "color": "#ffffff", "phase": 0.4 },
+      { "pos": [0.556, 0.715], "z": -0.14, "color": "#ffffff", "phase": 2.1 },
+      { "pos": [0.352, 0.025], "z": -0.90, "color": "#ffe8d0", "phase": 3.4 }
+    ],
+    "pointLights": [
+      { "pos": [0.82, 0.05], "z": -1.4, "color": "#fff2cc", "intensity": 0.95, "distance": 20, "decay": 1.2 }
+    ],
+    "motes": {
+      "count": 20,
+      "colorA": "#fff2b8",
+      "colorB": "#d8f0ff",
+      "zMin": -1.8,
+      "zMax": 0.15
+    }
+  },
+  "ui": {
+    "frontLabel": "Portrait",
+    "bgColor": "#141d24",
+    "fogColor": "#1a2630"
+  },
+  "lighting": {
+    "ambientColor": "#fffaf4",
+    "ambientIntensity": 2.42,
+    "keyColor": "#fff1d8",
+    "keyIntensity": 0.72
+  },
+  "presets": {
+    "tilt": { "pos": [1.35, 0.34, 8.65], "target": [-0.04, -0.04, -0.45] },
+    "wide": { "pos": [-1.05, 0.36, 11.4], "target": [0.05, 0.0, -0.75] }
+  }
+}

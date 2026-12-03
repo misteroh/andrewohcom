@@ -1,0 +1,130 @@
+---
+name: pixel-diorama
+description: >-
+  Convert any input photo into a cute, high-resolution interactive Three.js 3D pixel-voxel
+  diorama inside a self-contained HTML file. Use when the user provides a photo or image
+  and asks for a cute pixel art version, 3D voxel portrait/scene, or interactive Three.js
+  pixel diorama.
+---
+
+# Pixel Diorama Pipeline
+
+Turn any reference photo into an interactive, multi-layered Three.js (`0.170.0`) 3D pixel-voxel diorama (`index.html`) with perspective-compensated depth layers, seamless occluded background fill, and cozy micro-animations.
+
+> **Portability Note:** This skill lives inside the repository (`pixels/.agents/skills/pixel-diorama/`, symlinked at `pixels/.claude/skills/pixel-diorama/` for Claude Code). All script, template, example, and reference paths below are relative to **this skill directory** (`<skill-dir>`). Resolve `<skill-dir>` from the repo copy rather than global user directories so the pipeline runs identically on any machine and from any agent.
+
+## Prerequisites
+
+- `node` (`>= 18`), `ffmpeg`, and `ffprobe` available in `PATH`.
+- An image-viewing tool (to inspect reference photos, generated art, and preview masks).
+- An image-generation capability: either a built-in image tool/subagent **or** the bundled [generate_assets.mjs](./scripts/generate_assets.mjs) CLI with `GEMINI_API_KEY` / `GOOGLE_API_KEY` or `OPENAI_API_KEY` set (or ask the user to supply both images if neither is available).
+- Optional: a browser automation / Chrome DevTools integration (for live WebGL inspection).
+
+## Repository Source Convention (`<target-dir>/sources/`)
+
+Always archive each diorama's high-resolution source bundle under `<target-dir>/sources/` alongside `<target-dir>/index.html`:
+- `sources/reference.jpg` — original reference photo (kept for iteration and future reference-comparison toggles)
+- `sources/pixel_art.jpg` — approved stylized pixel-art illustration
+- `sources/bg_plate.jpg` — aligned `--bg-image` background plate
+- `sources/scene-spec.json` — declarative depth, palette, and effects spec
+
+## Workflow
+
+### 1. Analyze the Reference Photo
+Inspect the uploaded/target photo with your image-viewing tool and note:
+- **Aspect ratio & framing** (3:2 landscape, 2:3 portrait, 1:1 square — `build_diorama_data.mjs` auto-picks multiples of 8 near ~153,600 pixels, e.g. `480 × 320`, `320 × 480`, or `384 × 384`, if `grid.width`/`grid.height` are omitted).
+- **Subject & depth layers** (sky/deep backdrop, distant hills/buildings, angled walls/ground/decks, midground props/furniture/railings, foreground framing edges/pillars, main subject body/legs, head/ears, translucent or thin foreground accents like wine glasses/strands).
+- **Grounded contact points** (where paws, shoes, chairs, or sculptures meet the sloped floor/grass/cushion).
+- **Small high-contrast accents** to protect during quantization (eyes/catchlights, jewelry/gems, crystal glasses/drinks, coral/red accents, neon signs, flowers).
+- **Subtle animations** that fit the mood (eye blinks, jewelry/glass sparkles, bokeh string lights, rising steam/bubbles, drifting motes).
+- **Keep every depth layer locked in place.** Do not slide a layer, including the whole backdrop, out from behind the subject. A positional offset opens a dark seam around every foreground silhouette. Occluded fill must come from background that is actually different from the foreground art, never a flat copy of the tree, person, or railing pasted onto the layer behind it.
+
+### 2. Generate & Verify Stylized Pixel Art
+Save the reference photo to `<target-dir>/sources/reference.jpg`, then generate `<target-dir>/sources/pixel_art.jpg` using either your environment's image-generation tool/subagent **or** [generate_assets.mjs](./scripts/generate_assets.mjs):
+
+```bash
+node "<skill-dir>/scripts/generate_assets.mjs" \
+  --mode pixel-art \
+  --input "<target-dir>/sources/reference.jpg" \
+  --out "<target-dir>/sources/pixel_art.jpg" \
+  --aspect 3:2 \
+  --extra "<scene-specific likeness, colors, pose, and framing notes>"
+```
+
+Style requirements:
+- Exact aspect ratio & framing matching the photo (`3:2`, `2:3`, or `1:1`); zero borders, frames, watermarks, or text; crisp square pixel clusters (~64-color painterly indie-game feel).
+- **Clean composition choices:** omit distracting foreground clutter (such as loose hanging electrical cords) when it cleans up the scene without changing the subject. Paint silhouettes as flat, unblended clusters with a hard edge and a subject palette that does not repeat the backdrop, so the background plate can cut them out.
+
+Inspect `<target-dir>/sources/pixel_art.jpg` side-by-side against `<target-dir>/sources/reference.jpg`. If likeness, pose, small details, or pixel crispness drift, run a refinement pass before continuing.
+
+### 2b. Generate Inpainted Background Plate (`--bg-image`)
+Generate `<target-dir>/sources/bg_plate.jpg` from the approved `pixel_art.jpg` using your image-editing tool/subagent **or**:
+
+```bash
+node "<skill-dir>/scripts/generate_assets.mjs" \
+  --mode bg-plate \
+  --input "<target-dir>/sources/pixel_art.jpg" \
+  --out "<target-dir>/sources/bg_plate.jpg" \
+  --aspect 3:2 \
+  --extra "<list foreground hero subjects, furniture, sculptures, and edge frames to remove and fill>"
+```
+
+- Keep the exact same pixel-art style, camera framing, palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern. Unoccluded pixels must be copied 1:1, not redrawn.
+- **Completely remove foreground hero subjects AND edge-occluding foreground frames/props** (people, pets, foreground furniture/tables, sculptures, vertical pillars, or sliding doorway frames). Fill the occluded walls, railings, houses, foliage, and floors with a hard edge on the old silhouette — no feathered fringe. The builder treats art-versus-plate color distance as the cutout matte.
+- Verify sky/background alignment against `pixel_art.jpg` (`--bg-image` is strongly recommended for clean 3D tilts; if no image generator is available, `bgFill.regions` in `scene-spec.json` still provides nearest/tile fallback fill).
+
+### 3. Author `scene-spec.json` & Build Voxel Payload
+Sample the exact normalized `(u, v)` bounds and RGB ranges of key subjects/accents (e.g. with `ffmpeg` raw RGB output in a short Python/Node scratch helper if needed), then write `<target-dir>/sources/scene-spec.json` following [the spec guide](./references/spec-guide.md) (and [the Bistro Twilight example](./examples/bistro-spec.json)).
+
+Apply these **cutout & depth hygiene rules** when writing `scene-spec.json`:
+1. **Let the background plate cut the silhouette.** With `--bg-image`, hero layers (`isHero: true`, or any layer with `"cutout": true`) use art-versus-plate distance as the matte inside their polygon, rect, or strip. Draw those shapes **loose** — a few pixels outside the subject — rather than tracing every ear and paw. The builder keeps pixels that differ from the plate, peels plate-matching pixels that connect to the outside, and grows the silhouette a few pixels onto plate-removed rim pixels. Set `"cutout": false` on a hero layer that must stay color-filter only. Tune the whole scene with top-level `cutout.fgDistSq` (default `280`), `cutout.bgDistSq` (default `90`), and `cutout.growPx` (default `3`).
+2. **Use color filters only for sub-parts and leftovers.** `colorFilter` still chooses which hero layer wins (head versus body, glass versus coat) and still segments scenes with no plate. Prefer `maxDistToSeed` plus `seedPoints` over stacks of `minR` / `maxLum` gates. Add `excludeZones` only for pockets the matte preview got wrong.
+3. **Plant standing subjects on the ground (zero floating feet):** Set a standing subject's bottom Z flush with the underlying sloped floor/grass/cushion Z at the exact paw/foot contact rows (use a gentle `x`-slope for 3/4 stances whose rear vs. front paws sit at different depth rows) so legs never detach from paws or shadows when tilted.
+4. **Prevent unwanted hero seam-bridging:** The template bridges adjacent `isHero: true` pixels when `0.005 < dz * 0.65 <= 0.36`. Keep unrelated midground `isHero` props (e.g. sculptures or background props behind a pet's ears) separated from foreground hero layers by **raw `dz > 0.56`** (`dz * 0.65 > 0.36`), while keeping connected parts of the same subject (head to body) within `raw dz <= 0.55`.
+5. **Do not offset layers to fake parallax.** Sliding clouds, water, or the whole backdrop leaves a dark seam around every shape in front of them. Leave `scroll` off. Behind a closer object, a layer is filled from its own visible pixels, and those pixels must not match the occluder’s color. Never sample the background plate there: the plate still contains trees, people, and railings, and pasting it stamps a flat copy of them onto the wall behind.
+6. **Cover completely occluded margins explicitly:** If a foreground doorway frame or pillar completely occludes the left or right image edges (`u: 0..0.15` or `0.90..1.0`), list explicit `bgFill.extraLayers` rects spanning `u: 0..1` (since `autoMultiLayer` bounds each layer to its visible `minX..maxX`). Use `skipColorFilter` on midground `extraLayers` (like buildings) to avoid painting open-sky ghost voxels at building depth behind tall thin props. Mark those frames `"cutout": true` when the plate removes them.
+
+Run [build_diorama_data.mjs](./scripts/build_diorama_data.mjs):
+
+```bash
+node "<skill-dir>/scripts/build_diorama_data.mjs" \
+  --image "<target-dir>/sources/pixel_art.jpg" \
+  --bg-image "<target-dir>/sources/bg_plate.jpg" \
+  --spec "<target-dir>/sources/scene-spec.json" \
+  --out "<scratch/payload.json>" \
+  --preview-dir "<scratch/previews>"
+```
+
+**Mandatory visual check:** inspect `<scratch/previews>/preview_quantized.png`, `<scratch/previews>/preview_bg_quantized.png`, `<scratch/previews>/preview_matte.png`, `<scratch/previews>/preview_cutout.png`, and `<scratch/previews>/preview_depth_layers.png`:
+- Confirm `preview_quantized.png` preserves small accent colors (add `palette.pinnedAccents` or `palette.colorBoosts` if a small gem, catchlight, crystal rim, or bright chair hue darkened).
+- Confirm `preview_matte.png` is bright on the subject and dark on unoccluded background. A bright halo in the sky, or a dark subject, means the plate drifted — regenerate it before tuning thresholds.
+- Confirm `preview_cutout.png` (subject at full color, everything else dimmed) has a hard silhouette: paw tips, ears, and rim light present, no sky wedges inside the body, no leftover fringe. Iterate on the loose polygon, `cutout` thresholds, or the plate until that silhouette is clean, then check `preview_depth_layers.png` for layer assignment.
+
+### 4. Assemble Self-Contained `index.html` (and Optional Gallery Thumbnails)
+Run [render_html.mjs](./scripts/render_html.mjs) to inject `VOXEL_DATA` into [the Three.js template](./resources/template.html), generate `README.md`, and run an automatic `node --input-type=module --check` syntax validation:
+
+```bash
+node "<skill-dir>/scripts/render_html.mjs" \
+  --payload "<scratch/payload.json>" \
+  --out "<target-dir>/index.html" \
+  --readme "<target-dir>/README.md"
+```
+
+If adding the scene to a gallery with cards: generate a crisp nearest-neighbor thumbnail directly from `preview_quantized.png`:
+
+```bash
+ffmpeg -y -v error -i "<scratch/previews>/preview_quantized.png" \
+  -vf "scale=480:320:flags=neighbor" "<gallery-assets-dir>/<slug>.png"   # use 320:480 for 2:3 portrait
+```
+
+### 5. Live WebGL Inspection & Tuning
+Verify the live rendered scene from every angle:
+1. Start a temporary local server (`python3 -m http.server 8765 --directory "<serve-root>"`).
+2. Open the page in a real browser using whichever browser/DevTools automation tool your environment provides (respecting user rules — e.g. connect to the user's active browser session rather than spawning headless browsers when restricted, or ask the user to open `http://localhost:8765/` if no browser tool is available).
+3. Check for zero console/page errors, then capture and visually inspect **all four** angles:
+   - **Portrait / Front view** (100% pixel-faithful to `preview_quantized.png`)
+   - **3D Tilt** preset
+   - **Steep left-and-above drag** (exposes right-side occlusions behind foreground objects/frames)
+   - **Steep right-and-above drag** (exposes left-side occlusions behind backs, legs, props, and frames)
+4. Confirm: all feet/paws are planted cleanly on their ground/shadow, zero floating back/rim fragments, zero sky/building wedges or floating specks, zero dark occlusion voids behind doorway frames/pillars or furniture, aligned blinks/sparkles/bokeh, and clean shadow-box framing.
+5. Tune `scene-spec.json` and rebuild Steps 3–4 if any angle reveals a seam or cutout issue; when satisfied, close test tabs and stop the temporary HTTP server.
