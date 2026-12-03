@@ -545,7 +545,8 @@
     renderer.setClearColor(new THREE.Color(VOXEL_DATA.ui.bgColor || '#0f0b12'), 1);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(new THREE.Color(VOXEL_DATA.ui.fogColor || '#130d18').getHex(), 0.022);
+    const FOG_DENSITY_AT_CAM0 = 0.022;
+    scene.fog = new THREE.FogExp2(new THREE.Color(VOXEL_DATA.ui.fogColor || '#130d18').getHex(), FOG_DENSITY_AT_CAM0);
 
     const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 80);
 
@@ -1916,6 +1917,10 @@
         motionWorkSpherical.phi += (hoverPhi - motionWorkSpherical.phi) * 0.04;
         camera.position.setFromSpherical(motionWorkSpherical).add(controls.target);
       }
+
+      // Fog is based on camera distance. Scale density so zooming out does not dunk the scene in fog.
+      const fogDist = Math.max(0.5, camera.position.distanceTo(controls.target));
+      scene.fog.density = FOG_DENSITY_AT_CAM0 * (CAM_Z0 / fogDist);
 
       controls.update();
       renderer.render(scene, camera);
