@@ -318,6 +318,24 @@ if (layers.length > 4) {
   throw new Error(`Scene spec has ${layers.length} layers; maximum allowed is 4 (far background, 1–2 midground, hero/foreground).`);
 }
 
+const specDir = path.dirname(path.resolve(args.spec));
+
+function decodeMaskGray(imgPath, targetW, targetH) {
+  const resolved = path.isAbsolute(imgPath) ? imgPath : path.resolve(specDir, imgPath);
+  const raw = execFileSync('ffmpeg', [
+    '-v', 'error',
+    '-i', resolved,
+    '-vf', `scale=${targetW}:${targetH}:flags=bilinear`,
+    '-f', 'rawvideo',
+    '-pix_fmt', 'gray',
+    'pipe:1',
+  ], { maxBuffer: 20 * 1024 * 1024 });
+  if (raw.length !== targetW * targetH) {
+    throw new Error(`Expected ${targetW * targetH} gray bytes for ${resolved}, got ${raw.length}`);
+  }
+  return raw;
+}
+
 function expandPolygon(poly) {
   return poly.map(([u, v]) => [
     u <= 0.005 ? -1 : (u >= 0.995 ? W + 1 : u * W),
@@ -328,6 +346,7 @@ function expandPolygon(poly) {
 function layerExcludes(layer, rgb, x, y) {
   if (!layer.excludeZones) return false;
   for (const ez of layer.excludeZones) {
+    if (ez._maskData && ez._maskData[y * W + x] < (ez.maskThreshold ?? 128)) continue;
     if (ez.rect && !inNormRect(x, y, ez.rect)) continue;
     if (ez.polygon) {
       if (!ez._pxPoly) ez._pxPoly = expandPolygon(ez.polygon);
@@ -338,7 +357,12 @@ function layerExcludes(layer, rgb, x, y) {
   return false;
 }
 
+function hasLayerGeom(layer) {
+  return !!(layer.pxPoly || layer.pxPolys || layer.rect || layer.pxStrip || layer.maskData);
+}
+
 function layerGeomMatch(layer, x, y) {
+  if (layer.maskData && layer.maskData[y * W + x] < layer.maskThreshold) return false;
   if (layer.pxPolys) return layer.pxPolys.some((p) => pointInPoly(x + 0.5, y + 0.5, p));
   if (layer.pxPoly) return pointInPoly(x + 0.5, y + 0.5, layer.pxPoly);
   if (layer.rect) return inNormRect(x, y, layer.rect);
@@ -346,7 +370,7 @@ function layerGeomMatch(layer, x, y) {
     const s = layer.pxStrip;
     return distToSegment(x + 0.5, y + 0.5, s.ax, s.ay, s.bx, s.by) <= s.halfW;
   }
-  return false;
+  return !!layer.maskData;
 }
 
 function pointInPoly(x, y, pxPoly) {
@@ -374,6 +398,13 @@ function distToSegment(px, py, ax, ay, bx, by) {
 const compiledLayers = layers.map((l, idx) => ({
   ...l,
   index: idx,
+  maskData: l.maskImage ? decodeMaskGray(l.maskImage, W, H) : null,
+  maskThreshold: l.maskThreshold ?? 128,
+  excludeZones: Array.isArray(l.excludeZones)
+    ? l.excludeZones.map((ez) => (
+      ez?.maskImage ? { ...ez, _maskData: decodeMaskGray(ez.maskImage, W, H) } : ez
+    ))
+    : l.excludeZones,
   pxPoly: l.polygon ? expandPolygon(l.polygon) : null,
   pxPolys: Array.isArray(l.polygons) ? l.polygons.map(expandPolygon) : null,
   pxStrip: l.strip ? {
@@ -397,7 +428,7 @@ for (let y = 0; y < H; y++) {
       const layer = compiledLayers[li];
       if (layer.requireHero && !compiledLayers[assigned]?.isHero) continue;
 
-      if ((layer.pxPoly || layer.pxPolys || layer.rect || layer.pxStrip) && !layerGeomMatch(layer, x, y)) continue;
+      if (hasLayerGeom(layer) && !layerGeomMatch(layer, x, y)) continue;
 
       if (layer.colorFilter && !matchesAnyColorFilter(rgb, layer.colorFilter, x, y)) continue;
 
@@ -436,7 +467,7 @@ function pickBgLayer(x, y) {
   if (bgLayer < 0) bgLayer = 0;
   for (const bl of bgCandidateLayers) {
     if (usesCutout[bl.index]) continue;
-    if ((bl.pxPoly || bl.pxPolys || bl.rect || bl.pxStrip) && !layerGeomMatch(bl, x, y)) continue;
+    if (hasLayerGeom(bl) && !layerGeomMatch(bl, x, y)) continue;
     if (bl.colorFilter && !matchesAnyColorFilter(rgb, bl.colorFilter, x, y)) continue;
     if (layerExcludes(bl, rgb, x, y)) continue;
     bgLayer = bl.index;
@@ -515,7 +546,7 @@ if (cutoutEnabled && usesCutout.some(Boolean)) {
   heroGeom = compiledLayers.map((layer) => {
     const mask = new Uint8Array(W * H);
     if (!usesCutout[layer.index]) return mask;
-    if (!layer.pxPoly && !layer.pxPolys && !layer.rect && !layer.pxStrip) return mask;
+    if (!hasLayerGeom(layer)) return mask;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (!layerGeomMatch(layer, x, y)) continue;
@@ -870,7 +901,6 @@ prunePeninsulas(1);
 
 // 6. Synthesize Occluded Behind-Hero Fill (bgFillGrid + bgFillLayerGrid)
 const layerIndexById = Object.fromEntries(compiledLayers.map((l, idx) => [l.id, idx]));
-const specDir = path.dirname(path.resolve(args.spec));
 
 function nearestPaletteIdx(rgb) {
   let best = 0;
@@ -964,13 +994,124 @@ if (Array.isArray(spec.bgFill?.patches)) {
   }
 }
 
+// Pixels whose hidden view should come from the plate: removed subjects, plus
+// cast shadows and contact darkening that belong to those subjects.
+const revealPlate = new Uint8Array(W * H);
+const attachGrid = new Uint8Array(W * H);
+let plateRepaired = 0;
+let shadowAttached = 0;
+
+if (usePlateFill) {
+  for (let i = 0; i < W * H; i++) {
+    if (plateRemovedFlag[layerGrid[i]]) revealPlate[i] = 1;
+  }
+
+  const reach = Math.max(18, Math.round(Math.max(W, H) * 0.2));
+  const distToRemoved = new Int16Array(W * H);
+  distToRemoved.fill(-1);
+  const dq = [];
+  for (let i = 0; i < W * H; i++) {
+    if (revealPlate[i]) {
+      distToRemoved[i] = 0;
+      dq.push(i);
+    }
+  }
+  for (let qh = 0; qh < dq.length; qh++) {
+    const cur = dq[qh];
+    const nd = distToRemoved[cur] + 1;
+    if (nd > reach) continue;
+    const cx = cur % W;
+    const cy = (cur - cx) / W;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+      const ni = ny * W + nx;
+      if (distToRemoved[ni] === -1) {
+        distToRemoved[ni] = nd;
+        dq.push(ni);
+      }
+    }
+  }
+
+  // Pixels the plate left alone. Shadows are scored against the nearest one.
+  const stable = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    if (revealPlate[i]) continue;
+    const art = allPixels[i];
+    const plate = plateFillRgb[i];
+    if (!art || !plate) continue;
+    if (colorDistSq(art, plate) <= 260) stable[i] = 1;
+  }
+  const rimCost = new Float32Array(W * H);
+  const rimX = new Int16Array(W * H);
+  const rimY = new Int16Array(W * H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (stable[i]) {
+        rimCost[i] = 0;
+        rimX[i] = x;
+        rimY[i] = y;
+      } else {
+        rimCost[i] = 1e9;
+        rimX[i] = -1;
+        rimY[i] = -1;
+      }
+    }
+  }
+  const relaxRim = (i, ni, step) => {
+    const nc = rimCost[ni] + step;
+    if (nc < rimCost[i]) {
+      rimCost[i] = nc;
+      rimX[i] = rimX[ni];
+      rimY[i] = rimY[ni];
+    }
+  };
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (x > 0) relaxRim(i, i - 1, 1);
+      if (y > 0) relaxRim(i, i - W, 1.15);
+    }
+  }
+  for (let y = H - 1; y >= 0; y--) {
+    for (let x = W - 1; x >= 0; x--) {
+      const i = y * W + x;
+      if (x + 1 < W) relaxRim(i, i + 1, 1);
+      if (y + 1 < H) relaxRim(i, i + W, 1.15);
+    }
+  }
+
+  for (let i = 0; i < W * H; i++) {
+    if (revealPlate[i] || distToRemoved[i] <= 0) continue;
+    const art = allPixels[i];
+    const plate = plateFillRgb[i];
+    if (!art || !plate) continue;
+    const artLum = art[0] * 0.30 + art[1] * 0.59 + art[2] * 0.11;
+    const plateLum = plate[0] * 0.30 + plate[1] * 0.59 + plate[2] * 0.11;
+    if (plateLum - artLum < 18) continue;
+    if (art[0] > plate[0] + 18 || art[1] > plate[1] + 18 || art[2] > plate[2] + 18) continue;
+    const sx = rimX[i];
+    const sy = rimY[i];
+    if (sx < 0 || sy < 0 || layerGrid[sy * W + sx] !== layerGrid[i]) continue;
+    const rim = allPixels[sy * W + sx];
+    if (!rim) continue;
+    const plateToRim = colorDistSq(plate, rim);
+    if (plateToRim > 1600 || plateToRim > colorDistSq(art, rim)) continue;
+    revealPlate[i] = 1;
+    attachGrid[i] = 1;
+    shadowAttached++;
+  }
+}
+
 function pickPlateBgLayer(x, y, rgb, maxLayerIdx) {
   let best = compiledLayers.findIndex((_, li) => li < maxLayerIdx && !plateRemovedFlag[li]);
   if (best < 0) best = 0;
   for (let li = 0; li < maxLayerIdx; li++) {
     if (plateRemovedFlag[li]) continue;
     const layer = compiledLayers[li];
-    if ((layer.pxPoly || layer.pxPolys || layer.rect || layer.pxStrip) && !layerGeomMatch(layer, x, y)) continue;
+    if (hasLayerGeom(layer) && !layerGeomMatch(layer, x, y)) continue;
     if (layer.colorFilter && !matchesAnyColorFilter(rgb, layer.colorFilter, x, y)) continue;
     if (layerExcludes(layer, rgb, x, y)) continue;
     best = li;
@@ -986,7 +1127,7 @@ noSubjIdxGrid.fill(255);
 for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) {
     const i = y * W + x;
-    if (!plateRemovedFlag[layerGrid[i]]) {
+    if (!revealPlate[i]) {
       noSubjLayerGrid[i] = layerGrid[i];
       noSubjIdxGrid[i] = idxGrid[i];
     } else if (plateFillIdx[i] !== 255) {
@@ -1133,7 +1274,7 @@ function pickNearestUnoccluded(x, y, maxRadius = 40) {
 for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) {
     const i = y * W + x;
-    if (!isHeroFlag[layerGrid[i]]) continue;
+    if (!isHeroFlag[layerGrid[i]] && !attachGrid[i]) continue;
 
     if (noSubjIdxGrid[i] !== 255 && noSubjLayerGrid[i] !== 255) {
       bgFillGrid[i] = noSubjIdxGrid[i];
@@ -1582,14 +1723,243 @@ for (let i = 0; i < W * H; i++) {
     noSubjCompLayer[i] = bgFillLayerGrid[i];
   }
 }
+for (let i = 0; i < W * H; i++) {
+  if (revealPlate[i] && plateFillIdx[i] !== 255 && noSubjLayerGrid[i] !== 255) {
+    noSubjCompIdx[i] = plateFillIdx[i];
+    noSubjCompLayer[i] = noSubjLayerGrid[i];
+  }
+}
 let noSubjectHoles = 0;
 for (let i = 0; i < W * H; i++) {
   if (noSubjCompIdx[i] === 255) noSubjectHoles++;
 }
 
+// 7b. Optional Continuous Depth Map (depthRle + optional bgDepthRle)
+let depthMeta = null;
+let depthGrid = null;
+let bgDepthGrid = null;
+if (spec.depthMap?.image) {
+  const levels = Math.max(16, Math.min(254, spec.depthMap.levels ?? 95));
+  const gamma = spec.depthMap.gamma ?? 1.0;
+  const rimRepairPx = spec.depthMap.rimRepairPx ?? 3;
+  const smoothR = spec.depthMap.smoothRadius ?? 2;
+  const colorSigma = spec.depthMap.colorSigma ?? 32;
+  const spatialSigma = Math.max(0.8, smoothR * 0.75);
+  const twoSpatialSq = 2 * spatialSigma * spatialSigma;
+  const twoColorSq = 2 * colorSigma * colorSigma;
+  const twoDepthSq = 2 * 0.12 * 0.12;
+
+  const processDepthMap = (rawBytes, refLayers, refRgb) => {
+    const norm = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      const v = rawBytes[i] / 255;
+      norm[i] = gamma === 1.0 ? v : Math.pow(v, gamma);
+    }
+
+    if (rimRepairPx > 0) {
+      const distFromDeeper = new Int16Array(W * H);
+      const distFromCloser = new Int16Array(W * H);
+      distFromDeeper.fill(-1);
+      distFromCloser.fill(-1);
+      const qDeeper = [];
+      const qCloser = [];
+
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const li = refLayers[i];
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+            const nli = refLayers[ny * W + nx];
+            if (li > 0 && nli < li && distFromDeeper[i] === -1) {
+              distFromDeeper[i] = 1;
+              qDeeper.push(i);
+            }
+            if (li === 0 && nli > 0 && distFromCloser[i] === -1) {
+              distFromCloser[i] = 1;
+              qCloser.push(i);
+            }
+          }
+        }
+      }
+
+      const maxBfs = rimRepairPx + 4;
+      for (let qh = 0; qh < qDeeper.length; qh++) {
+        const cur = qDeeper[qh];
+        const nd = distFromDeeper[cur] + 1;
+        if (nd > maxBfs) continue;
+        const cx = cur % W;
+        const cy = (cur - cx) / W;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+          const ni = ny * W + nx;
+          if (refLayers[ni] === refLayers[cur] && distFromDeeper[ni] === -1) {
+            distFromDeeper[ni] = nd;
+            qDeeper.push(ni);
+          }
+        }
+      }
+      for (let qh = 0; qh < qCloser.length; qh++) {
+        const cur = qCloser[qh];
+        const nd = distFromCloser[cur] + 1;
+        if (nd > maxBfs) continue;
+        const cx = cur % W;
+        const cy = (cur - cx) / W;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+          const ni = ny * W + nx;
+          if (refLayers[ni] === 0 && distFromCloser[ni] === -1) {
+            distFromCloser[ni] = nd;
+            qCloser.push(ni);
+          }
+        }
+      }
+
+      const repaired = new Float32Array(norm);
+      const searchR = rimRepairPx + 2;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const li = refLayers[i];
+          if (li > 0 && distFromDeeper[i] !== -1 && distFromDeeper[i] <= rimRepairPx) {
+            const myDist = distFromDeeper[i];
+            const myRgb = refRgb[i];
+            let wSum = 0;
+            let dSum = 0;
+            const sameSamples = [];
+            for (let dy = -searchR; dy <= searchR; dy++) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= H) continue;
+              for (let dx = -searchR; dx <= searchR; dx++) {
+                const nx = x + dx;
+                if (nx < 0 || nx >= W) continue;
+                const ni = ny * W + nx;
+                if (refLayers[ni] !== li) continue;
+                const nd = distFromDeeper[ni];
+                if (Math.abs(dx) <= 3 && Math.abs(dy) <= 3) sameSamples.push(norm[ni]);
+                if (nd === -1 || nd > myDist) {
+                  const w = Math.exp(-colorDistSq(myRgb, refRgb[ni]) / twoColorSq);
+                  wSum += w;
+                  dSum += w * norm[ni];
+                }
+              }
+            }
+            let targetDepth = null;
+            if (wSum > 1e-6) {
+              targetDepth = dSum / wSum;
+            } else if (sameSamples.length >= 3) {
+              sameSamples.sort((a, b) => a - b);
+              targetDepth = sameSamples[Math.min(sameSamples.length - 1, Math.floor(sameSamples.length * 0.85))];
+            }
+            if (targetDepth !== null && norm[i] < targetDepth - 0.015) {
+              repaired[i] = targetDepth;
+            }
+          } else if (li === 0 && distFromCloser[i] !== -1 && distFromCloser[i] <= rimRepairPx) {
+            const cSearchR = rimRepairPx + 3;
+            const myRgb = refRgb[i];
+            let wSum = 0;
+            let dSum = 0;
+            for (let dy = -cSearchR; dy <= cSearchR; dy++) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= H) continue;
+              for (let dx = -cSearchR; dx <= cSearchR; dx++) {
+                const nx = x + dx;
+                if (nx < 0 || nx >= W) continue;
+                const ni = ny * W + nx;
+                if (refLayers[ni] !== 0) continue;
+                const nd = distFromCloser[ni];
+                if (nd === -1 || nd > rimRepairPx) {
+                  const w = Math.exp(-colorDistSq(myRgb, refRgb[ni]) / twoColorSq);
+                  wSum += w;
+                  dSum += w * norm[ni];
+                }
+              }
+            }
+            if (wSum > 1e-6) {
+              const targetDepth = dSum / wSum;
+              if (norm[i] > targetDepth + 0.015) {
+                repaired[i] = targetDepth;
+              }
+            }
+          }
+        }
+      }
+      norm.set(repaired);
+    }
+
+    const out = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const c = norm[i];
+        let val = c;
+        if (smoothR > 0) {
+          const li = refLayers[i];
+          const myRgb = refRgb[i];
+          let wSum = 1.0;
+          let dSum = c;
+          for (let dy = -smoothR; dy <= smoothR; dy++) {
+            const ny = y + dy;
+            if (ny < 0 || ny >= H) continue;
+            for (let dx = -smoothR; dx <= smoothR; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nx = x + dx;
+              if (nx < 0 || nx >= W) continue;
+              const ni = ny * W + nx;
+              if (refLayers[ni] !== li) continue;
+              const nv = norm[ni];
+              const dd = nv - c;
+              const w = Math.exp(-(dx * dx + dy * dy) / twoSpatialSq)
+                * Math.exp(-colorDistSq(myRgb, refRgb[ni]) / twoColorSq)
+                * Math.exp(-(dd * dd) / twoDepthSq);
+              wSum += w;
+              dSum += w * nv;
+            }
+          }
+          val = dSum / wSum;
+        }
+        out[i] = Math.max(0, Math.min(levels, Math.round(val * levels)));
+      }
+    }
+    return out;
+  };
+
+  const rawDepth = decodeMaskGray(spec.depthMap.image, W, H);
+  depthGrid = processDepthMap(rawDepth, layerGrid, allPixels);
+
+  if (spec.depthMap.bgImage) {
+    const rawBgDepth = decodeMaskGray(spec.depthMap.bgImage, W, H);
+    const bgLayers = new Uint8Array(W * H);
+    const bgRgbSrc = new Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      bgLayers[i] = noSubjLayerGrid[i] !== 255 ? noSubjLayerGrid[i] : layerGrid[i];
+      bgRgbSrc[i] = genBgRgb ? genBgRgb[i] : allPixels[i];
+    }
+    bgDepthGrid = processDepthMap(rawBgDepth, bgLayers, bgRgbSrc);
+  }
+
+  depthMeta = {
+    zFar: spec.depthMap.zFar ?? -2.55,
+    zNear: spec.depthMap.zNear ?? 0.25,
+    levels,
+  };
+}
+
 if (args['preview-dir']) {
   fs.mkdirSync(args['preview-dir'], { recursive: true });
   savePng(path.join(args['preview-dir'], 'preview_quantized.png'), W, H, 4, (x, y) => palette[idxGrid[y * W + x]]);
+  if (depthGrid && depthMeta) {
+    savePng(path.join(args['preview-dir'], 'preview_depth_map.png'), W, H, 4, (x, y) => {
+      const v = Math.round((depthGrid[y * W + x] / depthMeta.levels) * 255);
+      return [v, v, v];
+    });
+  }
   if (genBgIdxGrid) {
     savePng(path.join(args['preview-dir'], 'preview_bg_quantized.png'), W, H, 4, (x, y) => palette[genBgIdxGrid[y * W + x]]);
   }
@@ -1673,8 +2043,12 @@ const payload = {
   layerRle: rleEncode(layerGrid),
   bgFillRle: rleEncode(bgFillGrid),
   bgFillLayerRle: rleEncode(bgFillLayerGrid),
+  attachRle: rleEncode(attachGrid),
   extraBgLayers,
   layerMeta,
+  depthMap: depthMeta,
+  depthRle: depthGrid ? rleEncode(depthGrid) : null,
+  bgDepthRle: bgDepthGrid ? rleEncode(bgDepthGrid) : null,
   effects: effectsOut,
   ui: {
     title: spec.title ?? '3D Pixel Diorama',
@@ -1698,6 +2072,8 @@ console.log(JSON.stringify({
   payloadBytes: fs.statSync(args.out).size,
   extraBgVoxels,
   noSubjectHoles,
+  plateRepaired,
+  shadowAttached,
   cutout: cutoutEnabled ? cutoutStats : null,
   bokehDetected: effectsOut.bokehLights.points?.length ?? 0,
   blinks: effectsOut.blinks.length,

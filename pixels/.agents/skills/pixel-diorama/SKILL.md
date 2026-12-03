@@ -22,11 +22,14 @@ Turn any reference photo into an interactive, multi-layered Three.js (`0.170.0`)
 
 ## Repository Source Convention (`<target-dir>/sources/`)
 
-Always archive each diorama's high-resolution source bundle under `<target-dir>/sources/` alongside `<target-dir>/index.html`:
-- `sources/reference.jpg` — original reference photo (kept for iteration and future reference-comparison toggles)
+Keep scene folder slugs and thumbnail filenames concise by omitting the word `diorama` from paths/filenames (e.g. `balcony-frenchie/`, `assets/thumbs/balcony-frenchie.png`). Always archive each scene's high-resolution source bundle under `<target-dir>/sources/` alongside `<target-dir>/index.html`:
+- `sources/reference.jpg` — original reference photo (kept for iteration and reference-comparison views)
 - `sources/pixel_art.jpg` — approved stylized pixel-art illustration
 - `sources/bg_plate.jpg` — aligned `--bg-image` background plate
-- `sources/scene-spec.json` — declarative depth, palette, and effects spec
+- `sources/depth.png` — full-res Depth Anything V2 grayscale depth map (`0` = far, `255` = near)
+- `sources/bg_depth.png` — aligned Depth Anything V2 map for `bg_plate.jpg` (linear-fitted on unmasked background pixels)
+- `sources/mask_*.png` — SlimSAM / RMBG-1.4 instance masks for hero, furniture, or framing layers
+- `sources/scene-spec.json` — declarative depth, palette, ML mask/depthMap, and effects spec
 
 ## Workflow
 
@@ -78,6 +81,25 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
 - The `--bg-image` plate is used for Step 5a cutout matting and for layer-classified behind-subject/behind-removed-frame fill (`plateRemoved` layers), **never** copied behind unremoved midground layers (which use eroded-interior Chamfer continuation so trees, railings, or passersby never clone onto deeper walls).
 - Verify sky/background alignment against `pixel_art.jpg` (`--bg-image` is strongly recommended for clean 3D tilts; if no image generator is available, the builder synthesizes clean occluded continuation from each deeper layer's eroded interior plus `bgFill.regions` fallback).
 
+### 2c. Generate ML Depth Map & Instance Masks (Default — ML 3D Depth)
+All new dioramas default to **ML 3D Depth**, pairing local ONNX segmentation (`SlimSAM` / `RMBG-1.4`) with continuous `Depth Anything V2` relief via [ml_segment.mjs](./scripts/ml_segment.mjs):
+
+1. Generate the main depth map on full-res `pixel_art.jpg`:
+   ```bash
+   node "<skill-dir>/scripts/ml_segment.mjs" \
+     --mode depth --image "<target-dir>/sources/pixel_art.jpg" --out "<target-dir>/sources/depth.png"
+   ```
+2. Segment foreground subjects, furniture, and framing layers (`mask_*.png`) using `--mode sam` (`Xenova/slimsam-77-uniform` normalized point prompts) and/or `--mode rmbg` (`briaai/RMBG-1.4` for clean portrait hair/edges), combining masks with `--mode combine-masks` when needed. Inspect every mask PNG with your image-viewing tool and refine prompts if any limb, furniture slat, or edge bleeds.
+3. Generate the aligned background depth map on `bg_plate.jpg`, fitting scale/offset over unmasked background pixels so revealed surfaces sit seamlessly in 3D:
+   ```bash
+   node "<skill-dir>/scripts/ml_segment.mjs" \
+     --mode depth --image "<target-dir>/sources/bg_plate.jpg" \
+     --align-to "<target-dir>/sources/depth.png" \
+     --exclude-mask "<target-dir>/sources/mask_bg_exclude.png" \
+     --out "<target-dir>/sources/bg_depth.png"
+   ```
+4. Wire `"maskImage"` on matching layers (and/or `excludeZones`) and add the top-level `"depthMap"` block (`image: "depth.png"`, `bgImage: "bg_depth.png"`, `zFar`, `zNear`, `levels: 95`, `rimRepairPx: 3`, `smoothRadius: 2`, `colorSigma: 32`) in `scene-spec.json`.
+
 ### 3. Author `scene-spec.json` & Build Voxel Payload
 Sample the exact normalized `(u, v)` bounds and RGB ranges of key subjects/accents (e.g. with `ffmpeg` raw RGB output in a short Python/Node scratch helper if needed), then write `<target-dir>/sources/scene-spec.json` following [the spec guide](./references/spec-guide.md) (and [the Bistro Twilight example](./examples/bistro-spec.json)).
 
@@ -101,7 +123,7 @@ node "<skill-dir>/scripts/build_diorama_data.mjs" \
   --preview-dir "<scratch/previews>"
 ```
 
-**Mandatory visual check:** inspect `<scratch/previews>/preview_quantized.png`, `<scratch/previews>/preview_bg_quantized.png`, `<scratch/previews>/preview_matte.png`, `<scratch/previews>/preview_cutout.png`, `<scratch/previews>/preview_depth_layers.png`, `<scratch/previews>/preview_no_subject.png`, and `<scratch/previews>/preview_no_subject_layers.png`:
+**Mandatory visual check:** inspect `<scratch/previews>/preview_quantized.png`, `<scratch/previews>/preview_bg_quantized.png`, `<scratch/previews>/preview_depth_map.png`, `<scratch/previews>/preview_matte.png`, `<scratch/previews>/preview_cutout.png`, `<scratch/previews>/preview_depth_layers.png`, `<scratch/previews>/preview_no_subject.png`, and `<scratch/previews>/preview_no_subject_layers.png`:
 - Confirm `preview_quantized.png` preserves small accent colors (add `palette.pinnedAccents` or `palette.colorBoosts` if a small gem, catchlight, crystal rim, or bright chair hue darkened).
 - Confirm `preview_matte.png` is bright on the subject and dark on unoccluded background. A bright halo in the sky, or a dark subject, means the plate drifted — regenerate it before tuning thresholds.
 - Confirm `preview_cutout.png` (subject at full color, everything else dimmed) has a hard silhouette: paw tips, ears, and rim light present, no sky wedges inside the body, no leftover fringe. Iterate on the loose polygon, `cutout` thresholds, or the plate until that silhouette is clean, then check `preview_depth_layers.png` for layer assignment.

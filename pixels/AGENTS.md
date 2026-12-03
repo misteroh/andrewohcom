@@ -10,12 +10,18 @@ This directory (`pixels/`) is a self-contained workspace for generating and publ
 ## Bundled Scripts (Zero External npm Packages)
 
 - `.agents/skills/pixel-diorama/scripts/generate_assets.mjs` — Standalone image-generation CLI (`GEMINI_API_KEY` / `GOOGLE_API_KEY` or `OPENAI_API_KEY`) for `--mode pixel-art`, `--mode bg-plate`, and `--mode bg-patch`.
-- `.agents/skills/pixel-diorama/scripts/build_diorama_data.mjs` — Quantization, depth segmentation, behind-hero/multi-layer fill, previews, and RLE payload packing.
+- `.agents/skills/pixel-diorama/scripts/ml_segment.mjs` — Local Node ONNX CLI (using `@huggingface/transformers` inside `.ml-tools/`, zero API cost) for `--mode depth` (`Depth Anything V2` + `--align-to` plate alignment), `--mode sam` (`SlimSAM` point-prompt masks), `--mode rmbg` (`RMBG-1.4` portrait matting), and `--mode combine-masks`.
+- `.agents/skills/pixel-diorama/scripts/build_diorama_data.mjs` — Quantization, layer/ML-mask segmentation, continuous depth-map rim-halo repair & joint bilateral filtering, behind-hero/multi-layer fill, previews, and RLE payload packing.
 - `.agents/skills/pixel-diorama/scripts/render_html.mjs` — Injects the payload into `.agents/skills/pixel-diorama/resources/template.html` and validates JS syntax via `node --check`.
 
 ## Project Conventions
 
+- **ML 3D Depth (Default)**: Build every diorama with `ml_segment.mjs` (`depth.png`, aligned `bg_depth.png`, and `SlimSAM`/`RMBG-1.4` `mask_*.png` under `<slug>/sources/`) wired into `scene-spec.json` (`depthMap` with `rimRepairPx: 3`, `smoothRadius: 2`, `colorSigma: 32`, `levels: 95`) so scenes combine clean foreground/layer separation with continuous per-pixel 3D relief.
 - **Layer cap (3–4 max)**: Constrain every diorama to 3–4 depth layers max (`L0` far backdrop, 1–2 midground planes, unified hero subject, optional foreground frame) — enforced by `build_diorama_data.mjs`. Keep `scroll` disabled; use `--bg-image` for cutout matting and layer-classified behind-subject fill, never behind unremoved midground layers (which use eroded-interior continuation), and always pass the subject-removed QA check (`preview_no_subject.png` + live `?hideSubject=1`).
-- **Per-diorama bundles (`<slug>/`)**: Each scene contains `index.html`, `README.md`, and `<slug>/sources/` (`reference.jpg`, `pixel_art.jpg`, `bg_plate.jpg`, `scene-spec.json`) so any diorama can be re-iterated cleanly on any machine or paired with future reference-photo comparison views.
+- **Per-diorama bundles (`<slug>/`)**: Keep `<slug>` concise and omit the word `diorama` from scene folder paths and thumbnail filenames (e.g., `balcony-frenchie/`, `assets/thumbs/balcony-frenchie.png`). Each scene contains `index.html`, `README.md`, and `<slug>/sources/` (`reference.jpg`, `pixel_art.jpg`, `bg_plate.jpg`, `depth.png`, `bg_depth.png`, `mask_*.png`, `scene-spec.json`) so any scene can be re-iterated cleanly on any machine or paired with future reference-photo comparison views.
 - **Grid resolution**: Build at `480 × 320` for 3:2, `320 × 480` for 2:3, and `384 × 384` for 1:1 (about 153,600 pixels). Do not drop back to `240 × 160`.
 - **Gallery (`index.html` + `assets/thumbs/<slug>.png`)**: Generate `480×320` (`320×480` for portrait) nearest-neighbor thumbnails from `preview_quantized.png` and add a matching card to `index.html`.
+
+## Subjects
+
+- **Lemon**: The user's pied French Bulldog featured in scenes is named **Lemon**.

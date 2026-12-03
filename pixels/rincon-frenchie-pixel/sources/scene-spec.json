@@ -5,6 +5,16 @@
     "width": 320,
     "height": 480
   },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.65,
+    "zNear": 0.25,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32
+  },
   "palette": {
     "count": 64,
     "pinnedAccents": [

@@ -1,10 +1,26 @@
 {
-  "title": "Balcony Frenchie",
-  "subtitle": "480 × 320 3D Pixel Diorama · Drag to orbit · Scroll to zoom · H to toggle UI",
+  "title": "Balcony Lemon",
+  "subtitle": "480 × 320 3D Pixel Diorama · Drag to orbit · Double-tap for photo",
   "grid": { "width": 480, "height": 320 },
   "palette": {
     "count": 64,
     "pinnedAccents": ["#e8443a", "#ff705e", "#4ea0df", "#f4ecd8", "#eb9e96", "#161418", "#fff4c8"]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.55,
+    "zNear": 0.25,
+    "levels": 95,
+    "smoothRadius": 2,
+    "smoothThreshold": 0.08
+  },
+  "cutout": {
+    "enabled": true,
+    "growPx": 2,
+    "closePx": 1,
+    "fgDistSq": 280,
+    "bgDistSq": 90
   },
   "layers": [
     {
@@ -33,19 +49,6 @@
           ],
           "maxBlueMinusRed": 12
         },
-        {
-          "polygon": [
-            [0.152, 0.38],
-            [0.21, 0.38],
-            [0.24, 0.59],
-            [0.385, 0.62],
-            [0.375, 0.98],
-            [0.165, 0.98]
-          ],
-          "minRedMinusGreen": 22,
-          "minR": 95
-        },
-        { "rect": [0.165, 0.635, 0.31, 0.72], "minLum": 75, "maxLum": 145, "maxBlueMinusRed": 4 },
         { "rect": [0.155, 0.392, 0.82, 0.76], "maxBlueMinusRed": 2, "maxLum": 148 },
         { "rect": [0.155, 0.392, 0.82, 0.455], "maxBlueMinusRed": 12, "maxLum": 210 },
         { "rect": [0.155, 0.392, 0.80, 0.468], "minR": 205, "minG": 180, "maxBlueMinusRed": -10 }
@@ -58,35 +61,16 @@
       ]
     },
     {
-      "id": "frenchie_ottoman",
+      "id": "lemon_chair_ottoman",
       "isHero": true,
       "z": -0.58,
       "depth": 0.34,
-      "polygons": [
-        [
-          [0.448, 0.398],
-          [0.558, 0.398],
-          [0.562, 0.652],
-          [0.442, 0.652]
-        ],
-        [
-          [0.402, 0.625],
-          [0.588, 0.625],
-          [0.598, 0.655],
-          [0.598, 0.928],
-          [0.392, 0.928],
-          [0.392, 0.655]
-        ]
-      ],
-      "colorFilter": [
-        { "rect": [0.392, 0.625, 0.598, 0.928] },
-        { "minR": 165, "minG": 135, "maxBlueMinusRed": 0 },
-        { "rect": [0.454, 0.628, 0.546, 0.652], "maxLum": 148, "maxBlueMinusRed": 2 },
-        { "rect": [0.488, 0.438, 0.536, 0.498], "maxLum": 148, "maxBlueMinusRed": 2 }
-      ],
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128,
       "excludeZones": [
         { "rect": [0.493, 0.395, 0.517, 0.422] },
-        { "rect": [0.445, 0.400, 0.560, 0.625], "colorFilter": { "minBlueMinusRed": 6 } }
+        { "rect": [0.445, 0.400, 0.560, 0.625], "colorFilter": { "minBlueMinusRed": 6 } },
+        { "rect": [0.148, 0.56, 0.164, 0.98] }
       ]
     },
     {
@@ -95,9 +79,10 @@
       "plateRemoved": true,
       "z": 0.25,
       "depth": 0.36,
-      "polygons": [
-        [[0.0, 0.0], [0.161, 0.0], [0.161, 1.0], [0.0, 1.0]],
-        [[0.906, 0.0], [1.0, 0.0], [1.0, 1.0], [0.906, 1.0]]
+      "maskImage": "mask_doorway.png",
+      "maskThreshold": 128,
+      "excludeZones": [
+        { "rect": [0.148, 0.36, 0.168, 0.65], "colorFilter": { "minRedMinusGreen": 18, "minR": 85 } }
       ]
     }
   ],
@@ -120,7 +105,7 @@
         "shadowSample": [0.485, 0.448],
         "lashHex": "#161418",
         "lashRowOffset": 1,
-        "layerId": "frenchie_ottoman",
+        "layerId": "lemon_chair_ottoman",
         "intervalMin": 3.5,
         "intervalMax": 6.0,
         "duration": 0.14
@@ -131,7 +116,7 @@
         "shadowSample": [0.535, 0.448],
         "lashHex": "#161418",
         "lashRowOffset": 1,
-        "layerId": "frenchie_ottoman",
+        "layerId": "lemon_chair_ottoman",
         "intervalMin": 3.5,
         "intervalMax": 6.0,
         "duration": 0.14
@@ -161,7 +146,7 @@
   },
   "presets": {
     "portrait": { "pos": [0, 0, 9.85], "target": [0, 0, 0] },
-    "tilt": { "pos": [2.45, 0.45, 8.85], "target": [0.06, -0.02, -0.45] },
+    "tilt": { "pos": [0.85, 0.16, 9.6], "target": [0.04, -0.01, -0.45] },
     "wide": { "pos": [-1.25, 0.36, 11.8], "target": [0.22, 0, -0.85] }
   }
 }

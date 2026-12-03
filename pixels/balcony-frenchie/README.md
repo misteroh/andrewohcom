@@ -1,4 +1,4 @@
-# Bay Bridge Twilight
+# Balcony Lemon
 
 An interactive Three.js `480 × 320` (153,600-pixel) 3D pixel-voxel diorama.
 
@@ -23,7 +23,7 @@ Then visit `http://localhost:8000`.
 - **Drag**: Orbit camera around the 3D pixel-voxel layers
 - **Motion** (mobile): Tilt your phone to orbit the diorama (gyroscope / accelerometer)
 - **Scroll**: Zoom in / out
-- **Bay View / 3D Tilt / Wide**: Camera angle presets
+- **Portrait / 3D Tilt / Wide**: Camera angle presets
 - **Auto-Sway**: Gentle continuous camera drift
 - **Pixel Mode**: Switch between crisp 3D voxels and a 2× CRT scanline overlay
 - **Hide UI (`H`)**: Toggle the HUD overlay for clean viewing

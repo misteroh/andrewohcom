@@ -40,8 +40,8 @@ Options:
 
 Examples:
   ./serve.mjs
-  ./serve.mjs balcony-frenchie-diorama
-  ./serve.mjs rincon-frenchie-pixel-diorama --hide-subject --port 8090
+  ./serve.mjs balcony-frenchie
+  ./serve.mjs rincon-frenchie-pixel --hide-subject --port 8090
   ./serve.mjs --no-open`);
 }
 

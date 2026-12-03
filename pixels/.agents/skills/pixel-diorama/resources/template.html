@@ -20,20 +20,17 @@
       width: 100vw;
       height: 100vh;
       cursor: grab;
+      filter: contrast(1.07) saturate(1.10);
     }
     #scene-canvas:active {
       cursor: grabbing;
-    }
-    body.pixel-mode #scene-canvas {
-      filter: contrast(1.07) saturate(1.10);
     }
     #crt-overlay {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 10;
-      opacity: 0;
-      transition: opacity 0.2s ease;
+      opacity: 1;
       background-image:
         radial-gradient(circle at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.28) 100%),
         repeating-linear-gradient(
@@ -51,8 +48,39 @@
           rgba(0, 0, 0, 0.18) 3px
         );
     }
-    body.pixel-mode #crt-overlay {
+    #ref-overlay {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 15;
+      padding: 5px;
+      border-radius: 12px;
+      background: rgba(18, 13, 22, 0.72);
+      border: 1px solid rgba(255, 232, 200, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: none;
+      cursor: pointer;
+    }
+    #ref-overlay.visible {
       opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    #ref-photo {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: min(320px, 32vw);
+      max-height: min(260px, 34vh);
+      border-radius: 8px;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     #hud {
@@ -114,11 +142,6 @@
       color: #fff6e6;
       box-shadow: 0 0 12px rgba(255, 190, 95, 0.24);
     }
-    .hud-btn.pixel-active {
-      background: rgba(118, 178, 255, 0.22);
-      border-color: #93c5ff;
-      color: #eef6ff;
-    }
     .hud-btn.motion-active {
       background: rgba(112, 224, 178, 0.22);
       border-color: #8ce6c0;
@@ -132,17 +155,18 @@
     #motion-toast {
       position: fixed;
       left: 50%;
-      bottom: 72px;
+      bottom: 28px;
       transform: translateX(-50%) translateY(6px);
-      padding: 6px 13px;
+      padding: 10px 20px;
       border-radius: 999px;
       background: rgba(18, 13, 22, 0.84);
       border: 1px solid rgba(255, 214, 158, 0.28);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
-      font-size: 11px;
-      letter-spacing: 0.03em;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
       color: #f6eadc;
       opacity: 0;
       pointer-events: none;
@@ -165,22 +189,21 @@
         padding: 6px 9px;
       }
       #motion-toast {
-        bottom: 96px;
+        bottom: 24px;
+        padding: 9px 16px;
+        font-size: 14px;
       }
-    }
-
-    #hud-reveal {
-      position: fixed;
-      right: 16px;
-      bottom: 16px;
-      z-index: 21;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-    }
-    #hud-reveal.visible {
-      opacity: 1;
-      pointer-events: auto;
+      #ref-overlay {
+        right: 12px;
+        bottom: 12px;
+        padding: 4px;
+        border-radius: 10px;
+      }
+      #ref-photo {
+        max-width: min(190px, 44vw);
+        max-height: min(200px, 30vh);
+        border-radius: 7px;
+      }
     }
 
     #title-badge {
@@ -286,26 +309,27 @@
 <body>
   <canvas id="scene-canvas"></canvas>
   <div id="crt-overlay" aria-hidden="true"></div>
+  <div id="ref-overlay" aria-hidden="true">
+    <img id="ref-photo" alt="Original reference photo" draggable="false" />
+  </div>
 
-  <div id="title-badge">
+  <div id="title-badge" class="hidden">
     <strong id="ui-title"></strong>
     <span id="ui-subtitle"></span>
   </div>
 
   <a id="back-link" href="../" title="Back to Diorama Gallery">← Gallery</a>
 
-  <div id="hud" role="toolbar" aria-label="Scene Controls">
+  <div id="hud" class="hidden" role="toolbar" aria-label="Scene Controls">
     <button class="hud-btn active" id="btn-front" data-preset="portrait">Portrait</button>
     <button class="hud-btn" data-preset="tilt">3D Tilt</button>
     <button class="hud-btn" data-preset="wide">Wide</button>
     <button class="hud-btn" id="btn-sway" aria-pressed="false">Auto-Sway</button>
     <button class="hud-btn" id="btn-motion" aria-pressed="false" title="Move diorama by tilting your phone" hidden>Motion</button>
     <div class="hud-divider"></div>
-    <button class="hud-btn" id="btn-pixel" aria-pressed="false">Pixel Mode</button>
     <button class="hud-btn" id="btn-hide-ui">Hide UI</button>
   </div>
 
-  <button class="hud-btn" id="hud-reveal">Show UI (H)</button>
   <div id="motion-toast" role="status" aria-live="polite"></div>
 
   <div id="error-overlay" role="alert">
@@ -367,6 +391,19 @@
     const layerGrid = decodeRle(VOXEL_DATA.layerRle, W * H);
     const bgFillGrid = decodeRle(VOXEL_DATA.bgFillRle, W * H);
     const bgFillLayerGrid = decodeRle(VOXEL_DATA.bgFillLayerRle, W * H);
+    const attachGrid = VOXEL_DATA.attachRle ? decodeRle(VOXEL_DATA.attachRle, W * H) : null;
+
+    const depthMapCfg = VOXEL_DATA.depthMap;
+    const hasDepthMap = !!(depthMapCfg && VOXEL_DATA.depthRle);
+    const depthBytes = hasDepthMap ? decodeRle(VOXEL_DATA.depthRle, W * H) : null;
+    const bgDepthBytes = hasDepthMap && VOXEL_DATA.bgDepthRle
+      ? decodeRle(VOXEL_DATA.bgDepthRle, W * H)
+      : depthBytes;
+
+    function depthByteToScaledZ(b) {
+      const t = b / (depthMapCfg.levels || 95);
+      return (depthMapCfg.zFar + t * (depthMapCfg.zNear - depthMapCfg.zFar)) * Z_SCALE;
+    }
 
     function toWorldX(px) { return (px - W / 2 + 0.5) * PIXEL_SIZE; }
     function toWorldY(py) { return (H / 2 - py - 0.5) * PIXEL_SIZE; }
@@ -427,6 +464,27 @@
       };
     }
 
+    function continuousOverlap(grid, layerMatch, x, y, wz, baseDepth) {
+      let maxDz = 0;
+      const checkNbr = (nx, ny) => {
+        const ni = ny * W + nx;
+        if (layerMatch !== null && layerGrid[ni] !== layerMatch) return;
+        const dz = wz - grid[ni];
+        if (dz > 0 && dz <= 0.11 && dz > maxDz) maxDz = dz;
+      };
+      if (x > 0) checkNbr(x - 1, y);
+      if (x + 1 < W) checkNbr(x + 1, y);
+      if (y > 0) checkNbr(x, y - 1);
+      if (y + 1 < H) checkNbr(x, y + 1);
+      if (maxDz <= 0.0005) return { depth: baseDepth, sMult: 1 };
+      const maxRadialSep = Math.max(Math.abs(toWorldX(x)), Math.abs(toWorldY(y))) * maxDz / CAM_Z0;
+      const denom = Math.max(1e-4, PIXEL_SIZE * ((CAM_Z0 - wz) / CAM_Z0));
+      return {
+        depth: Math.max(baseDepth, Math.min(0.15, maxDz + 0.032)),
+        sMult: 1 + Math.min(0.14, maxRadialSep / denom),
+      };
+    }
+
     function matchesHexFilter(hex, f) {
       if (!f) return true;
       const r = parseInt(hex.slice(1, 3), 16);
@@ -474,7 +532,7 @@
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: false,
+        antialias: true,
         powerPreference: 'high-performance',
       });
     } catch (err) {
@@ -495,12 +553,12 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 5.0;
-    controls.maxDistance = 16.5;
-    controls.minAzimuthAngle = -0.52;
-    controls.maxAzimuthAngle = 0.52;
-    controls.minPolarAngle = Math.PI * 0.36;
-    controls.maxPolarAngle = Math.PI * 0.62;
+    controls.minDistance = CAM_Z0 * 0.88;
+    controls.maxDistance = CAM_Z0 * 1.12;
+    controls.minAzimuthAngle = -0.11;
+    controls.maxAzimuthAngle = 0.11;
+    controls.minPolarAngle = Math.PI * 0.465;
+    controls.maxPolarAngle = Math.PI * 0.535;
 
     const pCfg = VOXEL_DATA.presets || {};
     const PRESETS = {
@@ -509,18 +567,28 @@
         target: new THREE.Vector3(...(pCfg.portrait?.target || [0, 0, 0])),
       },
       tilt: {
-        pos: new THREE.Vector3(...(pCfg.tilt?.pos || [2.45, 0.45, CAM_Z0 * 0.90])),
+        pos: new THREE.Vector3(...(pCfg.tilt?.pos || [0.85, 0.16, CAM_Z0 * 0.97])),
         target: new THREE.Vector3(...(pCfg.tilt?.target || [0.08, -0.04, -0.45])),
       },
       wide: {
-        pos: new THREE.Vector3(...(pCfg.wide?.pos || [-1.15, 0.36, CAM_Z0 * 1.20])),
+        pos: new THREE.Vector3(...(pCfg.wide?.pos || [-0.65, 0.12, CAM_Z0 * 1.08])),
         target: new THREE.Vector3(...(pCfg.wide?.target || [0.28, 0, -0.9])),
       },
     };
 
+    function clampPresetToControls(preset) {
+      const offset = preset.pos.clone().sub(preset.target);
+      const sph = new THREE.Spherical().setFromVector3(offset);
+      sph.theta = THREE.MathUtils.clamp(sph.theta, controls.minAzimuthAngle, controls.maxAzimuthAngle);
+      sph.phi = THREE.MathUtils.clamp(sph.phi, controls.minPolarAngle, controls.maxPolarAngle);
+      sph.radius = THREE.MathUtils.clamp(sph.radius, controls.minDistance, controls.maxDistance);
+      preset.pos.setFromSpherical(sph).add(preset.target);
+    }
+    clampPresetToControls(PRESETS.tilt);
+    clampPresetToControls(PRESETS.wide);
+
     let activePreset = 'portrait';
     let autoSway = false;
-    let pixelMode = false;
     let isDragging = false;
     let camLerpActive = false;
     const camGoalPos = PRESETS.portrait.pos.clone();
@@ -589,8 +657,11 @@
     // =========================================================================
     const bgRoot = new THREE.Group();
     const portraitRoot = new THREE.Group();
+    const attachRoot = new THREE.Group();
+    const attachVoxels = [];
     scene.add(bgRoot);
     scene.add(portraitRoot);
+    scene.add(attachRoot);
 
     const bgVoxels = [];
     const heroMatteVoxels = [];
@@ -612,7 +683,15 @@
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
         const m = metaList[layerGrid[i]] || metaList[0];
-        zGrid[i] = evalScaledZ(m.z, x, y);
+        zGrid[i] = hasDepthMap ? depthByteToScaledZ(depthBytes[i]) : evalScaledZ(m.z, x, y);
+      }
+    }
+
+    const bgDepthGrid = hasDepthMap ? new Float32Array(W * H) : null;
+    if (hasDepthMap) {
+      for (let i = 0; i < W * H; i++) {
+        const rawWz = depthByteToScaledZ(bgDepthBytes[i]);
+        bgDepthGrid[i] = metaList[layerGrid[i]]?.isHero ? Math.min(rawWz, zGrid[i] - 0.02) : rawWz;
       }
     }
 
@@ -626,10 +705,42 @@
         const wy = toWorldY(y);
         const wz = zGrid[i];
         const pScale = (CAM_Z0 - wz) / CAM_Z0;
-        const ov = slopedOverlap(meta, x, y, wz, getVoxelDepth(meta));
+        const ov = hasDepthMap
+          ? continuousOverlap(zGrid, lIdx, x, y, wz, getVoxelDepth(meta))
+          : slopedOverlap(meta, x, y, wz, getVoxelDepth(meta));
         let depth = ov.depth;
 
-        if (!meta.isHero) {
+        if (attachGrid && attachGrid[i]) {
+          pushVoxel(attachVoxels, {
+            x: wx * pScale,
+            y: wy * pScale,
+            z: wz - depth * 0.5,
+            s: pScale * ov.sMult,
+            depth,
+            hex,
+            layerIdx: lIdx,
+          });
+          const fillIdx = bgFillGrid[i];
+          if (fillIdx !== 255) {
+            const fillLayerIdx = bgFillLayerGrid[i];
+            const fillMeta = metaList[fillLayerIdx] || metaList[0];
+            const fz = wz - 0.012;
+            const fpScale = (CAM_Z0 - fz) / CAM_Z0;
+            const fBaseDepth = Math.max(getVoxelDepth(fillMeta), 0.08 * (PIXEL_SIZE / 0.04));
+            const fov = hasDepthMap
+              ? continuousOverlap(bgDepthGrid, null, x, y, fz, fBaseDepth)
+              : slopedOverlap(fillMeta, x, y, fz, fBaseDepth);
+            pushVoxel(bgVoxels, {
+              x: wx * fpScale,
+              y: wy * fpScale,
+              z: fz - fov.depth * 0.5,
+              s: fpScale * fov.sMult,
+              depth: fov.depth,
+              hex: VOXEL_DATA.paletteHex[fillIdx],
+              layerIdx: fillLayerIdx,
+            });
+          }
+        } else if (!meta.isHero) {
           pushVoxel(bgVoxels, {
             x: wx * pScale,
             y: wy * pScale,
@@ -644,10 +755,14 @@
           if (fillIdx !== 255) {
             const fillLayerIdx = bgFillLayerGrid[i];
             const fillMeta = metaList[fillLayerIdx] || metaList[0];
-            const fz = Math.min(evalScaledZ(fillMeta.z, x, y), wz - 0.004);
+            const fz = hasDepthMap
+              ? bgDepthGrid[i]
+              : Math.min(evalScaledZ(fillMeta.z, x, y), wz - 0.004);
             const fpScale = (CAM_Z0 - fz) / CAM_Z0;
             const fBaseDepth = Math.max(getVoxelDepth(fillMeta), 0.08 * (PIXEL_SIZE / 0.04));
-            const fov = slopedOverlap(fillMeta, x, y, fz, fBaseDepth);
+            const fov = hasDepthMap
+              ? continuousOverlap(bgDepthGrid, null, x, y, fz, fBaseDepth)
+              : slopedOverlap(fillMeta, x, y, fz, fBaseDepth);
             const fDepth = fov.depth;
             pushVoxel(bgVoxels, {
               x: wx * fpScale,
@@ -708,9 +823,23 @@
           const i = y * W + x;
           const idx = eGrid[i];
           if (idx === 255) continue;
-          const wz = Math.min(evalScaledZ(eMeta.z, x, y), zGrid[i] - 0.004);
+          const surfaceBgLayer = metaList[layerGrid[i]]?.isHero ? bgFillLayerGrid[i] : layerGrid[i];
+          let wz;
+          let eov;
+          if (hasDepthMap && bgDepthGrid) {
+            if (entry.layerIdx === surfaceBgLayer) {
+              wz = bgDepthGrid[i];
+              eov = continuousOverlap(bgDepthGrid, null, x, y, wz, eBaseDepth);
+            } else {
+              const gap = Math.max(1, surfaceBgLayer - entry.layerIdx);
+              wz = Math.min(bgDepthGrid[i] - 0.18 * gap, zGrid[i] - 0.18 * gap, evalScaledZ(eMeta.z, x, y));
+              eov = { depth: eBaseDepth, sMult: 1 };
+            }
+          } else {
+            wz = Math.min(evalScaledZ(eMeta.z, x, y), zGrid[i] - 0.004);
+            eov = slopedOverlap(eMeta, x, y, wz, eBaseDepth);
+          }
           const pScale = (CAM_Z0 - wz) / CAM_Z0;
-          const eov = slopedOverlap(eMeta, x, y, wz, eBaseDepth);
           pushVoxel(bgVoxels, {
             x: toWorldX(x) * pScale,
             y: toWorldY(y) * pScale,
@@ -799,14 +928,18 @@
     }
     buildInstancedBatch(heroMatteVoxels, matteMat, portraitRoot);
     buildInstancedBatch(heroMetalVoxels, metalMat, portraitRoot);
+    buildInstancedBatch(attachVoxels, matteMat, attachRoot);
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('hideSubject') === '1' || urlParams.get('hideSubject') === 'true') {
       portraitRoot.visible = false;
+      attachRoot.visible = false;
     }
     window.__toggleSubject = (visible) => {
-      portraitRoot.visible = visible === undefined ? !portraitRoot.visible : !!visible;
-      return portraitRoot.visible;
+      const next = visible === undefined ? !portraitRoot.visible : !!visible;
+      portraitRoot.visible = next;
+      attachRoot.visible = next;
+      return next;
     };
 
     // Fitted 3D shadow-box frustum casing (invisible edge-on in Portrait, clean frame when tilted)
@@ -885,6 +1018,15 @@
     // =========================================================================
     // Declarative Effects: Blinks, Bokeh Lights, Sparkles, Rising Particles, Motes
     // =========================================================================
+    function sampleEffectZ(meta, px, py) {
+      if (hasDepthMap) {
+        const ix = Math.max(0, Math.min(W - 1, Math.round(px)));
+        const iy = Math.max(0, Math.min(H - 1, Math.round(py)));
+        return zGrid[iy * W + ix];
+      }
+      return evalScaledZ(meta.z, px, py);
+    }
+
     const blinkControllers = [];
     const blinkGroups = new Map();
     for (const bl of (VOXEL_DATA.effects.blinks || [])) {
@@ -901,7 +1043,7 @@
           } else if (y === lashY + 1 && x >= bl.x0 + 3 && x <= bl.x1 - 3) {
             hex = bl.shadowHex;
           }
-          const wz = evalScaledZ(meta.z, x, y) + 0.015;
+          const wz = sampleEffectZ(meta, x, y) + 0.015;
           const pScale = (CAM_Z0 - wz) / CAM_Z0;
           const depth = 0.07;
           voxels.push({
@@ -983,7 +1125,7 @@
     if (bokehCfg && Array.isArray(bokehCfg.points)) {
       const bMeta = metaList[bokehCfg.layerIdx] || metaList[0];
       bokehCfg.points.forEach(([bx, by], i) => {
-        const wz = evalScaledZ(bMeta.z, bx, by) + 0.08;
+        const wz = sampleEffectZ(bMeta, bx, by) + 0.08;
         const pScale = (CAM_Z0 - wz) / CAM_Z0;
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({
           map: bokehTex,
@@ -1004,7 +1146,9 @@
     const glints = (VOXEL_DATA.effects.sparkles || []).map((g, i) => {
       const px = g.pos[0] * W;
       const py = g.pos[1] * H;
-      const wz = (g.z ?? 0.45) * Z_SCALE + 0.04;
+      const wz = hasDepthMap
+        ? zGrid[Math.max(0, Math.min(H - 1, Math.round(py))) * W + Math.max(0, Math.min(W - 1, Math.round(px)))] + 0.04
+        : ((g.z ?? 0.45) * Z_SCALE + 0.04);
       const pScale = (CAM_Z0 - wz) / CAM_Z0;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({
         map: twinkleTex,
@@ -1022,7 +1166,9 @@
 
     const risingParticles = [];
     for (const rp of (VOXEL_DATA.effects.risingParticles || [])) {
-      const wz = (rp.z ?? -1.16) * Z_SCALE;
+      const wz = hasDepthMap
+        ? zGrid[Math.max(0, Math.min(H - 1, Math.round(rp.pos[1] * H))) * W + Math.max(0, Math.min(W - 1, Math.round(rp.pos[0] * W)))] + 0.02
+        : ((rp.z ?? -1.16) * Z_SCALE);
       const pScale = (CAM_Z0 - wz) / CAM_Z0;
       const cx = toWorldX(rp.pos[0] * W) * pScale;
       const cy = toWorldY(rp.pos[1] * H) * pScale;
@@ -1091,12 +1237,10 @@
 
     const hud = document.getElementById('hud');
     const titleBadge = document.getElementById('title-badge');
-    const hudReveal = document.getElementById('hud-reveal');
     const presetButtons = Array.from(document.querySelectorAll('[data-preset]'));
     const btnSway = document.getElementById('btn-sway');
     const btnMotion = document.getElementById('btn-motion');
     const motionToast = document.getElementById('motion-toast');
-    const btnPixel = document.getElementById('btn-pixel');
     const btnHideUi = document.getElementById('btn-hide-ui');
 
     // =========================================================================
@@ -1138,10 +1282,10 @@
     const motionWorkSpherical = new THREE.Spherical();
     const motionWorkVec = new THREE.Vector3();
 
-    const MOTION_GAIN_X = 1.45;
-    const MOTION_GAIN_Y = 1.15;
-    const MOTION_MAX_AZIMUTH = 0.46;
-    const MOTION_MAX_POLAR = 0.24;
+    const MOTION_GAIN_X = 0.65;
+    const MOTION_GAIN_Y = 0.55;
+    const MOTION_MAX_AZIMUTH = 0.10;
+    const MOTION_MAX_POLAR = 0.08;
 
     let motionEnabled = false;
     let motionListening = false;
@@ -1407,27 +1551,109 @@
       }
     });
 
-    btnPixel.addEventListener('click', () => {
-      pixelMode = !pixelMode;
-      document.body.classList.toggle('pixel-mode', pixelMode);
-      btnPixel.classList.toggle('pixel-active', pixelMode);
-      btnPixel.setAttribute('aria-pressed', String(pixelMode));
-      updateRendererSize();
-    });
-
-    const backLink = document.getElementById('back-link');
-    let uiHidden = false;
+    let uiHidden = true;
     function setUiHidden(hidden) {
       uiHidden = hidden;
       hud.classList.toggle('hidden', hidden);
       titleBadge.classList.toggle('hidden', hidden);
-      backLink.classList.toggle('hidden', hidden);
-      hudReveal.classList.toggle('visible', hidden);
     }
     btnHideUi.addEventListener('click', () => setUiHidden(true));
-    hudReveal.addEventListener('click', () => setUiHidden(false));
+
+    function dismissMotionToast() {
+      clearTimeout(motionToastTimer);
+      motionToast.classList.remove('visible');
+    }
+
+    const refOverlay = document.getElementById('ref-overlay');
+    const refPhoto = document.getElementById('ref-photo');
+    const refSrc = VOXEL_DATA.ui?.referenceImage || './sources/reference.jpg';
+    let refAvailable = true;
+    let refVisible = false;
+    refPhoto.addEventListener('error', () => {
+      refAvailable = false;
+      dismissMotionToast();
+      setRefVisible(false);
+    });
+    refPhoto.src = refSrc;
+
+    function setRefVisible(visible) {
+      if (visible && !refAvailable) return false;
+      refVisible = !!visible;
+      if (refVisible) dismissMotionToast();
+      refOverlay.classList.toggle('visible', refVisible);
+      refOverlay.setAttribute('aria-hidden', String(!refVisible));
+      return refVisible;
+    }
+    window.__toggleReference = (visible) => setRefVisible(visible === undefined ? !refVisible : !!visible);
+    showMotionToast('Double tap to show reference photo', 2000);
+
+    const activePointers = new Set();
+    let downStart = null;
+    let lastTap = null;
+    let multiTouch = false;
+
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      activePointers.add(e.pointerId);
+      if (activePointers.size > 1) {
+        multiTouch = true;
+        downStart = null;
+        lastTap = null;
+        return;
+      }
+      multiTouch = false;
+      downStart = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        t: performance.now(),
+        moved: false,
+        ignore: !!e.target.closest?.('#hud, #back-link, #title-badge'),
+      };
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (downStart && e.pointerId === downStart.id && !downStart.moved) {
+        if (Math.hypot(e.clientX - downStart.x, e.clientY - downStart.y) > 12) {
+          downStart.moved = true;
+        }
+      }
+    });
+
+    window.addEventListener('pointercancel', (e) => {
+      activePointers.delete(e.pointerId);
+      if (downStart?.id === e.pointerId) downStart = null;
+      if (activePointers.size === 0) multiTouch = false;
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      activePointers.delete(e.pointerId);
+      const now = performance.now();
+      const isTap =
+        !multiTouch &&
+        downStart &&
+        downStart.id === e.pointerId &&
+        !downStart.ignore &&
+        !downStart.moved &&
+        (now - downStart.t) < 300 &&
+        Math.hypot(e.clientX - downStart.x, e.clientY - downStart.y) <= 12;
+
+      downStart = null;
+      if (activePointers.size === 0) multiTouch = false;
+      if (!isTap) return;
+
+      if (lastTap && (now - lastTap.t) <= 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= 36) {
+        lastTap = null;
+        setRefVisible(!refVisible);
+      } else {
+        lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
+    });
+
     window.addEventListener('keydown', (e) => {
       if (e.key === 'h' || e.key === 'H') setUiHidden(!uiHidden);
+      else if (e.key === 'r' || e.key === 'R') setRefVisible(!refVisible);
+      else if (e.key === 'Escape' && refVisible) setRefVisible(false);
     });
 
     // =========================================================================
@@ -1494,9 +1720,9 @@
       }
 
       if (autoSway && !isDragging) {
-        const swayX = Math.sin(t * 0.36) * 2.2;
-        const swayY = 0.18 + Math.cos(t * 0.27) * 0.30;
-        const swayZ = CAM_Z0 * 0.96 + Math.cos(t * 0.36) * 0.55;
+        const swayX = Math.sin(t * 0.36) * 0.75;
+        const swayY = 0.05 + Math.cos(t * 0.27) * 0.10;
+        const swayZ = CAM_Z0 * 0.99 + Math.cos(t * 0.36) * 0.14;
         camera.position.lerp(new THREE.Vector3(swayX, swayY, swayZ), 0.035);
         controls.target.lerp(new THREE.Vector3(0.05, -0.02, -0.35), 0.05);
       } else if (camLerpActive) {

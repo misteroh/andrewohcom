@@ -63,11 +63,13 @@ Scenes are constrained to **3–4 layers max** (`build_diorama_data.mjs` throws 
 | `depth` | Voxel thickness along Z (recommended `0.42–0.55` for background, `0.24–0.34` for hero, `0.16` for thin foreground props). |
 | `polygon` | Array of `[u, v]` vertices (`0..1`). Hit tests use the pixel center. Edges `<= 0.005` or `>= 0.995` extend 1px past the boundary so edge pixels never drop. With a background plate, draw this loose; the matte cuts the real silhouette. |
 | `polygons` | Array of `[u, v]` polygons (matches if the pixel falls inside any polygon in the list — ideal for combining disconnected left/right midground props into a single layer). |
+| `maskImage` | Path (relative to `scene-spec.json`) to a grayscale ML mask PNG (`>= maskThreshold`, default `128`). Can be combined with `polygon`/`rect`/`excludeZones`. |
+| `maskThreshold` | Grayscale cutoff `0..255` for `maskImage` (default `128`). |
 | `rect` | `[u0, v0, u1, v1]` shorthand. |
 | `strip` | `{ "p0": [u0, v0], "p1": [u1, v1], "halfWidthPx": 2.3 }` for thin strands, poles, or whiskers. |
 | `requireHero` | `true` to only override pixels already matched by an earlier `isHero: true` layer. |
 | `colorFilter` | Object (or array of objects, OR-ed). With a plate, this only chooses which cutout layer wins inside the matte. Optional per-clause `rect` or `polygon`, channel bounds, `minLum/maxLum`, red/green/blue difference bounds, `invert`, and `maxDistToSeed` with `seeds: [[r,g,b], ...]` or `seedPoints: [[u,v], ...]` sampled from the art. |
-| `excludeZones` | Array of `{ rect?, polygon?, colorFilter? }` exclusions (e.g., trim dark sky pixels at a silhouette corner). |
+| `excludeZones` | Array of `{ maskImage?, maskThreshold?, rect?, polygon?, colorFilter? }` exclusions (e.g., exclude another ML mask or trim sky pockets at a silhouette corner). |
 | `cutout` | `true` to matte a non-hero layer (door frames, pillars) from the plate without making it breathe. `false` to keep a hero layer on color filters only. |
 | `plateRemoved` | Optional boolean overriding whether `bg_plate.jpg` removes this layer cleanly (`true` by default for `isHero` or `cutout: true` layers). Set `true` on geometry-cut foreground frames/pillars that `bg_plate.jpg` removed so hidden behind-frame geometry uses the plate instead of tiled extrapolation. |
 | `minComponentPx` | Optional integer overriding global 4-connected small-component cleanup (default scales to `~24` px at `480 × 320`; set lower such as `4` for thin tree twigs/strands/earrings, or `0` to disable on a layer). |
@@ -86,6 +88,26 @@ Scenes are constrained to **3–4 layers max** (`build_diorama_data.mjs` throws 
   ```json
   { "type": "dome", "center": [0.45, 0.425], "radius": [0.14, 0.24], "base": 0.06, "peak": 0.14, "falloff": 0.72 }
   ```
+
+### Continuous ML Depth (`depthMap`)
+
+Adding top-level `"depthMap"` overrides discrete per-layer flat/sloped Z with quantized continuous depth from `ml_segment.mjs --mode depth` while still using `layers[]` for hero cutout, `plateRemoved` behind-subject fill, rim-halo repair, and same-layer extrusion boundaries:
+
+```json
+"depthMap": {
+  "image": "depth.png",
+  "bgImage": "bg_depth.png",
+  "zFar": -2.55,
+  "zNear": 0.25,
+  "levels": 95,
+  "rimRepairPx": 3,
+  "smoothRadius": 2,
+  "colorSigma": 32
+}
+```
+
+- `rimRepairPx` (default `3`): repairs soft neural edge halos by snapping foreground/midground rim depths to their color-weighted interior depth and pushing far-backdrop rim bleed back.
+- `smoothRadius` / `colorSigma` (defaults `2` / `32`): same-layer color-guided Joint Bilateral smoothing applied to both `depthRle` and `bgDepthRle`.
 
 ## Plate matte (`cutout`)
 
@@ -128,7 +150,7 @@ Rects are half-open on pixel centers: a pixel is inside when `(x + 0.5) / width`
 
 The Three.js template ([template.html](../resources/template.html)) automatically applies:
 - **Crisp relief, watertight slopes & Z compression**: scales layer Z values by `Z_SCALE = 0.65`, clamps extrusion thicknesses (`0.06–0.11` hero, `0.08–0.14` background), clamps hidden fill Z safely behind the occluder (`<= zGrid[i] - 0.004`), computes `slopedOverlap` on `slope`/`dome` surfaces so tilted edges remain watertight, and front-aligns voxels (`z - depth * 0.5`) with subtle directional vertex shading.
-- **3D shadow-box frustum casing**: builds a perspective-matched dark bezel & backplate around the voxel bounds (invisible edge-on in `Portrait`, clean frame when orbited within `±0.52` rad azimuth and `0.36π..0.62π` polar).
+- **3D shadow-box frustum casing**: builds a perspective-matched dark bezel & backplate around the voxel bounds (invisible edge-on in `Portrait`, clean frame when orbited within `±0.11` rad azimuth, `0.465π..0.535π` polar, and `0.88×..1.12× CAM_Z0` zoom).
 - **Phone accelerometer/gyro Motion**: shows a `Motion` HUD button on mobile/touch devices (with iOS `requestPermission()` support and `DeviceMotionEvent` gravity fallback), plus radius-preserving `OrbitControls` release handling.
 
 ## Effects (`effects`)
