@@ -13,7 +13,7 @@
     "colorSigma": 32
   },
   "palette": {
-    "count": 64,
+    "count": 255,
     "pinnedAccents": ["#120c14", "#2a1618", "#f49c36", "#ffbe5c", "#c8b8b2", "#fcf4ec", "#2e486c"]
   },
   "layers": [

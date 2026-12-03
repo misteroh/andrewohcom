@@ -242,7 +242,8 @@ function medianCut(pixels, targetCount) {
   });
 }
 
-const totalPalette = spec.palette?.count ?? 64;
+// 255 is reserved as the empty-index sentinel in fill grids, so a palette cannot use it.
+const totalPalette = Math.max(8, Math.min(255, spec.palette?.count ?? 255));
 const pinnedAccents = (spec.palette?.pinnedAccents ?? []).map(hexToRgb);
 const mainCount = Math.max(8, totalPalette - pinnedAccents.length);
 const mainColors = medianCut(allPixels.map((p) => [...p]), mainCount);

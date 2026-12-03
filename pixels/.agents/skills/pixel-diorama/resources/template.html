@@ -549,12 +549,14 @@
 
     const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 80);
 
+    const DESKTOP_MIN_DIST = CAM_Z0 * 0.88;
+    const DESKTOP_MAX_DIST = CAM_Z0 * 1.12;
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = CAM_Z0 * 0.88;
-    controls.maxDistance = CAM_Z0 * 1.12;
+    controls.minDistance = DESKTOP_MIN_DIST;
+    controls.maxDistance = DESKTOP_MAX_DIST;
     controls.minAzimuthAngle = -0.11;
     controls.maxAzimuthAngle = 0.11;
     controls.minPolarAngle = Math.PI * 0.465;
@@ -615,16 +617,91 @@
       }
     });
 
+    const desktopPortrait = {
+      pos: PRESETS.portrait.pos.clone(),
+      target: PRESETS.portrait.target.clone(),
+    };
+    let subjectCenter = null;
+    let lastNarrowPortrait = null;
+    let motionHookReady = false;
+
+    function isNarrowPortrait() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (h <= w * 1.02) return false;
+      const coarse = window.matchMedia?.('(pointer: coarse)')?.matches;
+      return coarse || w <= 820;
+    }
+
+    function getSubjectCenter() {
+      if (subjectCenter) return subjectCenter;
+      subjectCenter = { x: 0, y: 0 };
+      const meta = VOXEL_DATA.layerMeta || [];
+      const heroLayers = new Set();
+      meta.forEach((m, i) => { if (m?.isHero) heroLayers.add(i); });
+      if (!heroLayers.size || !VOXEL_DATA.layerRle) return subjectCenter;
+      const layers = decodeRle(VOXEL_DATA.layerRle, W * H);
+      let sx = 0;
+      let sy = 0;
+      let n = 0;
+      for (let y = 0; y < H; y += 2) {
+        for (let x = 0; x < W; x += 2) {
+          if (!heroLayers.has(layers[y * W + x])) continue;
+          sx += x;
+          sy += y;
+          n++;
+        }
+      }
+      if (n > 0) {
+        subjectCenter = { x: toWorldX(sx / n), y: toWorldY(sy / n) };
+      }
+      return subjectCenter;
+    }
+
+    function distanceToFitScene(aspect, targetX, targetY) {
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const halfV = Math.tan(vFov / 2);
+      const halfH = halfV * Math.max(0.2, aspect);
+      const worldW = W * PIXEL_SIZE;
+      const worldH = H * PIXEL_SIZE;
+      const distX = Math.max((targetX + worldW / 2) / halfH, (worldW / 2 - targetX) / halfH);
+      const distY = Math.max((targetY + worldH / 2) / halfV, (worldH / 2 - targetY) / halfV);
+      return Math.max(distX, distY, CAM_Z0 * 0.9) * 1.08;
+    }
+
     function updateRendererSize() {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      camera.aspect = w / h;
+      camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
 
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false);
       canvas.style.width = '100vw';
       canvas.style.height = '100vh';
+
+      const narrow = isNarrowPortrait();
+      if (narrow) {
+        const landscapeScene = W > H * 1.02;
+        const focus = landscapeScene ? getSubjectCenter() : { x: 0, y: 0 };
+        const dist = distanceToFitScene(camera.aspect, focus.x, focus.y);
+        controls.minDistance = Math.min(DESKTOP_MIN_DIST, dist * 0.42);
+        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, dist * 1.45);
+        PRESETS.portrait.target.set(focus.x, focus.y, desktopPortrait.target.z);
+        PRESETS.portrait.pos.set(focus.x, focus.y, desktopPortrait.target.z + dist);
+      } else {
+        controls.minDistance = DESKTOP_MIN_DIST;
+        controls.maxDistance = DESKTOP_MAX_DIST;
+        PRESETS.portrait.pos.copy(desktopPortrait.pos);
+        PRESETS.portrait.target.copy(desktopPortrait.target);
+      }
+
+      if (narrow !== lastNarrowPortrait && activePreset === 'portrait' && !isDragging) {
+        camera.position.copy(PRESETS.portrait.pos);
+        controls.target.copy(PRESETS.portrait.target);
+        if (motionHookReady && motionEnabled) motionAnchorDirty = true;
+      }
+      lastNarrowPortrait = narrow;
     }
     window.addEventListener('resize', updateRendererSize);
     updateRendererSize();
@@ -1288,6 +1365,67 @@
     const MOTION_MAX_POLAR = 0.08;
 
     let motionEnabled = false;
+    motionHookReady = true;
+    let orientationSensor = null;
+
+    function stopOrientationSensor() {
+      if (!orientationSensor) return;
+      try { orientationSensor.stop(); } catch (err) { /* already stopped */ }
+      orientationSensor = null;
+    }
+
+    function applyScreenQuaternion(qx, qy, qz, qw) {
+      motionQ.set(qx, qy, qz, qw);
+      motionReceivedAnyData = true;
+      if (motionNeedsCalibrate) {
+        motionQRefInv.copy(motionQ).invert();
+        motionNeedsCalibrate = false;
+        return;
+      }
+      motionQDelta.copy(motionQRefInv).multiply(motionQ);
+      motionDeltaEuler.setFromQuaternion(motionQDelta, 'YXZ');
+      const rawAz = -motionDeltaEuler.y * MOTION_GAIN_X;
+      const rawPol = motionDeltaEuler.x * MOTION_GAIN_Y;
+      motionState.tx = MOTION_MAX_AZIMUTH * Math.tanh(rawAz / MOTION_MAX_AZIMUTH);
+      motionState.ty = MOTION_MAX_POLAR * Math.tanh(rawPol / MOTION_MAX_POLAR);
+    }
+
+    function startOrientationSensor() {
+      const Ctor = window.RelativeOrientationSensor || window.AbsoluteOrientationSensor;
+      if (typeof Ctor !== 'function') return false;
+      stopOrientationSensor();
+      let sensor = null;
+      try {
+        sensor = new Ctor({ frequency: 60, referenceFrame: 'screen' });
+      } catch (err) {
+        try { sensor = new Ctor({ frequency: 60 }); } catch (err2) { return false; }
+      }
+      sensor.addEventListener('reading', () => {
+        const q = sensor.quaternion;
+        if (!q || q.length < 4) return;
+        applyScreenQuaternion(q[0], q[1], q[2], q[3]);
+      });
+      sensor.addEventListener('error', (event) => {
+        const name = event.error?.name || '';
+        if (name === 'NotAllowedError' || name === 'SecurityError') {
+          stopOrientationSensor();
+          setMotionEnabled(false, { silent: true });
+          showMotionToast(name === 'SecurityError' ? 'Tilt motion requires HTTPS' : 'Motion permission denied');
+          return;
+        }
+        if (name === 'NotReadableError') {
+          stopOrientationSensor();
+          attachLegacyMotion();
+        }
+      });
+      try {
+        sensor.start();
+      } catch (err) {
+        return false;
+      }
+      orientationSensor = sensor;
+      return true;
+    }
     let motionListening = false;
     let motionNeedsCalibrate = true;
     let motionReceivedOrientation = false;
@@ -1414,6 +1552,20 @@
       motionState.ty = MOTION_MAX_POLAR * Math.tanh(rawPol / MOTION_MAX_POLAR);
     }
 
+    function attachLegacyMotion() {
+      if (motionListening) return;
+      if (hasOrientationApi) window.addEventListener('deviceorientation', onDeviceOrientation);
+      if (hasMotionApi) window.addEventListener('devicemotion', onDeviceMotion);
+      motionListening = true;
+    }
+
+    function detachLegacyMotion() {
+      if (!motionListening) return;
+      if (hasOrientationApi) window.removeEventListener('deviceorientation', onDeviceOrientation);
+      if (hasMotionApi) window.removeEventListener('devicemotion', onDeviceMotion);
+      motionListening = false;
+    }
+
     function setMotionEnabled(enabled, { silent = false } = {}) {
       motionEnabled = enabled;
       btnMotion.classList.toggle('motion-active', enabled);
@@ -1433,11 +1585,8 @@
         motionAnchorDirty = false;
         captureMotionAnchor();
 
-        if (!motionListening) {
-          if (hasOrientationApi) window.addEventListener('deviceorientation', onDeviceOrientation);
-          if (hasMotionApi) window.addEventListener('devicemotion', onDeviceMotion);
-          motionListening = true;
-        }
+        const usingSensor = startOrientationSensor();
+        if (!usingSensor) attachLegacyMotion();
         if (!silent) {
           showMotionToast('Tilt phone to move');
         }
@@ -1446,13 +1595,10 @@
             setMotionEnabled(false, { silent: true });
             showMotionToast('No motion sensor detected');
           }
-        }, 1500);
+        }, 4500);
       } else {
-        if (motionListening) {
-          if (hasOrientationApi) window.removeEventListener('deviceorientation', onDeviceOrientation);
-          if (hasMotionApi) window.removeEventListener('devicemotion', onDeviceMotion);
-          motionListening = false;
-        }
+        stopOrientationSensor();
+        detachLegacyMotion();
         motionAnchorDirty = false;
         motionState.x = 0;
         motionState.y = 0;
@@ -1471,12 +1617,14 @@
         showMotionToast('Tilt motion requires HTTPS');
         return;
       }
-      if (requiresMotionPermission) {
+      const requestPermission = window.DeviceOrientationEvent?.requestPermission
+        || window.DeviceMotionEvent?.requestPermission;
+      if (typeof requestPermission === 'function') {
         try {
-          const perm = await (
-            typeof window.DeviceOrientationEvent?.requestPermission === 'function'
-              ? window.DeviceOrientationEvent.requestPermission()
-              : window.DeviceMotionEvent.requestPermission()
+          const perm = await requestPermission.call(
+            window.DeviceOrientationEvent?.requestPermission
+              ? window.DeviceOrientationEvent
+              : window.DeviceMotionEvent
           );
           if (perm !== 'granted') {
             showMotionToast('Motion permission denied');

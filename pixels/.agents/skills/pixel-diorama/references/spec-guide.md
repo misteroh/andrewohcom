@@ -10,7 +10,7 @@ All coordinates in `scene-spec.json` are **normalized `(u, v)`** in `[0, 1]` whe
   "subtitle": "480 × 320 3D Pixel Diorama · Drag to orbit · Scroll to zoom · H to toggle UI",
   "grid": { "targetPixels": 153600 },
   "palette": {
-    "count": 64,
+    "count": 255,
     "pinnedAccents": ["#183ab2", "#5c92f0", "#ebbc50", "#fcf6ee", "#140f16"],
     "colorBoosts": [
       {
@@ -47,7 +47,7 @@ All coordinates in `scene-spec.json` are **normalized `(u, v)`** in `[0, 1]` whe
 ## Grid & Palette
 
 - **`grid`**: Omit `width`/`height` to auto-size to multiples of 8 near `targetPixels` (`153600` ≈ `480 × 320` for 3:2, `320 × 480` for 2:3, `384 × 384` for 1:1). Or set explicit `width` and `height`. The default is this higher grid, not `240 × 160`.
-- **`palette.count`**: Default `64`. Median-cut allocates `count - pinnedAccents.length` colors automatically.
+- **`palette.count`**: Default `255`. Median-cut allocates `count - pinnedAccents.length` colors automatically. Index `255` is reserved as the empty fill marker, so the count is clamped there.
 - **`palette.pinnedAccents`**: Hex strings locked into the palette so small saturated accents (sapphire gems, neon signs, catchlights, bright citrus drinks) never vanish.
 - **`palette.colorBoosts`**: Optional pre-quantization RGB boosts inside a normalized `rect: [u0, v0, u1, v1]` matching `colorFilter`.
 

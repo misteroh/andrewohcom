@@ -59,7 +59,7 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
 ```
 
 Style requirements:
-- Exact aspect ratio & framing matching the photo (`3:2`, `2:3`, or `1:1`); zero borders, frames, watermarks, or text; crisp square pixel clusters (~64-color painterly indie-game feel).
+- Exact aspect ratio & framing matching the photo (`3:2`, `2:3`, or `1:1`); zero borders, frames, watermarks, or text; crisp square pixel clusters (~256-color painterly indie-game feel).
 - **Clean composition choices:** omit distracting foreground clutter (such as loose hanging electrical cords) when it cleans up the scene without changing the subject. Paint silhouettes as flat, unblended clusters with a hard edge and a subject palette that does not repeat the backdrop, so the background plate can cut them out.
 
 Inspect `<target-dir>/sources/pixel_art.jpg` side-by-side against `<target-dir>/sources/reference.jpg`. If likeness, pose, small details, or pixel crispness drift, run a refinement pass before continuing.

@@ -3,7 +3,7 @@
   "subtitle": "480 × 320 3D Pixel Diorama · Drag to orbit · Double-tap for photo",
   "grid": { "width": 480, "height": 320 },
   "palette": {
-    "count": 64,
+    "count": 255,
     "pinnedAccents": ["#e8443a", "#ff705e", "#4ea0df", "#f4ecd8", "#eb9e96", "#161418", "#fff4c8"]
   },
   "depthMap": {

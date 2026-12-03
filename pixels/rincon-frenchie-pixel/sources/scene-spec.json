@@ -16,7 +16,7 @@
     "colorSigma": 32
   },
   "palette": {
-    "count": 64,
+    "count": 255,
     "pinnedAccents": [
       "#66a6d8",
       "#fffdf2",

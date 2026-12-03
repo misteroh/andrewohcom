@@ -50,7 +50,7 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal) {
     base =
       `Convert this reference photo into a cozy, high-resolution indie-game pixel-art illustration ` +
       `(${aspectHint}, zero borders, zero frames, zero text or watermarks, crisp square pixel clusters, ` +
-      `atmospheric ~64-color palette). Faithfully preserve the layout, lighting, pose, expression, and likeness. ` +
+      `atmospheric ~256-color palette). Faithfully preserve the layout, lighting, pose, expression, and likeness. ` +
       `Omit loose distracting clutter (such as stray cables) if present. Paint subject silhouettes as flat, ` +
       `unblended square clusters with a hard edge: no anti-aliased fringe, no shared colors between the subject ` +
       `and the backdrop. Keep rims (hair, rim-lights, ears, paws/feet, crystal glassware) crisp and high-contrast ` +

@@ -4,7 +4,7 @@ An interactive Three.js `320 × 480` (153,600-pixel) 3D pixel-voxel diorama.
 
 ## Features
 
-- **High-resolution `320 × 480` 3D voxel diorama** with a 64-color palette and 4 semantic depth layers.
+- **High-resolution `320 × 480` 3D voxel diorama** with a 255-color palette and 4 semantic depth layers.
 - **Generative multi-layer background fill & 3D shadow-box framing** behind foreground and midground layers so orbiting or tilting in 3D reveals clean depth with zero dark gaps or jagged borders.
 - **Interactive camera & effects**: breathing motion, animated blinks/sparkles/bokeh lights (when configured), `OrbitControls`, phone tilt **Motion** mode, and retro **Pixel Mode**.
 
