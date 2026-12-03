@@ -69,6 +69,7 @@ Scenes are constrained to **3–4 layers max** (`build_diorama_data.mjs` throws 
 | `colorFilter` | Object (or array of objects, OR-ed). With a plate, this only chooses which cutout layer wins inside the matte. Optional per-clause `rect` or `polygon`, channel bounds, `minLum/maxLum`, red/green/blue difference bounds, `invert`, and `maxDistToSeed` with `seeds: [[r,g,b], ...]` or `seedPoints: [[u,v], ...]` sampled from the art. |
 | `excludeZones` | Array of `{ rect?, polygon?, colorFilter? }` exclusions (e.g., trim dark sky pixels at a silhouette corner). |
 | `cutout` | `true` to matte a non-hero layer (door frames, pillars) from the plate without making it breathe. `false` to keep a hero layer on color filters only. |
+| `plateRemoved` | Optional boolean overriding whether `bg_plate.jpg` removes this layer cleanly (`true` by default for `isHero` or `cutout: true` layers). Set `true` on geometry-cut foreground frames/pillars that `bg_plate.jpg` removed so hidden behind-frame geometry uses the plate instead of tiled extrapolation. |
 | `minComponentPx` | Optional integer overriding global 4-connected small-component cleanup (default scales to `~24` px at `480 × 320`; set lower such as `4` for thin tree twigs/strands/earrings, or `0` to disable on a layer). |
 | `scroll` | Unused. Offsetting a layer, or the whole backdrop, opens a dark seam around every silhouette in front of it. Leave it off. |
 | `metallic` / `metallicZones` | Renders matching voxels with metallic specular highlights (jewelry, metal trim, water glints). Each `metallicZones` entry accepts `rect` + `colorFilter`. |
@@ -105,8 +106,14 @@ Rects are half-open on pixel centers: a pixel is inside when `(x + 0.5) / width`
 
 ## Occluded Behind-Subject & Multi-Layer Fill (`--bg-image` & `bgFill`)
 
-1. **Generative `--bg-image` (plate matte only):** Passing `build_diorama_data.mjs --bg-image <path>` aligns and quantizes the plate solely for Step 5a hero cutout matting. Behind-layer fill (`extraBgLayers` and `bgFill`) never copies pixels from `--bg-image` (so plate ghosts of trees, people, or railings never appear on background walls).
-2. **Behind-hero `bgFill.regions[]`** (resolves fallback fill behind `isHero` pixels when not already covered by `extraBgLayers`):
+1. **Generative `--bg-image` (`bgFill.usePlate` & `bgFill.patches[]`):** Passing `build_diorama_data.mjs --bg-image <path>` aligns and quantizes the plate for Step 5a cutout matting AND provides layer-classified occluded fill behind `plateRemoved` layers (hero layers and geometry-cut frames/pillars with `"plateRemoved": true`), while never copying plate pixels behind unremoved midground layers (which use eroded-interior Chamfer continuation). Set `"usePlate": false` under `bgFill` to opt out. If `preview_no_subject.png` shows a localized defective patch behind the subject, regenerate just that region into `<target-dir>/sources/patch_<name>.png` and override it with:
+   ```json
+   "patches": [
+     { "image": "sources/patch_wall.png", "rect": [0.35, 0.25, 0.65, 0.75], "layerId": "backdrop", "cropToRect": false, "onlyOccluded": true }
+   ]
+   ```
+   (`layerId`, `polygon`, `cropToRect`, and `onlyOccluded` are optional; `layerId` forces the destination layer when `colorFilter` alone would split it).
+2. **Behind-hero `bgFill.regions[]`** (fallback fill behind `isHero` pixels when `--bg-image` is omitted or `usePlate` is `false`):
    - Optional region matchers: `rect`, `uMin`/`uMax`, `vMin`/`vMax`.
    - `"mode": "tile"` with `"sourceRect": [u0, v0, u1, v1]` tiles an unoccluded textured region (brick wall, foliage, sky).
    - `"mode": "nearest"` searches outward for the nearest unoccluded non-hero pixel (`distFromHero >= 3` preferred, `maxSearchPx`: default `36`).

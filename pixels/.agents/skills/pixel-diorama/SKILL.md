@@ -75,7 +75,7 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
 
 - Keep the exact same pixel-art style, camera framing, palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern. Unoccluded pixels must be copied 1:1, not redrawn.
 - **Completely remove foreground hero subjects AND edge-occluding foreground frames/props** (people, pets, foreground furniture/tables, sculptures, vertical pillars, or sliding doorway frames). Fill the occluded walls, railings, houses, foliage, and floors with a hard edge on the old silhouette — no feathered fringe. The builder treats art-versus-plate color distance as the cutout matte.
-- The `--bg-image` plate is used strictly to compute the Step 5a cutout matte (never pasted directly into occluded background fill, because regenerated plates still retain ghosts of trees, railings, or bystanders).
+- The `--bg-image` plate is used for Step 5a cutout matting and for layer-classified behind-subject/behind-removed-frame fill (`plateRemoved` layers), **never** copied behind unremoved midground layers (which use eroded-interior Chamfer continuation so trees, railings, or passersby never clone onto deeper walls).
 - Verify sky/background alignment against `pixel_art.jpg` (`--bg-image` is strongly recommended for clean 3D tilts; if no image generator is available, the builder synthesizes clean occluded continuation from each deeper layer's eroded interior plus `bgFill.regions` fallback).
 
 ### 3. Author `scene-spec.json` & Build Voxel Payload
@@ -87,7 +87,7 @@ Apply these **cutout & depth hygiene rules** when writing `scene-spec.json`:
 3. **Use color filters only for sub-parts and leftovers.** `colorFilter` chooses which layer wins and segments non-cutout layers (or scenes with no plate). Prefer `maxDistToSeed` plus `seedPoints`, or per-clause `polygon`/`rect`, over brittle stacks of global thresholds. Add `excludeZones` (`rect` or `polygon`) for pockets the matte preview got wrong.
 4. **Plant standing subjects on the ground (zero floating feet):** Set a standing subject's bottom Z flush with the underlying sloped floor/grass/cushion Z at the exact paw/foot contact rows (use a gentle `x`-slope for 3/4 stances whose rear vs. front paws sit at different depth rows) so legs never detach from paws or shadows when tilted.
 5. **Prevent unwanted hero seam-bridging:** The template bridges adjacent cross-layer `isHero: true` pixels when `0.005 < dz * 0.65 <= 0.36`. Keep unrelated midground `isHero` props (e.g. sculptures or background props behind a pet's ears) separated from foreground hero layers by **raw `dz > 0.56`** (`dz * 0.65 > 0.36`).
-6. **Do not offset layers to fake parallax.** Sliding clouds, water, or the whole backdrop leaves a dark seam around every shape in front of them. Leave `scroll` off. Hidden behind-layer fill (`extraBgLayers` and `bgFill`) is synthesized solely from distance-eroded interior pixels of each deeper layer (`L0` always fills 100% behind closer layers) — never sample `--bg-image` for hidden fill.
+6. **Do not offset layers to fake parallax.** Sliding clouds, water, or the whole backdrop leaves a dark seam around every shape in front of them. Leave `scroll` off. Hidden behind-layer fill uses layer-classified `--bg-image` fill (plus `bgFill.patches[]`) behind `plateRemoved` layers, and distance-eroded interior continuation behind unremoved midground layers (`L0` always fills 100% behind closer layers) — never copy `--bg-image` behind unremoved midground props.
 7. **Cover completely occluded margins explicitly:** If a foreground doorway frame or pillar completely occludes the left or right image edges (`u: 0..0.15` or `0.90..1.0`), list explicit `bgFill.extraLayers` rects spanning `u: 0..1` with `fullRect: true` as needed. Use `skipColorFilter` on `extraLayers` to keep frame/tree/glint highlights from being sampled into deeper sky or building fills. Mark edge frames `"cutout": true` only when the plate removes them.
 
 Run [build_diorama_data.mjs](./scripts/build_diorama_data.mjs):
@@ -101,10 +101,13 @@ node "<skill-dir>/scripts/build_diorama_data.mjs" \
   --preview-dir "<scratch/previews>"
 ```
 
-**Mandatory visual check:** inspect `<scratch/previews>/preview_quantized.png`, `<scratch/previews>/preview_bg_quantized.png`, `<scratch/previews>/preview_matte.png`, `<scratch/previews>/preview_cutout.png`, and `<scratch/previews>/preview_depth_layers.png`:
+**Mandatory visual check:** inspect `<scratch/previews>/preview_quantized.png`, `<scratch/previews>/preview_bg_quantized.png`, `<scratch/previews>/preview_matte.png`, `<scratch/previews>/preview_cutout.png`, `<scratch/previews>/preview_depth_layers.png`, `<scratch/previews>/preview_no_subject.png`, and `<scratch/previews>/preview_no_subject_layers.png`:
 - Confirm `preview_quantized.png` preserves small accent colors (add `palette.pinnedAccents` or `palette.colorBoosts` if a small gem, catchlight, crystal rim, or bright chair hue darkened).
 - Confirm `preview_matte.png` is bright on the subject and dark on unoccluded background. A bright halo in the sky, or a dark subject, means the plate drifted — regenerate it before tuning thresholds.
 - Confirm `preview_cutout.png` (subject at full color, everything else dimmed) has a hard silhouette: paw tips, ears, and rim light present, no sky wedges inside the body, no leftover fringe. Iterate on the loose polygon, `cutout` thresholds, or the plate until that silhouette is clean, then check `preview_depth_layers.png` for layer assignment.
+- **Subject-removed QA check (`preview_no_subject.png` & `preview_no_subject_layers.png`):** Ask yourself honestly: **"Does the scene still look good with the subject removed?"** Confirm zero magenta holes (`noSubjectHoles: 0`), zero leftover subject rims/wires/paw shards, clean layer assignment in `preview_no_subject_layers.png`, and no smeared stripes or weird inpainted blobs behind the subject or removed edge frames (`plateRemoved: true`).
+  - If a sliver or misclassified region shows up, fix `excludeZones` / `colorFilter` / `plateRemoved` in `scene-spec.json`.
+  - If an occluded patch itself looks bad visually, regenerate **only** that bad patch using [generate_assets.mjs](./scripts/generate_assets.mjs) (`--mode bg-patch --input <preview_no_subject.png> --out <target-dir>/sources/patch_<name>.png --rect u0,v0,u1,v1 --extra "<what should appear there>"`) or an image-editing subagent, wire it into `bgFill.patches[]`, rebuild, and re-inspect until clean.
 
 ### 4. Assemble Self-Contained `index.html` (and Optional Gallery Thumbnails)
 Run [render_html.mjs](./scripts/render_html.mjs) to inject `VOXEL_DATA` into [the Three.js template](./resources/template.html), generate `README.md`, and run an automatic `node --input-type=module --check` syntax validation:
@@ -132,5 +135,6 @@ Verify the live rendered scene from every angle:
    - **3D Tilt** preset
    - **Steep left-and-above drag** (exposes right-side occlusions behind foreground objects/frames)
    - **Steep right-and-above drag** (exposes left-side occlusions behind backs, legs, props, and frames)
-4. Confirm: all feet/paws are planted cleanly on their ground/shadow, zero floating back/rim fragments, zero sky/building wedges or floating specks, zero dark occlusion voids behind doorway frames/pillars or furniture, aligned blinks/sparkles/bokeh, and clean shadow-box framing.
-5. Tune `scene-spec.json` and rebuild Steps 3–4 if any angle reveals a seam or cutout issue; when satisfied, close test tabs and stop the temporary HTTP server.
+4. **Subject-removed live check (`?hideSubject=1`):** Also open `?hideSubject=1` (or call `window.__toggleSubject(false)` in DevTools) and inspect Front, 3D Tilt, and steep left/right drags to confirm behind-subject patches look seamless and sit on the right depth layer with zero black cracks or midground ghosting.
+5. Confirm: all feet/paws are planted cleanly on their ground/shadow, zero floating back/rim fragments, zero sky/building wedges or floating specks, zero dark occlusion voids behind doorway frames/pillars or furniture, aligned blinks/sparkles/bokeh, and clean shadow-box framing.
+6. Tune `scene-spec.json` (or regenerate localized `bgFill.patches[]`) and rebuild Steps 3–4 if any angle reveals a seam, cutout issue, or ugly occluded patch; when satisfied, close test tabs and stop the temporary HTTP server.

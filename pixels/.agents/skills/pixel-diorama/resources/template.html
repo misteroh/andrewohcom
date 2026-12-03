@@ -800,6 +800,15 @@
     buildInstancedBatch(heroMatteVoxels, matteMat, portraitRoot);
     buildInstancedBatch(heroMetalVoxels, metalMat, portraitRoot);
 
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('hideSubject') === '1' || urlParams.get('hideSubject') === 'true') {
+      portraitRoot.visible = false;
+    }
+    window.__toggleSubject = (visible) => {
+      portraitRoot.visible = visible === undefined ? !portraitRoot.visible : !!visible;
+      return portraitRoot.visible;
+    };
+
     // Fitted 3D shadow-box frustum casing (invisible edge-on in Portrait, clean frame when tilted)
     {
       const zFront = (Number.isFinite(maxVoxelZ) ? maxVoxelZ : 0.25) + 0.03;
@@ -877,6 +886,7 @@
     // Declarative Effects: Blinks, Bokeh Lights, Sparkles, Rising Particles, Motes
     // =========================================================================
     const blinkControllers = [];
+    const blinkGroups = new Map();
     for (const bl of (VOXEL_DATA.effects.blinks || [])) {
       const meta = metaList[bl.layerIdx] || metaList[0];
       const voxels = [];
@@ -904,18 +914,24 @@
           });
         }
       }
-      const grp = new THREE.Group();
-      grp.visible = false;
-      buildInstancedBatch(voxels, matteMat, grp);
-      portraitRoot.add(grp);
-      blinkControllers.push({
-        group: grp,
-        nextTime: 4.2 + Math.random() * 1.2,
-        until: -1,
-        intervalMin: bl.intervalMin,
-        intervalMax: bl.intervalMax,
-        duration: bl.duration,
-      });
+      const syncKey = bl.syncGroup ?? bl.layerIdx;
+      let ctrl = blinkGroups.get(syncKey);
+      if (!ctrl) {
+        const grp = new THREE.Group();
+        grp.visible = false;
+        portraitRoot.add(grp);
+        ctrl = {
+          group: grp,
+          nextTime: 4.2 + Math.random() * 1.2,
+          until: -1,
+          intervalMin: bl.intervalMin,
+          intervalMax: bl.intervalMax,
+          duration: bl.duration,
+        };
+        blinkGroups.set(syncKey, ctrl);
+        blinkControllers.push(ctrl);
+      }
+      buildInstancedBatch(voxels, matteMat, ctrl.group);
     }
 
     function makePixelTexture(width, height, drawFn) {

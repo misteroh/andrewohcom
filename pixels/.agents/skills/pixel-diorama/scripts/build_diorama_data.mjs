@@ -415,6 +415,9 @@ for (let y = 0; y < H; y++) {
 // loose containers; color filters only choose which hero layer wins.
 const isHeroFlag = compiledLayers.map((l) => !!l.isHero);
 const usesCutout = compiledLayers.map((l) => l.cutout === true || (!!l.isHero && l.cutout !== false));
+const plateRemovedFlag = compiledLayers.map((l) => (
+  l.plateRemoved !== undefined ? !!l.plateRemoved : (!!l.isHero || l.cutout === true)
+));
 const defaultHeroLayer = compiledLayers.findIndex((l) => l.isHero);
 const bgCandidateLayers = compiledLayers.filter((l) => !l.isHero);
 const cutoutCfg = spec.cutout ?? {};
@@ -708,6 +711,10 @@ if (cutoutEnabled && usesCutout.some(Boolean)) {
         const start = sy * W + sx;
         if (seen[start] || !usesCutout[layerGrid[start]]) continue;
         const owner = layerGrid[start];
+        const minCutoutSpeck = compiledLayers[owner].minComponentPx !== undefined
+          ? Math.max(1, compiledLayers[owner].minComponentPx)
+          : speckPx;
+        if (minCutoutSpeck <= 1) continue;
         const queue = [[sx, sy]];
         seen[start] = 1;
         const comp = [];
@@ -726,7 +733,7 @@ if (cutoutEnabled && usesCutout.some(Boolean)) {
             }
           }
         }
-        if (comp.length >= speckPx) continue;
+        if (comp.length >= minCutoutSpeck) continue;
         for (const idx of comp) {
           const x = idx % W;
           const y = (idx - x) / W;
@@ -763,6 +770,7 @@ function prunePeninsulas(passes) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
         const cur = layerGrid[i];
+        if (compiledLayers[cur].minComponentPx === 0) continue;
         let same = 0;
         const votes = new Map();
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -861,6 +869,194 @@ for (let cPass = 0; cPass < 2; cPass++) {
 prunePeninsulas(1);
 
 // 6. Synthesize Occluded Behind-Hero Fill (bgFillGrid + bgFillLayerGrid)
+const layerIndexById = Object.fromEntries(compiledLayers.map((l, idx) => [l.id, idx]));
+const specDir = path.dirname(path.resolve(args.spec));
+
+function nearestPaletteIdx(rgb) {
+  let best = 0;
+  let bestD = Infinity;
+  for (let c = 0; c < palette.length; c++) {
+    const d = colorDistSq(rgb, palette[c]);
+    if (d < bestD) {
+      bestD = d;
+      best = c;
+    }
+  }
+  return best;
+}
+
+function decodeImageRgb(imgPath, targetW, targetH) {
+  const raw = execFileSync('ffmpeg', [
+    '-v', 'error',
+    '-i', imgPath,
+    '-vf', `scale=${targetW}:${targetH}:flags=neighbor`,
+    '-f', 'rawvideo',
+    '-pix_fmt', 'rgb24',
+    'pipe:1',
+  ], { maxBuffer: 20 * 1024 * 1024 });
+  if (raw.length !== targetW * targetH * 3) {
+    throw new Error(`Expected ${targetW * targetH * 3} RGB bytes for ${imgPath}, got ${raw.length}`);
+  }
+  return raw;
+}
+
+const usePlateFill = !!genBgRgb && spec.bgFill?.usePlate !== false;
+const plateFillRgb = new Array(W * H);
+const plateFillIdx = new Uint8Array(W * H);
+const plateFillForcedLayer = new Int16Array(W * H);
+plateFillIdx.fill(255);
+plateFillForcedLayer.fill(-1);
+
+if (usePlateFill) {
+  for (let i = 0; i < W * H; i++) {
+    plateFillRgb[i] = genBgRgb[i];
+    plateFillIdx[i] = genBgIdxGrid[i];
+  }
+}
+
+if (Array.isArray(spec.bgFill?.patches)) {
+  for (const patch of spec.bgFill.patches) {
+    if (!patch?.image) continue;
+    const imgPath = path.isAbsolute(patch.image) ? patch.image : path.resolve(specDir, patch.image);
+    const pxPoly = patch.polygon ? expandPolygon(patch.polygon) : null;
+    const forcedLi = patch.layerId && layerIndexById[patch.layerId] !== undefined
+      ? layerIndexById[patch.layerId]
+      : -1;
+    const onlyOccluded = patch.onlyOccluded !== false;
+
+    if (patch.cropToRect === true && patch.rect) {
+      const [u0, v0, u1, v1] = patch.rect;
+      const rx0 = Math.max(0, Math.floor(u0 * W));
+      const ry0 = Math.max(0, Math.floor(v0 * H));
+      const rx1 = Math.min(W, Math.ceil(u1 * W));
+      const ry1 = Math.min(H, Math.ceil(v1 * H));
+      const rw = Math.max(1, rx1 - rx0);
+      const rh = Math.max(1, ry1 - ry0);
+      const raw = decodeImageRgb(imgPath, rw, rh);
+      for (let y = ry0; y < ry1; y++) {
+        for (let x = rx0; x < rx1; x++) {
+          if (!inNormRect(x, y, patch.rect)) continue;
+          if (pxPoly && !pointInPoly(x + 0.5, y + 0.5, pxPoly)) continue;
+          const i = y * W + x;
+          if (onlyOccluded && !plateRemovedFlag[layerGrid[i]]) continue;
+          const pi = ((y - ry0) * rw + (x - rx0)) * 3;
+          const rgb = [raw[pi], raw[pi + 1], raw[pi + 2]];
+          plateFillRgb[i] = rgb;
+          plateFillIdx[i] = nearestPaletteIdx(rgb);
+          if (forcedLi >= 0) plateFillForcedLayer[i] = forcedLi;
+        }
+      }
+    } else {
+      const raw = decodeImageRgb(imgPath, W, H);
+      const qIdx = quantizeRgbBuffer(raw);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          if (patch.rect && !inNormRect(x, y, patch.rect)) continue;
+          if (pxPoly && !pointInPoly(x + 0.5, y + 0.5, pxPoly)) continue;
+          const i = y * W + x;
+          if (onlyOccluded && !plateRemovedFlag[layerGrid[i]]) continue;
+          plateFillRgb[i] = [raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2]];
+          plateFillIdx[i] = qIdx[i];
+          if (forcedLi >= 0) plateFillForcedLayer[i] = forcedLi;
+        }
+      }
+    }
+  }
+}
+
+function pickPlateBgLayer(x, y, rgb, maxLayerIdx) {
+  let best = compiledLayers.findIndex((_, li) => li < maxLayerIdx && !plateRemovedFlag[li]);
+  if (best < 0) best = 0;
+  for (let li = 0; li < maxLayerIdx; li++) {
+    if (plateRemovedFlag[li]) continue;
+    const layer = compiledLayers[li];
+    if ((layer.pxPoly || layer.pxPolys || layer.rect || layer.pxStrip) && !layerGeomMatch(layer, x, y)) continue;
+    if (layer.colorFilter && !matchesAnyColorFilter(rgb, layer.colorFilter, x, y)) continue;
+    if (layerExcludes(layer, rgb, x, y)) continue;
+    best = li;
+  }
+  return best;
+}
+
+const noSubjLayerGrid = new Uint8Array(W * H);
+const noSubjIdxGrid = new Uint8Array(W * H);
+noSubjLayerGrid.fill(255);
+noSubjIdxGrid.fill(255);
+
+for (let y = 0; y < H; y++) {
+  for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (!plateRemovedFlag[layerGrid[i]]) {
+      noSubjLayerGrid[i] = layerGrid[i];
+      noSubjIdxGrid[i] = idxGrid[i];
+    } else if (plateFillIdx[i] !== 255) {
+      const forced = plateFillForcedLayer[i];
+      const targetL = (forced >= 0 && forced < layerGrid[i])
+        ? forced
+        : pickPlateBgLayer(x, y, plateFillRgb[i], layerGrid[i]);
+      noSubjLayerGrid[i] = targetL;
+      noSubjIdxGrid[i] = plateFillIdx[i];
+    }
+  }
+}
+
+// Clean tiny (< 8 px) misclassified layer specks strictly inside plate-removed regions
+{
+  const seen = new Uint8Array(W * H);
+  for (let sy = 0; sy < H; sy++) {
+    for (let sx = 0; sx < W; sx++) {
+      const start = sy * W + sx;
+      if (seen[start] || !plateRemovedFlag[layerGrid[start]]) continue;
+      const curL = noSubjLayerGrid[start];
+      if (curL === 255) continue;
+      const queue = [start];
+      seen[start] = 1;
+      let qh = 0;
+      while (qh < queue.length) {
+        const cur = queue[qh++];
+        const cx = cur % W;
+        const cy = (cur - cx) / W;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+          const ni = ny * W + nx;
+          if (!seen[ni] && plateRemovedFlag[layerGrid[ni]] && noSubjLayerGrid[ni] === curL) {
+            seen[ni] = 1;
+            queue.push(ni);
+          }
+        }
+      }
+      if (queue.length >= 8) continue;
+      const votes = new Map();
+      for (const cur of queue) {
+        const cx = cur % W;
+        const cy = (cur - cx) / W;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+          const nl = noSubjLayerGrid[ny * W + nx];
+          if (nl !== curL && nl !== 255) {
+            votes.set(nl, (votes.get(nl) || 0) + 1);
+          }
+        }
+      }
+      let bestL = -1;
+      let bestN = 0;
+      for (const [nl, cnt] of votes.entries()) {
+        if (cnt > bestN) {
+          bestN = cnt;
+          bestL = nl;
+        }
+      }
+      if (bestL >= 0) {
+        for (const cur of queue) noSubjLayerGrid[cur] = bestL;
+      }
+    }
+  }
+}
+
 const bgFillGrid = new Uint8Array(W * H);
 const bgFillLayerGrid = new Uint8Array(W * H);
 bgFillGrid.fill(255);
@@ -934,12 +1130,16 @@ function pickNearestUnoccluded(x, y, maxRadius = 40) {
   return { colorIdx: 0, layerIdx: 0 };
 }
 
-const layerIndexById = Object.fromEntries(compiledLayers.map((l, idx) => [l.id, idx]));
-
 for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) {
     const i = y * W + x;
     if (!isHeroFlag[layerGrid[i]]) continue;
+
+    if (noSubjIdxGrid[i] !== 255 && noSubjLayerGrid[i] !== 255) {
+      bgFillGrid[i] = noSubjIdxGrid[i];
+      bgFillLayerGrid[i] = noSubjLayerGrid[i];
+      continue;
+    }
 
     let handled = false;
     for (const reg of bgFillRegions) {
@@ -998,7 +1198,10 @@ const enableAutoMultiLayer = Array.isArray(spec.bgFill?.extraLayers) ||
 
 if (enableAutoMultiLayer) {
   const layerCounts = new Int32Array(compiledLayers.length);
-  for (let i = 0; i < W * H; i++) layerCounts[layerGrid[i]]++;
+  for (let i = 0; i < W * H; i++) {
+    if (noSubjLayerGrid[i] !== 255) layerCounts[noSubjLayerGrid[i]]++;
+    else layerCounts[layerGrid[i]]++;
+  }
 
   const extraSpecs = Array.isArray(spec.bgFill?.extraLayers)
     ? spec.bgFill.extraLayers
@@ -1008,12 +1211,12 @@ if (enableAutoMultiLayer) {
     const li = es.layerId && layerIndexById[es.layerId] !== undefined ? layerIndexById[es.layerId] : -1;
     if (li < 0 || layerCounts[li] === 0) continue;
 
-    // 1. Distance from closer layers (layerGrid > li) so silhouette fringe pixels are never sampled
+    // 1. Distance from closer remaining layers (after subject removal) so midground silhouettes are never sampled into deeper layers
     const distFromCloser = new Int16Array(W * H);
     distFromCloser.fill(-1);
     const bfsQ = [];
     for (let i = 0; i < W * H; i++) {
-      if (layerGrid[i] > li) {
+      if (noSubjLayerGrid[i] !== 255 && noSubjLayerGrid[i] > li) {
         distFromCloser[i] = 0;
         bfsQ.push(i);
       }
@@ -1048,10 +1251,10 @@ if (enableAutoMultiLayer) {
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const i = y * W + x;
-          if (layerGrid[i] !== li) continue;
+          if (noSubjLayerGrid[i] !== li || noSubjIdxGrid[i] === 255) continue;
           const dc = distFromCloser[i];
           if (dc !== -1 && dc < cleanR) continue;
-          if (es.skipColorFilter && matchesAnyColorFilter(palette[idxGrid[i]], es.skipColorFilter, x, y)) {
+          if (es.skipColorFilter && matchesAnyColorFilter(palette[noSubjIdxGrid[i]], es.skipColorFilter, x, y)) {
             continue;
           }
           cleanSeed[i] = 1;
@@ -1131,7 +1334,7 @@ if (enableAutoMultiLayer) {
       if (es.fullRect !== true) {
         const vis = new Uint8Array(W * H);
         for (let i = 0; i < W * H; i++) {
-          if (layerGrid[i] === li) vis[i] = 1;
+          if (noSubjLayerGrid[i] === li) vis[i] = 1;
         }
         const horiz = new Uint8Array(W * H);
         for (let y = 0; y < H; y++) {
@@ -1161,16 +1364,31 @@ if (enableAutoMultiLayer) {
       }
     }
 
-    // 4. Emit reflected interior colors wherever closer layer occludes li within coverage
+    // 4. Emit plate-revealed fill directly for removed layers on li, and reflected interior fill behind unremoved closer layers
     const arr = new Uint8Array(W * H);
     arr.fill(255);
     let filledCount = 0;
     const span = 14;
 
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
         const i = y * W + x;
         if (layerGrid[i] <= li) continue;
+
+        const isPlateDirect = plateRemovedFlag[layerGrid[i]] && noSubjIdxGrid[i] !== 255 && noSubjLayerGrid[i] !== 255;
+        if (isPlateDirect) {
+          if (noSubjLayerGrid[i] === li) {
+            arr[i] = noSubjIdxGrid[i];
+            filledCount++;
+            continue;
+          }
+          if (noSubjLayerGrid[i] < li) {
+            continue;
+          }
+          // noSubjLayerGrid[i] > li (a remaining closer layer like L1 behind removed hero/frame): fill li underneath via Chamfer
+        }
+
+        if (x < x0 || x > x1 || y < y0 || y > y1) continue;
         if (reach && !reach[i]) continue;
         const sx = srcX[i];
         const sy = srcY[i];
@@ -1181,9 +1399,9 @@ if (enableAutoMultiLayer) {
         const my = sy - Math.sign(dy) * (Math.abs(dy) % span);
         let candIdx;
         if (mx >= 0 && mx < W && my >= 0 && my < H && cleanSeed[my * W + mx] === 1) {
-          candIdx = idxGrid[my * W + mx];
+          candIdx = noSubjIdxGrid[my * W + mx];
         } else {
-          candIdx = idxGrid[sy * W + sx];
+          candIdx = noSubjIdxGrid[sy * W + sx];
         }
         arr[i] = candIdx;
         filledCount++;
@@ -1339,6 +1557,36 @@ function savePng(destPath, width, height, scale, getRgb) {
   ]));
 }
 
+const noSubjCompIdx = new Uint8Array(W * H);
+const noSubjCompLayer = new Int16Array(W * H);
+noSubjCompIdx.fill(255);
+noSubjCompLayer.fill(-1);
+for (let i = 0; i < W * H; i++) {
+  if (!isHeroFlag[layerGrid[i]]) {
+    noSubjCompIdx[i] = idxGrid[i];
+    noSubjCompLayer[i] = layerGrid[i];
+  }
+}
+for (const entry of extraBgRaw) {
+  if (isHeroFlag[entry.layerIdx]) continue;
+  for (let i = 0; i < W * H; i++) {
+    if (entry.arr[i] !== 255 && entry.layerIdx > noSubjCompLayer[i]) {
+      noSubjCompIdx[i] = entry.arr[i];
+      noSubjCompLayer[i] = entry.layerIdx;
+    }
+  }
+}
+for (let i = 0; i < W * H; i++) {
+  if (bgFillGrid[i] !== 255 && !isHeroFlag[bgFillLayerGrid[i]] && bgFillLayerGrid[i] > noSubjCompLayer[i]) {
+    noSubjCompIdx[i] = bgFillGrid[i];
+    noSubjCompLayer[i] = bgFillLayerGrid[i];
+  }
+}
+let noSubjectHoles = 0;
+for (let i = 0; i < W * H; i++) {
+  if (noSubjCompIdx[i] === 255) noSubjectHoles++;
+}
+
 if (args['preview-dir']) {
   fs.mkdirSync(args['preview-dir'], { recursive: true });
   savePng(path.join(args['preview-dir'], 'preview_quantized.png'), W, H, 4, (x, y) => palette[idxGrid[y * W + x]]);
@@ -1374,6 +1622,14 @@ if (args['preview-dir']) {
     const rgb = palette[idxGrid[y * W + x]];
     if (!usesCutout[layerGrid[y * W + x]]) return [rgb[0] * 0.22, rgb[1] * 0.22, rgb[2] * 0.22];
     return rgb;
+  });
+  savePng(path.join(args['preview-dir'], 'preview_no_subject.png'), W, H, 4, (x, y) => {
+    const c = noSubjCompIdx[y * W + x];
+    return c === 255 ? [255, 0, 255] : palette[c];
+  });
+  savePng(path.join(args['preview-dir'], 'preview_no_subject_layers.png'), W, H, 4, (x, y) => {
+    const l = noSubjCompLayer[y * W + x];
+    return l < 0 ? [255, 0, 255] : DEBUG_LAYER_COLORS[l % DEBUG_LAYER_COLORS.length];
   });
 }
 
@@ -1441,6 +1697,7 @@ console.log(JSON.stringify({
   paletteColors: palette.length,
   payloadBytes: fs.statSync(args.out).size,
   extraBgVoxels,
+  noSubjectHoles,
   cutout: cutoutEnabled ? cutoutStats : null,
   bokehDetected: effectsOut.bokehLights.points?.length ?? 0,
   blinks: effectsOut.blinks.length,

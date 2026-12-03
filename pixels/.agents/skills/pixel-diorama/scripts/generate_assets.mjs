@@ -16,15 +16,15 @@ function parseArgs(argv) {
 
 function usage() {
   console.error(
-    'Usage: generate_assets.mjs --mode <pixel-art|bg-plate> --input <path> --out <path> ' +
+    'Usage: generate_assets.mjs --mode <pixel-art|bg-plate|bg-patch> --input <path> --out <path> ' +
     '[--provider auto|gemini|openai] [--model <model>] [--aspect <3:2|2:3|1:1>] ' +
-    '[--prompt "<custom prompt>"] [--extra "<additional scene notes>"] [--dry-run]'
+    '[--rect <u0,v0,u1,v1>] [--prompt "<custom prompt>"] [--extra "<additional scene notes>"] [--dry-run]'
   );
 }
 
 const args = parseArgs(process.argv);
 const mode = args.mode;
-if (!mode || !['pixel-art', 'bg-plate'].includes(mode) || !args.input || !args.out) {
+if (!mode || !['pixel-art', 'bg-plate', 'bg-patch'].includes(mode) || !args.input || !args.out) {
   usage();
   process.exit(1);
 }
@@ -43,7 +43,7 @@ function detectMimeType(filePath) {
   return 'image/jpeg';
 }
 
-function defaultPrompt(modeVal, aspectVal, extraVal) {
+function defaultPrompt(modeVal, aspectVal, extraVal, rectVal) {
   const aspectHint = aspectVal ? `exact ${aspectVal} framing` : 'the exact same aspect ratio and framing';
   let base;
   if (modeVal === 'pixel-art') {
@@ -55,7 +55,7 @@ function defaultPrompt(modeVal, aspectVal, extraVal) {
       `unblended square clusters with a hard edge: no anti-aliased fringe, no shared colors between the subject ` +
       `and the backdrop. Keep rims (hair, rim-lights, ears, paws/feet, crystal glassware) crisp and high-contrast ` +
       `so a background plate can cut them out cleanly.`;
-  } else {
+  } else if (modeVal === 'bg-plate') {
     base =
       `Generate an aligned pixel-art background plate (${aspectHint}) matching the exact same pixel-art style, ` +
       `palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern as the input image with 1:1 pixel ` +
@@ -63,12 +63,22 @@ function defaultPrompt(modeVal, aspectVal, extraVal) {
       `foreground subject, furniture, sculpture, and edge-occluding frame or pillar. Fill what they covered with ` +
       `the sky, walls, railings, foliage, or floor behind them, using a hard boundary exactly at the old silhouette ` +
       `— no feather, glow, or leftover fringe.`;
+  } else {
+    const regionDesc = rectVal
+      ? `inside normalized region [${rectVal}] (0,0 = top-left, 1,1 = bottom-right)`
+      : 'in the defective occluded region described below';
+    base =
+      `Keep the entire input pixel-art image 1:1 aligned and completely unchanged (${aspectHint}) EXCEPT ` +
+      `${regionDesc}. Inside that target patch only, seamlessly repaint and repair any smeared stripes, ` +
+      `repeating tile artifacts, warped geometry, or subject ghosts using the exact same crisp square pixel clusters, ` +
+      `palette, lighting, and surrounding texture continuity so the repaired area looks natural and hand-authored.`;
   }
   return extraVal ? `${base}\n\nScene specifics: ${extraVal}` : base;
 }
 
 const aspect = args.aspect && ['3:2', '2:3', '1:1'].includes(args.aspect) ? args.aspect : null;
-const prompt = args.prompt || defaultPrompt(mode, aspect, args.extra);
+const rect = args.rect || null;
+const prompt = args.prompt || defaultPrompt(mode, aspect, args.extra, rect);
 const mimeType = detectMimeType(inputPath);
 const dryRun = args['dry-run'] === 'true';
 
@@ -106,6 +116,7 @@ if (dryRun) {
     provider,
     model,
     aspect: aspect || 'preserve-input',
+    rect,
     input: inputPath,
     out: outPath,
     mimeType,
