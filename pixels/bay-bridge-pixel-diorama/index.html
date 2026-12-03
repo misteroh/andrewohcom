@@ -588,6 +588,20 @@
       if (zMax > maxVoxelZ) maxVoxelZ = zMax;
     }
 
+    const zGrid = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const m = metaList[layerGrid[i]] || metaList[0];
+        zGrid[i] = evalScaledZ(m.z, x, y);
+      }
+    }
+
+    const seamBackingDist = new Int8Array(W * H).fill(-1);
+    const seamBackingZ = new Float32Array(W * H);
+    const seamBackingIdx = new Uint8Array(W * H);
+    const seamQueue = [];
+
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -596,9 +610,9 @@
         const hex = VOXEL_DATA.paletteHex[idxGrid[i]];
         const wx = toWorldX(x);
         const wy = toWorldY(y);
-        const wz = evalScaledZ(meta.z, x, y);
+        const wz = zGrid[i];
         const pScale = (CAM_Z0 - wz) / CAM_Z0;
-        const depth = getVoxelDepth(meta);
+        let depth = getVoxelDepth(meta);
 
         if (!meta.isHero) {
           pushVoxel(bgVoxels, {
@@ -627,6 +641,36 @@
             });
           }
 
+          let maxHeroDz = 0;
+          let deepestNeighborZ = wz;
+          let deepestNeighborIdx = -1;
+          for (let dy = -1; dy <= 1; dy++) {
+            const ny = y + dy;
+            if (ny < 0 || ny >= H) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nx = x + dx;
+              if (nx < 0 || nx >= W) continue;
+              const ni = ny * W + nx;
+              const nMeta = metaList[layerGrid[ni]] || metaList[0];
+              if (!nMeta.isHero) continue;
+              const nz = zGrid[ni];
+              const dz = wz - nz;
+              if (dz > 0.005 && dz <= 0.36 && dz > maxHeroDz) {
+                maxHeroDz = dz;
+                deepestNeighborZ = nz;
+                deepestNeighborIdx = ni;
+              }
+            }
+          }
+          if (maxHeroDz > 0) {
+            depth = Math.max(depth, Math.min(0.38, maxHeroDz + 0.05));
+            seamBackingDist[i] = 0;
+            seamBackingZ[i] = deepestNeighborZ;
+            seamBackingIdx[i] = idxGrid[deepestNeighborIdx];
+            seamQueue.push(i);
+          }
+
           const v = {
             x: wx * pScale,
             y: wy * pScale,
@@ -639,6 +683,50 @@
             pushVoxel(heroMetalVoxels, v);
           } else {
             pushVoxel(heroMatteVoxels, v);
+          }
+        }
+      }
+    }
+
+    // 3-pixel sub-surface backing skirt behind connected hero relief steps
+    {
+      let qHead = 0;
+      while (qHead < seamQueue.length) {
+        const ci = seamQueue[qHead++];
+        const cDist = seamBackingDist[ci];
+        const targetZ = seamBackingZ[ci];
+        const targetIdx = seamBackingIdx[ci];
+        const cx = ci % W;
+        const cy = (ci - cx) / W;
+
+        const bz = targetZ - 0.008;
+        const bpScale = (CAM_Z0 - bz) / CAM_Z0;
+        const bDepth = 0.09;
+        pushVoxel(heroMatteVoxels, {
+          x: toWorldX(cx) * bpScale,
+          y: toWorldY(cy) * bpScale,
+          z: bz - bDepth * 0.5,
+          s: bpScale,
+          depth: bDepth,
+          hex: VOXEL_DATA.paletteHex[targetIdx],
+        });
+
+        if (cDist >= 2) continue;
+        for (let dy = -1; dy <= 1; dy++) {
+          const ny = cy + dy;
+          if (ny < 0 || ny >= H) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            const nx = cx + dx;
+            if (nx < 0 || nx >= W) continue;
+            const ni = ny * W + nx;
+            if (seamBackingDist[ni] !== -1) continue;
+            const nMeta = metaList[layerGrid[ni]] || metaList[0];
+            if (!nMeta.isHero || zGrid[ni] <= targetZ + 0.015) continue;
+            seamBackingDist[ni] = cDist + 1;
+            seamBackingZ[ni] = targetZ;
+            seamBackingIdx[ni] = targetIdx;
+            seamQueue.push(ni);
           }
         }
       }
