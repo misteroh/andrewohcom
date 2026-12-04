@@ -48,11 +48,35 @@
           rgba(0, 0, 0, 0.18) 3px
         );
     }
+    #ref-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 18;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 214, 158, 0.24);
+      background: rgba(18, 13, 22, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f2e1cc;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      max-width: min(240px, 64vw);
+    }
+    #ref-toggle:hover {
+      background: rgba(255, 210, 145, 0.18);
+      border-color: rgba(255, 214, 158, 0.55);
+      color: #fff6e6;
+    }
+    #ref-toggle[hidden] { display: none; }
     #ref-overlay {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 15;
+      top: 58px;
+      right: 16px;
+      z-index: 17;
       padding: 5px;
       border-radius: 12px;
       background: rgba(18, 13, 22, 0.72);
@@ -61,7 +85,7 @@
       -webkit-backdrop-filter: blur(10px);
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       opacity: 0;
-      transform: translateY(10px) scale(0.96);
+      transform: translateY(-8px) scale(0.96);
       pointer-events: none;
       transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       touch-action: none;
@@ -194,8 +218,8 @@
         font-size: 14px;
       }
       #ref-overlay {
+        top: 54px;
         right: 12px;
-        bottom: 12px;
         padding: 4px;
         border-radius: 10px;
       }
@@ -208,9 +232,12 @@
 
     #title-badge {
       position: fixed;
-      top: 16px;
+      top: 58px;
       left: 18px;
+      right: auto;
+      max-width: min(260px, 46vw);
       padding: 7px 12px;
+      text-align: left;
       border-radius: 10px;
       background: rgba(18, 13, 22, 0.58);
       border: 1px solid rgba(255, 214, 158, 0.18);
@@ -238,7 +265,7 @@
     #back-link {
       position: fixed;
       top: 16px;
-      right: 18px;
+      left: 18px;
       padding: 7px 12px;
       border-radius: 999px;
       background: rgba(18, 13, 22, 0.68);
@@ -261,6 +288,49 @@
     #back-link.hidden {
       opacity: 0;
       pointer-events: none;
+    }
+
+    #look-stick {
+      position: fixed;
+      right: 18px;
+      bottom: calc(96px + env(safe-area-inset-bottom));
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 220, 170, 0.07) 0 30%, rgba(255, 214, 158, 0.22) 31% 32%, transparent 33%),
+        radial-gradient(circle at 50% 38%, rgba(255, 236, 210, 0.18), rgba(10, 8, 14, 0.62) 68%);
+      border: 1px solid rgba(255, 214, 158, 0.45);
+      box-shadow:
+        inset 0 0 0 11px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 236, 210, 0.22),
+        0 14px 30px rgba(0, 0, 0, 0.34);
+      z-index: 21;
+      touch-action: none;
+    }
+    #look-stick[hidden] { display: none; }
+    #look-stick::before {
+      content: "";
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 214, 158, 0.32);
+      pointer-events: none;
+    }
+    #look-stick .nub {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 36% 30%, #fff8ec 0 7%, #ffe0b4 26%, #e8a45e 68%, #b56d32 100%);
+      border: 1px solid rgba(120, 64, 18, 0.55);
+      box-shadow:
+        inset 0 -7px 8px rgba(92, 42, 8, 0.38),
+        inset 0 2px 2px rgba(255, 255, 255, 0.7),
+        0 6px 14px rgba(0, 0, 0, 0.42);
     }
 
     #error-overlay {
@@ -309,6 +379,7 @@
 <body>
   <canvas id="scene-canvas"></canvas>
   <div id="crt-overlay" aria-hidden="true"></div>
+  <button id="ref-toggle" type="button" aria-pressed="false">Tap to show original photo</button>
   <div id="ref-overlay" aria-hidden="true">
     <img id="ref-photo" alt="Original reference photo" draggable="false" />
   </div>
@@ -328,6 +399,10 @@
     <button class="hud-btn" id="btn-motion" aria-pressed="false" title="Move diorama by tilting your phone" hidden>Motion</button>
     <div class="hud-divider"></div>
     <button class="hud-btn" id="btn-hide-ui">Hide UI</button>
+  </div>
+
+  <div id="look-stick" hidden aria-hidden="true">
+    <div class="nub"></div>
   </div>
 
   <div id="motion-toast" role="status" aria-live="polite"></div>
@@ -622,7 +697,7 @@
       pos: PRESETS.portrait.pos.clone(),
       target: PRESETS.portrait.target.clone(),
     };
-    let subjectCenter = null;
+    const viewOrigin = new THREE.Vector3(0, 0, desktopPortrait.target.z);
     let lastNarrowPortrait = null;
     let motionHookReady = false;
 
@@ -634,31 +709,6 @@
       return coarse || w <= 820;
     }
 
-    function getSubjectCenter() {
-      if (subjectCenter) return subjectCenter;
-      subjectCenter = { x: 0, y: 0 };
-      const meta = VOXEL_DATA.layerMeta || [];
-      const heroLayers = new Set();
-      meta.forEach((m, i) => { if (m?.isHero) heroLayers.add(i); });
-      if (!heroLayers.size || !VOXEL_DATA.layerRle) return subjectCenter;
-      const layers = decodeRle(VOXEL_DATA.layerRle, W * H);
-      let sx = 0;
-      let sy = 0;
-      let n = 0;
-      for (let y = 0; y < H; y += 2) {
-        for (let x = 0; x < W; x += 2) {
-          if (!heroLayers.has(layers[y * W + x])) continue;
-          sx += x;
-          sy += y;
-          n++;
-        }
-      }
-      if (n > 0) {
-        subjectCenter = { x: toWorldX(sx / n), y: toWorldY(sy / n) };
-      }
-      return subjectCenter;
-    }
-
     function distanceToFitScene(aspect, targetX, targetY) {
       const vFov = THREE.MathUtils.degToRad(camera.fov);
       const halfV = Math.tan(vFov / 2);
@@ -668,6 +718,11 @@
       const distX = Math.max((targetX + worldW / 2) / halfH, (worldW / 2 - targetX) / halfH);
       const distY = Math.max((targetY + worldH / 2) / halfV, (worldH / 2 - targetY) / halfV);
       return Math.max(distX, distY, CAM_Z0 * 0.9) * 1.08;
+    }
+
+    function distanceForSceneHeight(viewportFraction) {
+      const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      return (H * PIXEL_SIZE) / (Math.max(0.2, viewportFraction) * 2 * halfV);
     }
 
     function updateRendererSize() {
@@ -683,18 +738,22 @@
 
       const narrow = isNarrowPortrait();
       if (narrow) {
-        const landscapeScene = W > H * 1.02;
-        const focus = landscapeScene ? getSubjectCenter() : { x: 0, y: 0 };
-        const dist = distanceToFitScene(camera.aspect, focus.x, focus.y);
-        controls.minDistance = Math.min(DESKTOP_MIN_DIST, dist * 0.42);
-        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, dist * 1.45);
-        PRESETS.portrait.target.set(focus.x, focus.y, desktopPortrait.target.z);
-        PRESETS.portrait.pos.set(focus.x, focus.y, desktopPortrait.target.z + dist);
+        const fitAll = distanceToFitScene(camera.aspect, viewOrigin.x, viewOrigin.y);
+        const dist75 = distanceForSceneHeight(0.75);
+        const dist = Math.min(fitAll, dist75);
+        controls.minDistance = Math.min(DESKTOP_MIN_DIST, dist * 0.45);
+        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, fitAll * 1.2);
+        PRESETS.portrait.target.set(viewOrigin.x, viewOrigin.y, viewOrigin.z);
+        PRESETS.portrait.pos.set(viewOrigin.x, viewOrigin.y, viewOrigin.z + dist);
       } else {
         controls.minDistance = DESKTOP_MIN_DIST;
         controls.maxDistance = DESKTOP_MAX_DIST;
-        PRESETS.portrait.pos.copy(desktopPortrait.pos);
-        PRESETS.portrait.target.copy(desktopPortrait.target);
+        PRESETS.portrait.target.set(viewOrigin.x, viewOrigin.y, viewOrigin.z);
+        PRESETS.portrait.pos.set(
+          desktopPortrait.pos.x - desktopPortrait.target.x + viewOrigin.x,
+          desktopPortrait.pos.y - desktopPortrait.target.y + viewOrigin.y,
+          desktopPortrait.pos.z
+        );
       }
 
       if (narrow !== lastNarrowPortrait && activePreset === 'portrait' && !isDragging) {
@@ -1715,12 +1774,14 @@
 
     const refOverlay = document.getElementById('ref-overlay');
     const refPhoto = document.getElementById('ref-photo');
+    const refToggle = document.getElementById('ref-toggle');
     const refSrc = VOXEL_DATA.ui?.referenceImage || './sources/reference.jpg';
     let refAvailable = true;
     let refVisible = false;
     refPhoto.addEventListener('error', () => {
       refAvailable = false;
       dismissMotionToast();
+      refToggle.hidden = true;
       setRefVisible(false);
     });
     refPhoto.src = refSrc;
@@ -1731,23 +1792,122 @@
       if (refVisible) dismissMotionToast();
       refOverlay.classList.toggle('visible', refVisible);
       refOverlay.setAttribute('aria-hidden', String(!refVisible));
+      refToggle.textContent = refVisible ? 'Hide original photo' : 'Tap to show original photo';
+      refToggle.setAttribute('aria-pressed', String(refVisible));
       return refVisible;
     }
     window.__toggleReference = (visible) => setRefVisible(visible === undefined ? !refVisible : !!visible);
-    showMotionToast('Double tap to show reference photo', 2000);
+    refToggle.addEventListener('click', () => setRefVisible(!refVisible));
+
+    let originDrag = null;
+    const originPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const originRay = new THREE.Raycaster();
+    const originNdc = new THREE.Vector2();
+    const originHit = new THREE.Vector3();
+    const lookStick = {
+      active: false,
+      pointerId: null,
+      x: 0,
+      y: 0,
+      tx: 0,
+      ty: 0,
+    };
+    const LOOK_RADIUS = 34;
+    const LOOK_AZ = 0.10;
+    const LOOK_POL = 0.055;
+    const lookSpherical = new THREE.Spherical();
+    const lookOffset = new THREE.Vector3();
+    const lookStickEl = document.getElementById('look-stick');
+    const lookNub = lookStickEl.querySelector('.nub');
+    const touchUI = window.matchMedia?.('(pointer: coarse)')?.matches || navigator.maxTouchPoints > 0;
+    lookStickEl.hidden = !touchUI;
+    lookStickEl.setAttribute('aria-hidden', String(!touchUI));
+    if (touchUI) showMotionToast('Swipe to move the center', 2000);
+
+    canvas.addEventListener('pointerdown', (e) => {
+      controls.enableRotate = e.pointerType !== 'touch';
+    }, true);
+
+    function worldOnOriginPlane(clientX, clientY, out) {
+      const rect = canvas.getBoundingClientRect();
+      originNdc.set(
+        ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
+        -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1
+      );
+      originRay.setFromCamera(originNdc, camera);
+      originPlane.constant = -viewOrigin.z;
+      return !!originRay.ray.intersectPlane(originPlane, out);
+    }
+
+    function clampOrigin(v) {
+      const limitX = W * PIXEL_SIZE * 0.46;
+      const limitY = H * PIXEL_SIZE * 0.46;
+      v.x = THREE.MathUtils.clamp(v.x, -limitX, limitX);
+      v.y = THREE.MathUtils.clamp(v.y, -limitY, limitY);
+      v.z = desktopPortrait.target.z;
+      return v;
+    }
+
+    function rememberOrigin() {
+      viewOrigin.set(controls.target.x, controls.target.y, desktopPortrait.target.z);
+      clampOrigin(viewOrigin);
+      controls.target.copy(viewOrigin);
+      updateRendererSize();
+    }
+
+    function setLookStick(clientX, clientY) {
+      const rect = lookStickEl.getBoundingClientRect();
+      const dx = clientX - (rect.left + rect.width / 2);
+      const dy = clientY - (rect.top + rect.height / 2);
+      const mag = Math.hypot(dx, dy) || 1;
+      const scale = Math.min(LOOK_RADIUS, mag) / mag;
+      lookStick.tx = (dx * scale) / LOOK_RADIUS;
+      lookStick.ty = (dy * scale) / LOOK_RADIUS;
+    }
+
+    lookStickEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      lookStick.active = true;
+      lookStick.pointerId = e.pointerId;
+      lookStickEl.setPointerCapture(e.pointerId);
+      setLookStick(e.clientX, e.clientY);
+      if (autoSway) {
+        autoSway = false;
+        btnSway.classList.remove('active');
+        btnSway.setAttribute('aria-pressed', 'false');
+      }
+      e.preventDefault();
+    });
+    lookStickEl.addEventListener('pointermove', (e) => {
+      if (!lookStick.active || e.pointerId !== lookStick.pointerId) return;
+      setLookStick(e.clientX, e.clientY);
+    });
+    function releaseLookStick(e) {
+      if (e.pointerId !== lookStick.pointerId) return;
+      lookStick.active = false;
+      lookStick.pointerId = null;
+      lookStick.tx = 0;
+      lookStick.ty = 0;
+    }
+    lookStickEl.addEventListener('pointerup', releaseLookStick);
+    lookStickEl.addEventListener('pointercancel', releaseLookStick);
 
     const activePointers = new Set();
     let downStart = null;
-    let lastTap = null;
     let multiTouch = false;
 
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       activePointers.add(e.pointerId);
+      if (e.pointerType === 'touch' && !e.target.closest?.('#hud, #back-link, #title-badge, #ref-toggle, #ref-overlay, #look-stick') && activePointers.size === 1) {
+        if (worldOnOriginPlane(e.clientX, e.clientY, originHit)) {
+          originDrag = { id: e.pointerId, last: originHit.clone() };
+        }
+      }
       if (activePointers.size > 1) {
         multiTouch = true;
+        originDrag = null;
         downStart = null;
-        lastTap = null;
         return;
       }
       multiTouch = false;
@@ -1757,11 +1917,22 @@
         y: e.clientY,
         t: performance.now(),
         moved: false,
-        ignore: !!e.target.closest?.('#hud, #back-link, #title-badge'),
+        ignore: !!e.target.closest?.('#hud, #back-link, #title-badge, #ref-toggle, #look-stick'),
       };
     });
 
     window.addEventListener('pointermove', (e) => {
+      if (originDrag && e.pointerId === originDrag.id) {
+        if (downStart && downStart.id === e.pointerId) downStart.moved = true;
+        if (!worldOnOriginPlane(e.clientX, e.clientY, originHit)) return;
+        const delta = originDrag.last.clone().sub(originHit);
+        const before = controls.target.clone();
+        controls.target.add(delta);
+        clampOrigin(controls.target);
+        camera.position.add(controls.target.clone().sub(before));
+        worldOnOriginPlane(e.clientX, e.clientY, originDrag.last);
+        return;
+      }
       if (downStart && e.pointerId === downStart.id && !downStart.moved) {
         if (Math.hypot(e.clientX - downStart.x, e.clientY - downStart.y) > 12) {
           downStart.moved = true;
@@ -1771,32 +1942,22 @@
 
     window.addEventListener('pointercancel', (e) => {
       activePointers.delete(e.pointerId);
+      if (originDrag?.id === e.pointerId) {
+        originDrag = null;
+        rememberOrigin();
+      }
       if (downStart?.id === e.pointerId) downStart = null;
       if (activePointers.size === 0) multiTouch = false;
     });
 
     window.addEventListener('pointerup', (e) => {
       activePointers.delete(e.pointerId);
-      const now = performance.now();
-      const isTap =
-        !multiTouch &&
-        downStart &&
-        downStart.id === e.pointerId &&
-        !downStart.ignore &&
-        !downStart.moved &&
-        (now - downStart.t) < 300 &&
-        Math.hypot(e.clientX - downStart.x, e.clientY - downStart.y) <= 12;
-
+      if (originDrag?.id === e.pointerId) {
+        originDrag = null;
+        rememberOrigin();
+      }
       downStart = null;
       if (activePointers.size === 0) multiTouch = false;
-      if (!isTap) return;
-
-      if (lastTap && (now - lastTap.t) <= 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= 36) {
-        lastTap = null;
-        setRefVisible(!refVisible);
-      } else {
-        lastTap = { t: now, x: e.clientX, y: e.clientY };
-      }
     });
 
     window.addEventListener('keydown', (e) => {
@@ -1868,7 +2029,23 @@
         g.sprite.scale.set(sc, sc, 1);
       }
 
-      if (autoSway && !isDragging) {
+      const stickLive = touchUI && (lookStick.active || Math.hypot(lookStick.x, lookStick.y) > 0.004);
+      if (stickLive && !originDrag) {
+        const ease = 1 - Math.exp(-14 * dt);
+        lookStick.x += (lookStick.tx - lookStick.x) * ease;
+        lookStick.y += (lookStick.ty - lookStick.y) * ease;
+        lookNub.style.transform = `translate(calc(-50% + ${lookStick.x * LOOK_RADIUS}px), calc(-50% + ${lookStick.y * LOOK_RADIUS}px))`;
+        lookOffset.copy(camera.position).sub(controls.target);
+        lookSpherical.setFromVector3(lookOffset);
+        const theta = lookStick.x * LOOK_AZ;
+        const phi = Math.PI / 2 - lookStick.y * LOOK_POL;
+        lookSpherical.theta += (theta - lookSpherical.theta) * ease;
+        lookSpherical.phi += (phi - lookSpherical.phi) * ease;
+        lookSpherical.theta = THREE.MathUtils.clamp(lookSpherical.theta, controls.minAzimuthAngle, controls.maxAzimuthAngle);
+        lookSpherical.phi = THREE.MathUtils.clamp(lookSpherical.phi, controls.minPolarAngle, controls.maxPolarAngle);
+        lookSpherical.radius = Math.max(controls.minDistance, lookOffset.length());
+        camera.position.setFromSpherical(lookSpherical).add(controls.target);
+      } else if (autoSway && !isDragging) {
         const swayX = Math.sin(t * 0.36) * 0.75;
         const swayY = 0.05 + Math.cos(t * 0.27) * 0.10;
         const swayZ = CAM_Z0 * 0.99 + Math.cos(t * 0.36) * 0.14;
