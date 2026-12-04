@@ -22,7 +22,8 @@
     "levels": 95,
     "rimRepairPx": 3,
     "smoothRadius": 2,
-    "colorSigma": 32
+    "colorSigma": 32,
+    "heroFlatten": 0.82
   },
   "cutout": {
     "enabled": false,
@@ -81,7 +82,7 @@
   },
   "effects": {
     "breathing": {
-      "amplitude": 0.01,
+      "amplitude": 0,
       "speed": 1.1
     },
     "cloudWisps": {

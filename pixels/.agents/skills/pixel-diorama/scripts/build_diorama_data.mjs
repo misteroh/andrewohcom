@@ -1826,6 +1826,23 @@ if (spec.depthMap?.image) {
       norm[i] = gamma === 1.0 ? v : Math.pow(v, gamma);
     }
 
+    // A depth model reads a dark coat as a round volume. Pull hero pixels toward
+    // the front of the figure so a profile stays a profile when the camera tilts.
+    const heroFlatten = spec.depthMap.heroFlatten ?? 0;
+    if (heroFlatten > 0) {
+      let peak = 0;
+      for (let i = 0; i < W * H; i++) {
+        if (isHeroFlag[refLayers[i]]) peak = Math.max(peak, norm[i]);
+      }
+      if (peak > 0) {
+        const keep = 1 - heroFlatten;
+        for (let i = 0; i < W * H; i++) {
+          if (!isHeroFlag[refLayers[i]]) continue;
+          norm[i] = peak - (peak - norm[i]) * keep;
+        }
+      }
+    }
+
     if (rimRepairPx > 0) {
       const distFromDeeper = new Int16Array(W * H);
       const distFromCloser = new Int16Array(W * H);

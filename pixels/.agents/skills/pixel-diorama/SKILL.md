@@ -133,7 +133,7 @@ All new dioramas default to **ML 3D Depth**, pairing local ONNX segmentation (`S
      --exclude-mask "<target-dir>/sources/mask_bg_exclude.png" \
      --out "<target-dir>/sources/bg_depth.png"
    ```
-4. Wire `"maskImage"` on matching layers (and/or `excludeZones`) and add the top-level `"depthMap"` block (`image: "depth.png"`, `bgImage: "bg_depth.png"`, `zFar`, `zNear`, `levels: 95`, `rimRepairPx: 3`, `smoothRadius: 2`, `colorSigma: 32`) in `scene-spec.json`. Run depth **after** the LaMa composite, on the finished `pixel_art.jpg`.
+4. Wire `"maskImage"` on matching layers (and/or `excludeZones`) and add the top-level `"depthMap"` block (`image: "depth.png"`, `bgImage: "bg_depth.png"`, `zFar`, `zNear`, `levels: 95`, `rimRepairPx: 3`, `smoothRadius: 2`, `colorSigma: 32`) in `scene-spec.json`. Run depth **after** the LaMa composite, on the finished `pixel_art.jpg`. For a slim profile or silhouette, set `depthMap.heroFlatten` around `0.8` so the depth model does not turn the body into a round volume, and keep `breathing.amplitude` at `0`.
 
 ### 2e. Place blinks and sparkles
 Every scene with a face gets `effects.blinks`. Every scene with jewelry, glass, or a small catchlight gets `effects.sparkles`. Sample them from the composited art, in normalized coordinates, on the hero layer:
