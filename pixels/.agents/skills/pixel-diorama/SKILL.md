@@ -146,7 +146,7 @@ node "<skill-dir>/scripts/place_effects.mjs" \
   --layer "<hero-layer-id>"
 ```
 
-Blinks are the small dark eye components in the upper part of the hero mask (one for a profile, a horizontal pair for a front-facing face). Sparkles are isolated bright peaks on that mask, kept off the eye rects. Check the rects against the art before building: a blink that covers a cheek, or a sparkle in the sky, gets deleted. `place_effects.mjs` also sets `cutout.enabled` to `false`.
+Blinks cover only the open eye, and `lidSample` is the skin or fur touching it, so the eye closes into the face. A rect that includes the brow, hair, or muzzle paints a block. Sparkles stay off the eye rects. Check the rects against the art before building: a blink that covers a cheek, or a sparkle in the sky, gets deleted. `place_effects.mjs` also sets `cutout.enabled` to `false`.
 
 ### 3. Author `scene-spec.json` & Build Voxel Payload
 Sample the exact normalized `(u, v)` bounds and RGB ranges of key subjects/accents (e.g. with `ffmpeg` raw RGB output in a short Python/Node scratch helper if needed), then write `<target-dir>/sources/scene-spec.json` following [the spec guide](./references/spec-guide.md) (and [the Bistro Twilight example](./examples/bistro-spec.json)).
