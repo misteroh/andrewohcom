@@ -292,63 +292,58 @@
       position: fixed;
       right: 18px;
       bottom: calc(96px + env(safe-area-inset-bottom));
-      width: 132px;
-      height: 132px;
-      border-radius: 50%;
+      width: 112px;
+      height: 112px;
+      border-radius: 4px;
       background:
-        radial-gradient(circle at 50% 50%, rgba(8, 6, 12, 0.42) 0 36%, rgba(255, 255, 255, 0.16) 37% 38%, transparent 39%),
-        radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.28), rgba(18, 14, 22, 0.28) 72%);
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      -webkit-backdrop-filter: blur(16px) saturate(1.45);
-      backdrop-filter: blur(16px) saturate(1.45);
+        linear-gradient(#6a4632, #6a4632) center / 8px 72px no-repeat,
+        linear-gradient(#6a4632, #6a4632) center / 72px 8px no-repeat,
+        #241812;
+      border: 4px solid #0c0a0e;
       box-shadow:
-        inset 0 12px 18px rgba(0, 0, 0, 0.28),
-        inset 0 -8px 12px rgba(255, 255, 255, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        inset 0 0 0 4px #8d6246,
+        inset 0 0 0 8px #3a261c,
+        4px 4px 0 #000;
       z-index: 21;
       touch-action: none;
+      image-rendering: pixelated;
     }
     #look-stick[hidden] { display: none; }
     #look-stick .tick {
       position: absolute;
-      left: 50%;
-      top: 11px;
-      width: 2px;
-      height: 9px;
-      margin-left: -1px;
-      border-radius: 2px;
-      background: rgba(255, 248, 236, 0.72);
+      width: 8px;
+      height: 8px;
+      background: #f0c48a;
       pointer-events: none;
+      box-shadow: 0 0 0 2px #1a100c;
     }
-    #look-stick .tick.e { top: 50%; left: auto; right: 11px; width: 9px; height: 2px; margin: -1px 0 0 0; }
-    #look-stick .tick.s { top: auto; bottom: 11px; }
-    #look-stick .tick.w { top: 50%; left: 11px; width: 9px; height: 2px; margin: -1px 0 0 0; }
+    #look-stick .tick.n { left: 50%; top: 10px; margin-left: -4px; }
+    #look-stick .tick.e { top: 50%; right: 10px; margin-top: -4px; }
+    #look-stick .tick.s { left: 50%; bottom: 10px; margin-left: -4px; }
+    #look-stick .tick.w { top: 50%; left: 10px; margin-top: -4px; }
     #look-stick .nub {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      border-radius: 2px;
       transform: translate(-50%, -50%);
-      background:
-        radial-gradient(circle at 38% 30%, rgba(255, 255, 255, 0.95), rgba(255, 244, 230, 0.55) 34%, rgba(255, 255, 255, 0.22) 72%);
-      border: 1px solid rgba(255, 255, 255, 0.7);
+      background: #f6d7a4;
+      border: 4px solid #140e0c;
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.9),
-        inset 0 -8px 10px rgba(80, 48, 18, 0.14),
-        0 8px 16px rgba(0, 0, 0, 0.28);
+        inset 6px 6px 0 #fff6e4,
+        inset -6px -6px 0 #c48448;
     }
     #look-stick .nub::after {
       content: "";
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
+      width: 8px;
+      height: 8px;
       transform: translate(-50%, -50%);
-      background: rgba(72, 46, 22, 0.38);
+      background: #2a1a12;
     }
 
     #error-overlay {
@@ -1834,7 +1829,7 @@
       tx: 0,
       ty: 0,
     };
-    const LOOK_RADIUS = 34;
+    const LOOK_RADIUS = 26;
     const LOOK_AZ = 0.10;
     const LOOK_POL = 0.055;
     const lookSpherical = new THREE.Spherical();
