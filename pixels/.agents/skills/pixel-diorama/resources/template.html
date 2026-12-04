@@ -324,7 +324,20 @@
       box-shadow: inset 0 8px 14px rgba(0, 0, 0, 0.55);
       pointer-events: none;
     }
-    #look-stick .tick { display: none; }
+    #look-stick .tick {
+      position: absolute;
+      z-index: 0;
+      width: 8px;
+      height: 8px;
+      border-top: 2px solid rgba(236, 238, 244, 0.88);
+      border-right: 2px solid rgba(236, 238, 244, 0.88);
+      pointer-events: none;
+      filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55));
+    }
+    #look-stick .tick.n { left: 50%; top: 23px; margin-left: -4px; transform: rotate(-45deg); }
+    #look-stick .tick.e { top: 50%; right: 23px; margin-top: -4px; transform: rotate(45deg); }
+    #look-stick .tick.s { left: 50%; bottom: 23px; margin-left: -4px; transform: rotate(135deg); }
+    #look-stick .tick.w { top: 50%; left: 23px; margin-top: -4px; transform: rotate(-135deg); }
     #look-stick .nub {
       position: absolute;
       left: 50%;
