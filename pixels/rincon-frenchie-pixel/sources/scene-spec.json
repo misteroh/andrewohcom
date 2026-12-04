@@ -6,7 +6,7 @@
     "height": 480
   },
   "depthMap": {
-    "image": "depth.png",
+    "image": "depth_clean.png",
     "bgImage": "bg_depth.png",
     "zFar": -2.65,
     "zNear": 0.25,
