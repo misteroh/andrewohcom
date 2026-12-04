@@ -658,8 +658,9 @@
 
     const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 80);
 
+    const BOX_LIP = 0.46;
     const DESKTOP_MIN_DIST = CAM_Z0 * 0.88;
-    const DESKTOP_MAX_DIST = CAM_Z0 * 1.12;
+    const DESKTOP_MAX_DIST = CAM_Z0 * 1.45;
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
@@ -746,8 +747,8 @@
       const vFov = THREE.MathUtils.degToRad(camera.fov);
       const halfV = Math.tan(vFov / 2);
       const halfH = halfV * Math.max(0.2, aspect);
-      const worldW = W * PIXEL_SIZE;
-      const worldH = H * PIXEL_SIZE;
+      const worldW = W * PIXEL_SIZE + BOX_LIP * 2;
+      const worldH = H * PIXEL_SIZE + BOX_LIP * 2;
       const distX = Math.max((targetX + worldW / 2) / halfH, (worldW / 2 - targetX) / halfH);
       const distY = Math.max((targetY + worldH / 2) / halfV, (worldH / 2 - targetY) / halfV);
       return Math.max(distX, distY, CAM_Z0 * 0.9) * 1.08;
@@ -781,12 +782,15 @@
       } else {
         controls.minDistance = DESKTOP_MIN_DIST;
         controls.maxDistance = DESKTOP_MAX_DIST;
+        const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+        const halfHfov = halfV * Math.max(0.2, camera.aspect);
+        const fitBox = Math.max(
+          (W * PIXEL_SIZE * 0.5 + BOX_LIP) / halfHfov,
+          (H * PIXEL_SIZE * 0.5 + BOX_LIP) / halfV
+        ) * 1.06;
+        const dist = THREE.MathUtils.clamp(fitBox, CAM_Z0, DESKTOP_MAX_DIST);
         PRESETS.portrait.target.set(viewOrigin.x, viewOrigin.y, viewOrigin.z);
-        PRESETS.portrait.pos.set(
-          desktopPortrait.pos.x - desktopPortrait.target.x + viewOrigin.x,
-          desktopPortrait.pos.y - desktopPortrait.target.y + viewOrigin.y,
-          desktopPortrait.pos.z
-        );
+        PRESETS.portrait.pos.set(viewOrigin.x, viewOrigin.y, viewOrigin.z + dist);
       }
 
       if (narrow !== lastNarrowPortrait && activePreset === 'portrait' && !isDragging) {
@@ -1112,42 +1116,78 @@
       return next;
     };
 
-    // Fitted 3D shadow-box frustum casing (invisible edge-on in Portrait, clean frame when tilted)
+    // Wooden shadow box around the voxel scene
     {
-      const zFront = (Number.isFinite(maxVoxelZ) ? maxVoxelZ : 0.25) + 0.03;
-      const zBack = (Number.isFinite(minVoxelZ) ? minVoxelZ : -2.5) - 0.14;
+      const zFront = (Number.isFinite(maxVoxelZ) ? maxVoxelZ : 0.25) + 0.04;
+      const zBack = (Number.isFinite(minVoxelZ) ? minVoxelZ : -2.5) - 0.18;
+      const zFace = zFront + 0.1;
       const halfW = (W * PIXEL_SIZE) * 0.5;
       const halfH = (H * PIXEL_SIZE) * 0.5;
-      const pAt = (z) => (CAM_Z0 - z) / CAM_Z0;
-      const iwAt = (z) => (halfW + PIXEL_SIZE * 0.45) * pAt(z);
-      const ihAt = (z) => (halfH + PIXEL_SIZE * 0.45) * pAt(z);
-      const owAt = (z) => iwAt(z) + 0.15 * pAt(z);
-      const ohAt = (z) => ihAt(z) + 0.15 * pAt(z);
+      const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const halfHfov = halfV * Math.max(0.2, camera.aspect);
+      const viewD = THREE.MathUtils.clamp(
+        Math.max((halfW + BOX_LIP) / halfHfov, (halfH + BOX_LIP) / halfV) * 1.06,
+        CAM_Z0,
+        DESKTOP_MAX_DIST
+      );
+      const pAt = (z) => (viewD - z) / viewD;
+      const iwAt = (z) => (halfW + 0.02) * pAt(z);
+      const ihAt = (z) => (halfH + 0.02) * pAt(z);
+      const owAt = (z) => iwAt(z) + BOX_LIP * pAt(z);
+      const ohAt = (z) => ihAt(z) + BOX_LIP * pAt(z);
+      const iwF = iwAt(zFace);
+      const ihF = ihAt(zFace);
+      const owF = owAt(zFace);
+      const ohF = ohAt(zFace);
+      const iwN = iwAt(zFront);
+      const ihN = ihAt(zFront);
+      const iwB = iwAt(zBack);
+      const ihB = ihAt(zBack);
+      const owB = owAt(zBack);
+      const ohB = ohAt(zBack);
 
-      const iwF = iwAt(zFront), ihF = ihAt(zFront);
-      const iwB = iwAt(zBack), ihB = ihAt(zBack);
-      const owF = owAt(zFront), ohF = ohAt(zFront);
-      const owB = owAt(zBack), ohB = ohAt(zBack);
+      const woodTex = (() => {
+        const tw = 512;
+        const th = 128;
+        const canvasTex = document.createElement('canvas');
+        canvasTex.width = tw;
+        canvasTex.height = th;
+        const ctx = canvasTex.getContext('2d');
+        const img = ctx.createImageData(tw, th);
+        for (let y = 0; y < th; y++) {
+          const band = Math.sin(y * 0.41) * 0.55 + Math.sin(y * 0.13 + 1.4) * 0.45;
+          for (let x = 0; x < tw; x++) {
+            const fiber = Math.sin(x * 0.075 + band * 7.5 + Math.sin(y * 0.05) * 3.0);
+            const pore = Math.sin(x * 0.9 + y * 2.2) * Math.sin(x * 0.17 + y * 0.4);
+            const streak = Math.sin(y * 1.35 + x * 0.012) > 0.93 ? -0.16 : 0;
+            let v = 0.58 + band * 0.18 + fiber * 0.07 + pore * 0.035 + streak;
+            v = Math.max(0, Math.min(1, v));
+            const i = (y * tw + x) * 4;
+            img.data[i] = 78 + v * 128;
+            img.data[i + 1] = 42 + v * 68;
+            img.data[i + 2] = 22 + v * 34;
+            img.data[i + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        const tex = new THREE.CanvasTexture(canvasTex);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return tex;
+      })();
 
-      const baseBg = new THREE.Color(VOXEL_DATA.ui.bgColor || '#0f0b12');
-      const innerWallMat = new THREE.MeshStandardMaterial({
-        color: baseBg.clone().multiplyScalar(0.72),
-        roughness: 0.96,
-        metalness: 0.0,
-        side: THREE.DoubleSide,
-      });
-      const outerWallMat = new THREE.MeshStandardMaterial({
-        color: baseBg.clone().lerp(new THREE.Color(0x2c2633), 0.35),
-        roughness: 0.85,
-        metalness: 0.08,
-        side: THREE.DoubleSide,
-      });
-      const lipMat = new THREE.MeshStandardMaterial({
-        color: baseBg.clone().lerp(new THREE.Color(0x42384a), 0.42),
-        roughness: 0.78,
-        metalness: 0.12,
-        side: THREE.DoubleSide,
-      });
+      function woodMaterial(tint) {
+        return new THREE.MeshBasicMaterial({
+          map: woodTex,
+          color: new THREE.Color(tint),
+          side: THREE.DoubleSide,
+        });
+      }
+      const faceMat = woodMaterial('#ffe2c2');
+      const sideMat = woodMaterial('#c8956a');
+      const innerMat = woodMaterial('#a06a42');
 
       function makeQuadMesh(p0, p1, p2, p3, mat) {
         const geo = new THREE.BufferGeometry();
@@ -1159,29 +1199,42 @@
           p2[0], p2[1], p2[2],
           p3[0], p3[1], p3[2],
         ]);
+        const uLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
+        const vLen = Math.hypot(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]);
+        const u = uLen * 0.72;
+        const v = vLen * 0.72;
+        const uv = new Float32Array([
+          0, 0,
+          u, 0,
+          u, v,
+          0, 0,
+          u, v,
+          0, v,
+        ]);
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         geo.computeVertexNormals();
         return new THREE.Mesh(geo, mat);
       }
 
       const shadowBoxGroup = new THREE.Group();
-      // Inner frustum walls
-      shadowBoxGroup.add(makeQuadMesh([-iwF, ihF, zFront], [iwF, ihF, zFront], [iwB, ihB, zBack], [-iwB, ihB, zBack], innerWallMat));
-      shadowBoxGroup.add(makeQuadMesh([-iwB, -ihB, zBack], [iwB, -ihB, zBack], [iwF, -ihF, zFront], [-iwF, -ihF, zFront], innerWallMat));
-      shadowBoxGroup.add(makeQuadMesh([-iwF, -ihF, zFront], [-iwF, ihF, zFront], [-iwB, ihB, zBack], [-iwB, -ihB, zBack], innerWallMat));
-      shadowBoxGroup.add(makeQuadMesh([iwB, -ihB, zBack], [iwB, ihB, zBack], [iwF, ihF, zFront], [iwF, -ihF, zFront], innerWallMat));
-      // Outer casing walls
-      shadowBoxGroup.add(makeQuadMesh([-owF, ohF, zFront], [owF, ohF, zFront], [owB, ohB, zBack], [-owB, ohB, zBack], outerWallMat));
-      shadowBoxGroup.add(makeQuadMesh([-owB, -ohB, zBack], [owB, -ohB, zBack], [owF, -ohF, zFront], [-owF, -ohF, zFront], outerWallMat));
-      shadowBoxGroup.add(makeQuadMesh([-owF, -ohF, zFront], [-owF, ohF, zFront], [-owB, ohB, zBack], [-owB, -ohB, zBack], outerWallMat));
-      shadowBoxGroup.add(makeQuadMesh([owB, -ohB, zBack], [owB, ohB, zBack], [owF, ohF, zFront], [owF, -ohF, zFront], outerWallMat));
-      // Front bezel lip
-      shadowBoxGroup.add(makeQuadMesh([-owF, ohF, zFront], [owF, ohF, zFront], [iwF, ihF, zFront], [-iwF, ihF, zFront], lipMat));
-      shadowBoxGroup.add(makeQuadMesh([-iwF, -ihF, zFront], [iwF, -ihF, zFront], [owF, -ohF, zFront], [-owF, -ohF, zFront], lipMat));
-      shadowBoxGroup.add(makeQuadMesh([-owF, -ohF, zFront], [-owF, ohF, zFront], [-iwF, ihF, zFront], [-iwF, -ihF, zFront], lipMat));
-      shadowBoxGroup.add(makeQuadMesh([iwF, -ihF, zFront], [iwF, ihF, zFront], [owF, ohF, zFront], [owF, -ohF, zFront], lipMat));
-      // Solid backplate
-      shadowBoxGroup.add(makeQuadMesh([-owB, -ohB, zBack], [owB, -ohB, zBack], [owB, ohB, zBack], [-owB, ohB, zBack], innerWallMat));
+      shadowBoxGroup.add(makeQuadMesh([-iwN, ihN, zFront], [iwN, ihN, zFront], [iwB, ihB, zBack], [-iwB, ihB, zBack], innerMat));
+      shadowBoxGroup.add(makeQuadMesh([-iwB, -ihB, zBack], [iwB, -ihB, zBack], [iwN, -ihN, zFront], [-iwN, -ihN, zFront], innerMat));
+      shadowBoxGroup.add(makeQuadMesh([-iwN, -ihN, zFront], [-iwN, ihN, zFront], [-iwB, ihB, zBack], [-iwB, -ihB, zBack], innerMat));
+      shadowBoxGroup.add(makeQuadMesh([iwB, -ihB, zBack], [iwB, ihB, zBack], [iwN, ihN, zFront], [iwN, -ihN, zFront], innerMat));
+      shadowBoxGroup.add(makeQuadMesh([-owF, ohF, zFace], [owF, ohF, zFace], [owB, ohB, zBack], [-owB, ohB, zBack], sideMat));
+      shadowBoxGroup.add(makeQuadMesh([-owB, -ohB, zBack], [owB, -ohB, zBack], [owF, -ohF, zFace], [-owF, -ohF, zFace], sideMat));
+      shadowBoxGroup.add(makeQuadMesh([-owF, -ohF, zFace], [-owB, -ohB, zBack], [-owB, ohB, zBack], [-owF, ohF, zFace], sideMat));
+      shadowBoxGroup.add(makeQuadMesh([owF, -ohF, zFace], [owF, ohF, zFace], [owB, ohB, zBack], [owB, -ohB, zBack], sideMat));
+      shadowBoxGroup.add(makeQuadMesh([-owF, ohF, zFace], [owF, ohF, zFace], [iwF, ihF, zFace], [-iwF, ihF, zFace], faceMat));
+      shadowBoxGroup.add(makeQuadMesh([-iwF, -ihF, zFace], [iwF, -ihF, zFace], [owF, -ohF, zFace], [-owF, -ohF, zFace], faceMat));
+      shadowBoxGroup.add(makeQuadMesh([-owF, -ohF, zFace], [-owF, ohF, zFace], [-iwF, ihF, zFace], [-iwF, -ihF, zFace], faceMat));
+      shadowBoxGroup.add(makeQuadMesh([iwF, -ihF, zFace], [iwF, ihF, zFace], [owF, ohF, zFace], [owF, -ohF, zFace], faceMat));
+      shadowBoxGroup.add(makeQuadMesh([-iwF, ihF, zFace], [iwF, ihF, zFace], [iwN, ihN, zFront], [-iwN, ihN, zFront], sideMat));
+      shadowBoxGroup.add(makeQuadMesh([-iwN, -ihN, zFront], [iwN, -ihN, zFront], [iwF, -ihF, zFace], [-iwF, -ihF, zFace], sideMat));
+      shadowBoxGroup.add(makeQuadMesh([-iwF, -ihF, zFace], [-iwF, ihF, zFace], [-iwN, ihN, zFront], [-iwN, -ihN, zFront], sideMat));
+      shadowBoxGroup.add(makeQuadMesh([iwN, -ihN, zFront], [iwN, ihN, zFront], [iwF, ihF, zFace], [iwF, -ihF, zFace], sideMat));
+      shadowBoxGroup.add(makeQuadMesh([-owB, -ohB, zBack], [owB, -ohB, zBack], [owB, ohB, zBack], [-owB, ohB, zBack], innerMat));
       scene.add(shadowBoxGroup);
     }
 
