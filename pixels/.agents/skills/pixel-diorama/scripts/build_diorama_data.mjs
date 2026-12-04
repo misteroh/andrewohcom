@@ -1011,7 +1011,7 @@ function inShadowZone(x, y) {
 
 let seamCleaned = 0;
 if (usePlateFill) {
-  const seamCleanPx = spec.bgFill?.seamCleanPx ?? 2;
+  const seamCleanPx = spec.bgFill?.seamCleanPx ?? 3;
   if (seamCleanPx > 0) {
     const distRem = new Int16Array(W * H);
     distRem.fill(-1);
@@ -1046,7 +1046,8 @@ if (usePlateFill) {
         if (distRem[i] < 1 || distRem[i] > seamCleanPx) continue;
         if (plateFillIdx[i] === 255 || !plateFillRgb[i]) continue;
         if (inShadowZone(x, y)) continue;
-        if (colorDistSq(allPixels[i], plateFillRgb[i]) > 160) {
+        const thresh = distRem[i] <= 2 ? 80 : 160;
+        if (colorDistSq(allPixels[i], plateFillRgb[i]) > thresh) {
           idxGrid[i] = plateFillIdx[i];
           allPixels[i] = plateFillRgb[i];
           seamCleaned++;
@@ -1891,14 +1892,13 @@ if (spec.depthMap?.image) {
       }
 
       const repaired = new Float32Array(norm);
-      const searchR = rimRepairPx + 2;
+      const searchR = rimRepairPx + 3;
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const i = y * W + x;
           const li = refLayers[i];
           if (li > 0 && distFromDeeper[i] !== -1 && distFromDeeper[i] <= rimRepairPx) {
             const myDist = distFromDeeper[i];
-            const myRgb = refRgb[i];
             let wSum = 0;
             let dSum = 0;
             const sameSamples = [];
@@ -1906,14 +1906,17 @@ if (spec.depthMap?.image) {
               const ny = y + dy;
               if (ny < 0 || ny >= H) continue;
               for (let dx = -searchR; dx <= searchR; dx++) {
+                if (dx === 0 && dy === 0) continue;
                 const nx = x + dx;
                 if (nx < 0 || nx >= W) continue;
                 const ni = ny * W + nx;
                 if (refLayers[ni] !== li) continue;
                 const nd = distFromDeeper[ni];
-                if (Math.abs(dx) <= 3 && Math.abs(dy) <= 3) sameSamples.push(norm[ni]);
-                if (nd === -1 || nd > myDist) {
-                  const w = Math.exp(-colorDistSq(myRgb, refRgb[ni]) / twoColorSq);
+                if (Math.abs(dx) <= 4 && Math.abs(dy) <= 4 && (nd === -1 || nd >= myDist)) {
+                  sameSamples.push(norm[ni]);
+                }
+                if (nd === -1 || nd > rimRepairPx) {
+                  const w = 1 / (dx * dx + dy * dy);
                   wSum += w;
                   dSum += w * norm[ni];
                 }
@@ -1922,29 +1925,29 @@ if (spec.depthMap?.image) {
             let targetDepth = null;
             if (wSum > 1e-6) {
               targetDepth = dSum / wSum;
-            } else if (sameSamples.length >= 3) {
+            } else if (sameSamples.length >= 2) {
               sameSamples.sort((a, b) => a - b);
               targetDepth = sameSamples[Math.min(sameSamples.length - 1, Math.floor(sameSamples.length * 0.85))];
             }
-            if (targetDepth !== null && norm[i] < targetDepth - 0.015) {
+            if (targetDepth !== null && norm[i] < targetDepth - 0.008) {
               repaired[i] = targetDepth;
             }
           } else if (li === 0 && distFromCloser[i] !== -1 && distFromCloser[i] <= rimRepairPx) {
             const cSearchR = rimRepairPx + 3;
-            const myRgb = refRgb[i];
             let wSum = 0;
             let dSum = 0;
             for (let dy = -cSearchR; dy <= cSearchR; dy++) {
               const ny = y + dy;
               if (ny < 0 || ny >= H) continue;
               for (let dx = -cSearchR; dx <= cSearchR; dx++) {
+                if (dx === 0 && dy === 0) continue;
                 const nx = x + dx;
                 if (nx < 0 || nx >= W) continue;
                 const ni = ny * W + nx;
                 if (refLayers[ni] !== 0) continue;
                 const nd = distFromCloser[ni];
                 if (nd === -1 || nd > rimRepairPx) {
-                  const w = Math.exp(-colorDistSq(myRgb, refRgb[ni]) / twoColorSq);
+                  const w = 1 / (dx * dx + dy * dy);
                   wSum += w;
                   dSum += w * norm[ni];
                 }
@@ -1952,7 +1955,7 @@ if (spec.depthMap?.image) {
             }
             if (wSum > 1e-6) {
               const targetDepth = dSum / wSum;
-              if (norm[i] > targetDepth + 0.015) {
+              if (norm[i] > targetDepth + 0.008) {
                 repaired[i] = targetDepth;
               }
             }

@@ -35,32 +35,11 @@
     {
       "id": "balcony_midground",
       "isHero": false,
+      "minComponentPx": 0,
       "z": { "type": "slope", "axis": "y", "from": 0.71, "to": 1.0, "base": -1.35, "delta": 0.90 },
       "depth": 0.42,
-      "rect": [0.0, 0.33, 1.0, 1.0],
-      "colorFilter": [
-        { "rect": [0.0, 0.71, 1.0, 1.0] },
-        {
-          "polygon": [
-            [0.625, 0.56],
-            [0.75, 0.555],
-            [0.78, 0.345],
-            [0.912, 0.332],
-            [0.912, 0.83],
-            [0.625, 0.82]
-          ],
-          "maxBlueMinusRed": 12
-        },
-        { "rect": [0.155, 0.392, 0.82, 0.76], "maxBlueMinusRed": 2, "maxLum": 148 },
-        { "rect": [0.155, 0.392, 0.82, 0.455], "maxBlueMinusRed": 12, "maxLum": 210 },
-        { "rect": [0.155, 0.392, 0.80, 0.468], "minR": 205, "minG": 180, "maxBlueMinusRed": -10 }
-      ],
-      "excludeZones": [
-        { "rect": [0.62, 0.33, 0.78, 0.555], "colorFilter": { "minBlueMinusRed": 8 } },
-        { "rect": [0.62, 0.33, 0.78, 0.555], "colorFilter": { "maxRedMinusBlue": 4, "maxR": 90 } },
-        { "rect": [0.74, 0.33, 0.92, 0.55], "colorFilter": { "minBlueMinusRed": 14 } },
-        { "rect": [0.40, 0.465, 0.63, 0.71], "colorFilter": { "maxRedMinusBlue": 6, "minLum": 35 } }
-      ]
+      "maskImage": "mask_balcony_midground.png",
+      "maskThreshold": 128
     },
     {
       "id": "lemon_chair_ottoman",
