@@ -103,28 +103,19 @@
   },
   "effects": {
     "breathing": { "amplitude": 0.012, "speed": 1.2 },
-    "clouds": {
-      "skyRect": [0.0, 0.0, 0.935, 0.42],
-      "skySeedPoints": [[0.15, 0.04], [0.50, 0.04], [0.75, 0.04]],
-      "skyAllowFilter": { "minLum": 36 },
-      "cloudFilter": [
-        {
-          "polygon": [[0.64, 0.06], [0.78, 0.06], [0.79, 0.21], [0.65, 0.21]],
-          "maxLum": 112,
-          "minRedMinusBlue": -12
-        },
-        {
-          "polygon": [[0.21, 0.33], [0.36, 0.14], [0.56, 0.14], [0.71, 0.27], [0.69, 0.35], [0.21, 0.35]],
-          "maxLum": 108,
-          "minRedMinusBlue": -12
-        }
-      ],
-      "skyZ": -3.05,
-      "cloudZ": -2.90,
-      "speed": 0.075,
-      "mirrorWrap": false,
-      "wrapPad": 1.15,
-      "skyExtendDownPx": 18
+    "cloudWisps": {
+      "rect": [0.14, 0.08, 0.78, 0.42],
+      "count": 10,
+      "zMin": -2.46,
+      "zMax": -2.18,
+      "colorA": "#ffbe73",
+      "colorB": "#d98b5f",
+      "colorC": "#846275",
+      "opacity": 0.36,
+      "scaleMin": 0.78,
+      "scaleMax": 1.42,
+      "speedMin": 0.055,
+      "speedMax": 0.11
     },
     "pointLights": [
       { "pos": [0.68, 0.45], "z": -1.6, "color": "#ff9838", "intensity": 1.15, "distance": 18, "decay": 1.3 }
