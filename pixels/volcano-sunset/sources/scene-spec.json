@@ -3,14 +3,14 @@
   "subtitle": "480 × 320 3D Pixel Diorama · Drag to orbit · Scroll to zoom · H to toggle UI",
   "grid": { "width": 480, "height": 320 },
   "depthMap": {
-    "image": "depth.png",
+    "image": "depth_clean.png",
     "bgImage": "bg_depth.png",
     "zFar": -2.65,
     "zNear": 0.24,
     "levels": 95,
-    "rimRepairPx": 3,
+    "rimRepairPx": 5,
     "smoothRadius": 2,
-    "colorSigma": 32
+    "colorSigma": 38
   },
   "palette": {
     "count": 255,
@@ -73,68 +73,8 @@
       "minComponentPx": 0,
       "z": -0.25,
       "depth": 0.30,
-      "polygons": [
-        [
-          [0.295, 0.456],
-          [0.336, 0.458],
-          [0.352, 0.485],
-          [0.365, 0.54],
-          [0.412, 0.598],
-          [0.450, 0.999],
-          [0.188, 0.999],
-          [0.195, 0.665],
-          [0.236, 0.57],
-          [0.254, 0.51],
-          [0.268, 0.478]
-        ],
-        [
-          [0.344, 0.515],
-          [0.415, 0.538],
-          [0.415, 0.596],
-          [0.342, 0.596]
-        ]
-      ],
-      "colorFilter": [
-        { "rect": [0.342, 0.515, 0.415, 0.596], "maxRedMinusBlue": 65 },
-        { "rect": [0.342, 0.515, 0.415, 0.596], "maxLum": 72 },
-        {
-          "polygon": [
-            [0.295, 0.456],
-            [0.336, 0.458],
-            [0.352, 0.485],
-            [0.365, 0.54],
-            [0.412, 0.598],
-            [0.450, 0.999],
-            [0.188, 0.999],
-            [0.195, 0.665],
-            [0.236, 0.57],
-            [0.254, 0.51],
-            [0.268, 0.478]
-          ],
-          "maxLum": 72
-        },
-        {
-          "polygon": [
-            [0.295, 0.456],
-            [0.336, 0.458],
-            [0.352, 0.485],
-            [0.365, 0.54],
-            [0.412, 0.598],
-            [0.450, 0.999],
-            [0.188, 0.999],
-            [0.195, 0.665],
-            [0.236, 0.57],
-            [0.254, 0.51],
-            [0.268, 0.478]
-          ],
-          "minR": 100,
-          "minRedMinusBlue": 12
-        }
-      ],
-      "excludeZones": [
-        { "rect": [0.18, 0.45, 0.256, 0.565], "colorFilter": { "minLum": 82 } },
-        { "rect": [0.348, 0.456, 0.370, 0.510], "colorFilter": { "minLum": 85 } }
-      ],
+      "maskImage": "mask_woman_clean.png",
+      "maskThreshold": 128,
       "metallicZones": [
         {
           "rect": [0.342, 0.515, 0.415, 0.596],
@@ -163,6 +103,29 @@
   },
   "effects": {
     "breathing": { "amplitude": 0.012, "speed": 1.2 },
+    "clouds": {
+      "skyRect": [0.0, 0.0, 0.935, 0.42],
+      "skySeedPoints": [[0.15, 0.04], [0.50, 0.04], [0.75, 0.04]],
+      "skyAllowFilter": { "minLum": 36 },
+      "cloudFilter": [
+        {
+          "polygon": [[0.64, 0.06], [0.78, 0.06], [0.79, 0.21], [0.65, 0.21]],
+          "maxLum": 112,
+          "minRedMinusBlue": -12
+        },
+        {
+          "polygon": [[0.21, 0.33], [0.36, 0.14], [0.56, 0.14], [0.71, 0.27], [0.69, 0.35], [0.21, 0.35]],
+          "maxLum": 108,
+          "minRedMinusBlue": -12
+        }
+      ],
+      "skyZ": -3.05,
+      "cloudZ": -2.90,
+      "speed": 0.075,
+      "mirrorWrap": false,
+      "wrapPad": 1.15,
+      "skyExtendDownPx": 18
+    },
     "pointLights": [
       { "pos": [0.68, 0.45], "z": -1.6, "color": "#ff9838", "intensity": 1.15, "distance": 18, "decay": 1.3 }
     ],

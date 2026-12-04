@@ -493,7 +493,7 @@
     const PIXEL_SIZE = 6.4 / Math.max(H, W * 0.667);
     const WORLD_H = H * PIXEL_SIZE;
     const CAM_Z0 = (WORLD_H / 2) / Math.tan((35 * Math.PI / 180) / 2) * 0.975;
-    const Z_SCALE = 0.65;
+    const Z_SCALE = 1.15;
 
     const idxGrid = decodeRle(VOXEL_DATA.idxRle, W * H);
     const layerGrid = decodeRle(VOXEL_DATA.layerRle, W * H);
@@ -578,7 +578,7 @@
         const ni = ny * W + nx;
         if (layerMatch !== null && layerGrid[ni] !== layerMatch) return;
         const dz = wz - grid[ni];
-        if (dz > 0 && dz <= 0.11 && dz > maxDz) maxDz = dz;
+        if (dz > 0 && dz <= 0.20 && dz > maxDz) maxDz = dz;
       };
       if (x > 0) checkNbr(x - 1, y);
       if (x + 1 < W) checkNbr(x + 1, y);
@@ -588,8 +588,8 @@
       const maxRadialSep = Math.max(Math.abs(toWorldX(x)), Math.abs(toWorldY(y))) * maxDz / CAM_Z0;
       const denom = Math.max(1e-4, PIXEL_SIZE * ((CAM_Z0 - wz) / CAM_Z0));
       return {
-        depth: Math.max(baseDepth, Math.min(0.15, maxDz + 0.032)),
-        sMult: 1 + Math.min(0.14, maxRadialSep / denom),
+        depth: Math.max(baseDepth, Math.min(0.28, maxDz + 0.048)),
+        sMult: 1 + Math.min(0.22, maxRadialSep / denom),
       };
     }
 
@@ -650,10 +650,11 @@
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
+    renderer.localClippingEnabled = true;
     renderer.setClearColor(new THREE.Color(VOXEL_DATA.ui.bgColor || '#0f0b12'), 1);
 
     const scene = new THREE.Scene();
-    const FOG_DENSITY_AT_CAM0 = 0.022;
+    const FOG_DENSITY_AT_CAM0 = 0.016;
     scene.fog = new THREE.FogExp2(new THREE.Color(VOXEL_DATA.ui.fogColor || '#130d18').getHex(), FOG_DENSITY_AT_CAM0);
 
     const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 80);
@@ -667,10 +668,10 @@
     controls.enablePan = false;
     controls.minDistance = DESKTOP_MIN_DIST;
     controls.maxDistance = DESKTOP_MAX_DIST;
-    controls.minAzimuthAngle = -0.11;
-    controls.maxAzimuthAngle = 0.11;
-    controls.minPolarAngle = Math.PI * 0.465;
-    controls.maxPolarAngle = Math.PI * 0.535;
+    controls.minAzimuthAngle = -0.135;
+    controls.maxAzimuthAngle = 0.135;
+    controls.minPolarAngle = Math.PI * 0.452;
+    controls.maxPolarAngle = Math.PI * 0.548;
 
     const pCfg = VOXEL_DATA.presets || {};
     const PRESETS = {
@@ -869,6 +870,23 @@
       }
     }
 
+    const cloudsCfg = VOXEL_DATA.effects?.clouds || null;
+    const cloudIdx = cloudsCfg?.rle ? decodeRle(cloudsCfg.rle, W * H) : null;
+    const skyBgIdx = cloudsCfg?.skyBgRle ? decodeRle(cloudsCfg.skyBgRle, W * H) : null;
+    const cloudSkyMask = cloudsCfg?.skyMaskRle ? decodeRle(cloudsCfg.skyMaskRle, W * H) : null;
+    const zSky = cloudsCfg ? cloudsCfg.skyZ * Z_SCALE : 0;
+    const zCloud = cloudsCfg ? cloudsCfg.cloudZ * Z_SCALE : 0;
+    if (cloudsCfg && cloudSkyMask) {
+      for (let i = 0; i < W * H; i++) {
+        if (!cloudSkyMask[i]) continue;
+        if (layerGrid[i] === 0) zGrid[i] = zSky;
+        if (bgDepthGrid && (layerGrid[i] === 0 || (metaList[layerGrid[i]]?.isHero && bgFillLayerGrid[i] === 0))) {
+          bgDepthGrid[i] = zSky;
+        }
+      }
+      minVoxelZ = Math.min(minVoxelZ, zSky - 0.12);
+    }
+
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -962,13 +980,13 @@
               const nMeta = metaList[layerGrid[ni]] || metaList[0];
               if (!nMeta.isHero) continue;
               const dz = wz - zGrid[ni];
-              if (dz > 0.005 && dz <= 0.36 && dz > maxHeroDz) {
+              if (dz > 0.005 && dz <= 0.62 && dz > maxHeroDz) {
                 maxHeroDz = dz;
               }
             }
           }
           if (maxHeroDz > 0) {
-            depth = Math.max(depth, Math.min(0.38, maxHeroDz + 0.05));
+            depth = Math.max(depth, Math.min(0.64, maxHeroDz + 0.06));
           }
 
           const v = {
@@ -1006,7 +1024,7 @@
               eov = continuousOverlap(bgDepthGrid, null, x, y, wz, eBaseDepth);
             } else {
               const gap = Math.max(1, surfaceBgLayer - entry.layerIdx);
-              wz = Math.min(bgDepthGrid[i] - 0.18 * gap, zGrid[i] - 0.18 * gap, evalScaledZ(eMeta.z, x, y));
+              wz = Math.min(bgDepthGrid[i] - 0.28 * gap, zGrid[i] - 0.28 * gap, evalScaledZ(eMeta.z, x, y));
               eov = { depth: eBaseDepth, sMult: 1 };
             }
           } else {
@@ -1022,6 +1040,27 @@
             depth: eov.depth,
             hex: VOXEL_DATA.paletteHex[idx],
             layerIdx: entry.layerIdx,
+          });
+        }
+      }
+    }
+
+    if (cloudsCfg && skyBgIdx && cloudSkyMask) {
+      const skyScale = (CAM_Z0 - zSky) / CAM_Z0;
+      const skyDepth = 0.12 * (PIXEL_SIZE / 0.04);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const idx = skyBgIdx[i];
+          if (idx === 255 || cloudSkyMask[i]) continue;
+          pushVoxel(bgVoxels, {
+            x: toWorldX(x) * skyScale,
+            y: toWorldY(y) * skyScale,
+            z: zSky - skyDepth * 0.5,
+            s: skyScale,
+            depth: skyDepth,
+            hex: VOXEL_DATA.paletteHex[idx],
+            layerIdx: 0,
           });
         }
       }
@@ -1311,6 +1350,59 @@
       const backDim = dimAt(zBack, BOX_LIP);
       shadowBoxGroup.add(makeQuadMesh([-backDim.w, -backDim.h, zBack], [backDim.w, -backDim.h, zBack], [backDim.w, backDim.h, zBack], [-backDim.w, backDim.h, zBack], rabbetMat, '#120d12', '#120d12'));
       scene.add(shadowBoxGroup);
+    }
+
+    let cloudDrift = null;
+    if (cloudsCfg && cloudIdx) {
+      const halfW = (W * PIXEL_SIZE) * 0.5;
+      const halfH = (H * PIXEL_SIZE) * 0.5;
+      const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const halfHfov = halfV * Math.max(0.2, camera.aspect);
+      const viewD = THREE.MathUtils.clamp(
+        Math.max((halfW + BOX_LIP) / halfHfov, (halfH + BOX_LIP) / halfV) * 1.09,
+        CAM_Z0,
+        DESKTOP_MAX_DIST
+      );
+      const clipHalfW = (halfW + 0.02) * ((viewD - zCloud) / viewD);
+      const cloudMat = matteMat.clone();
+      cloudMat.clippingPlanes = [
+        new THREE.Plane(new THREE.Vector3(1, 0, 0), clipHalfW),
+        new THREE.Plane(new THREE.Vector3(-1, 0, 0), clipHalfW),
+      ];
+      const pScale = (CAM_Z0 - zCloud) / CAM_Z0;
+      const cloudDepth = 0.09 * (PIXEL_SIZE / 0.04);
+      const voxelsA = [];
+      const voxelsB = [];
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const idx = cloudIdx[i];
+          if (idx === 255) continue;
+          const wx = toWorldX(x) * pScale;
+          const wy = toWorldY(y) * pScale;
+          const hex = VOXEL_DATA.paletteHex[idx];
+          voxelsA.push({ x: wx, y: wy, z: zCloud - cloudDepth * 0.5, s: pScale, depth: cloudDepth, hex });
+          voxelsB.push({ x: cloudsCfg.mirrorWrap ? -wx : wx, y: wy, z: zCloud - cloudDepth * 0.5, s: pScale, depth: cloudDepth, hex });
+        }
+      }
+      if (voxelsA.length > 0) {
+        const cloudRoot = new THREE.Group();
+        const groupA = new THREE.Group();
+        const groupB = new THREE.Group();
+        buildInstancedBatch(voxelsA, cloudMat, groupA);
+        buildInstancedBatch(voxelsB, cloudMat, groupB);
+        cloudRoot.add(groupA);
+        cloudRoot.add(groupB);
+        scene.add(cloudRoot);
+        const tileSpan = W * PIXEL_SIZE * pScale * (cloudsCfg.mirrorWrap ? 1 : (cloudsCfg.wrapPad ?? 1.15));
+        cloudDrift = {
+          groupA,
+          groupB,
+          tileSpan,
+          speed: cloudsCfg.speed ?? 0.09,
+          mirrorWrap: !!cloudsCfg.mirrorWrap,
+        };
+      }
     }
 
     // =========================================================================
@@ -1974,8 +2066,8 @@
       ty: 0,
     };
     const LOOK_RADIUS = 16;
-    const LOOK_AZ = 0.10;
-    const LOOK_POL = 0.055;
+    const LOOK_AZ = 0.125;
+    const LOOK_POL = 0.070;
     const lookSpherical = new THREE.Spherical();
     const lookOffset = new THREE.Vector3();
     const lookStickEl = document.getElementById('look-stick');
@@ -2170,6 +2262,22 @@
 
       if (breathAmp > 0) {
         portraitRoot.position.y = Math.sin(t * breathSpeed) * breathAmp;
+      }
+
+      if (cloudDrift) {
+        const span = cloudDrift.tileSpan;
+        if (cloudDrift.mirrorWrap) {
+          const period = 2 * span;
+          const shift = ((t * cloudDrift.speed) % period + period) % period;
+          cloudDrift.groupA.position.x = shift > span ? shift - period : shift;
+          let bPos = shift - span;
+          if (bPos < -span) bPos += period;
+          cloudDrift.groupB.position.x = bPos;
+        } else {
+          const shift = ((t * cloudDrift.speed) % span + span) % span;
+          cloudDrift.groupA.position.x = shift;
+          cloudDrift.groupB.position.x = shift - span;
+        }
       }
 
       for (let i = 0; i < blinkControllers.length; i++) {

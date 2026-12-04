@@ -12,8 +12,10 @@
     "zFar": -2.55,
     "zNear": 0.25,
     "levels": 95,
+    "rimRepairPx": 4,
     "smoothRadius": 2,
-    "smoothThreshold": 0.08
+    "smoothThreshold": 0.08,
+    "colorSigma": 36
   },
   "cutout": {
     "enabled": true,
@@ -98,6 +100,23 @@
   },
   "effects": {
     "breathing": { "amplitude": 0.0, "speed": 1.45 },
+    "clouds": {
+      "skyRect": [0.14, 0.0, 0.925, 0.35],
+      "skySeedPoints": [[0.25, 0.04], [0.55, 0.04], [0.85, 0.04]],
+      "skyAllowFilter": { "minB": 182, "minG": 155, "maxRedMinusBlue": 4 },
+      "cloudFilter": [
+        { "minLum": 164, "maxBlueMinusRed": 55, "maxRedMinusBlue": 4 },
+        { "minR": 155, "minG": 195, "minB": 215, "maxRedMinusBlue": 4 }
+      ],
+      "excludeZones": [
+        { "rect": [0.42, 0.305, 0.70, 0.36] }
+      ],
+      "skyZ": -2.95,
+      "cloudZ": -2.80,
+      "speed": 0.095,
+      "mirrorWrap": true,
+      "skyExtendDownPx": 18
+    },
     "blinks": [
       {
         "rect": [0.492, 0.440, 0.506, 0.456],

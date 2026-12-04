@@ -995,8 +995,69 @@ if (Array.isArray(spec.bgFill?.patches)) {
   }
 }
 
+const seamZones = (spec.bgFill?.shadowZones ?? []).map((z) => ({
+  rect: z.rect ?? null,
+  poly: z.polygon ? compilePolygon(z.polygon) : null,
+}));
+
+function inShadowZone(x, y) {
+  for (const z of seamZones) {
+    if (z.rect && !inNormRect(x, y, z.rect)) continue;
+    if (z.poly && !pointInPoly(x + 0.5, y + 0.5, z.poly)) continue;
+    return true;
+  }
+  return false;
+}
+
+let seamCleaned = 0;
+if (usePlateFill) {
+  const seamCleanPx = spec.bgFill?.seamCleanPx ?? 2;
+  if (seamCleanPx > 0) {
+    const distRem = new Int16Array(W * H);
+    distRem.fill(-1);
+    const sq = [];
+    for (let i = 0; i < W * H; i++) {
+      if (plateRemovedFlag[layerGrid[i]]) {
+        distRem[i] = 0;
+        sq.push(i);
+      }
+    }
+    for (let qh = 0; qh < sq.length; qh++) {
+      const cur = sq[qh];
+      const nd = distRem[cur] + 1;
+      if (nd > seamCleanPx) continue;
+      const cx = cur % W;
+      const cy = (cur - cx) / W;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+        const ni = ny * W + nx;
+        if (distRem[ni] === -1) {
+          distRem[ni] = nd;
+          sq.push(ni);
+        }
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (plateRemovedFlag[layerGrid[i]]) continue;
+        if (distRem[i] < 1 || distRem[i] > seamCleanPx) continue;
+        if (plateFillIdx[i] === 255 || !plateFillRgb[i]) continue;
+        if (inShadowZone(x, y)) continue;
+        if (colorDistSq(allPixels[i], plateFillRgb[i]) > 160) {
+          idxGrid[i] = plateFillIdx[i];
+          allPixels[i] = plateFillRgb[i];
+          seamCleaned++;
+        }
+      }
+    }
+  }
+}
+
 // Pixels whose hidden view should come from the plate: removed subjects, plus
-// cast shadows and contact darkening that belong to those subjects.
+// cast shadows and contact darkening inside explicit shadowZones.
 const revealPlate = new Uint8Array(W * H);
 const attachGrid = new Uint8Array(W * H);
 let plateRepaired = 0;
@@ -1007,102 +1068,108 @@ if (usePlateFill) {
     if (plateRemovedFlag[layerGrid[i]]) revealPlate[i] = 1;
   }
 
-  const reach = Math.max(18, Math.round(Math.max(W, H) * 0.2));
-  const distToRemoved = new Int16Array(W * H);
-  distToRemoved.fill(-1);
-  const dq = [];
-  for (let i = 0; i < W * H; i++) {
-    if (revealPlate[i]) {
-      distToRemoved[i] = 0;
-      dq.push(i);
-    }
-  }
-  for (let qh = 0; qh < dq.length; qh++) {
-    const cur = dq[qh];
-    const nd = distToRemoved[cur] + 1;
-    if (nd > reach) continue;
-    const cx = cur % W;
-    const cy = (cur - cx) / W;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = cx + dx;
-      const ny = cy + dy;
-      if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
-      const ni = ny * W + nx;
-      if (distToRemoved[ni] === -1) {
-        distToRemoved[ni] = nd;
-        dq.push(ni);
+  if (seamZones.length > 0) {
+    const reach = Math.max(18, Math.round(Math.max(W, H) * 0.2));
+    const distToRemoved = new Int16Array(W * H);
+    distToRemoved.fill(-1);
+    const dq = [];
+    for (let i = 0; i < W * H; i++) {
+      if (revealPlate[i]) {
+        distToRemoved[i] = 0;
+        dq.push(i);
       }
     }
-  }
-
-  // Pixels the plate left alone. Shadows are scored against the nearest one.
-  const stable = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) {
-    if (revealPlate[i]) continue;
-    const art = allPixels[i];
-    const plate = plateFillRgb[i];
-    if (!art || !plate) continue;
-    if (colorDistSq(art, plate) <= 260) stable[i] = 1;
-  }
-  const rimCost = new Float32Array(W * H);
-  const rimX = new Int16Array(W * H);
-  const rimY = new Int16Array(W * H);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x;
-      if (stable[i]) {
-        rimCost[i] = 0;
-        rimX[i] = x;
-        rimY[i] = y;
-      } else {
-        rimCost[i] = 1e9;
-        rimX[i] = -1;
-        rimY[i] = -1;
+    for (let qh = 0; qh < dq.length; qh++) {
+      const cur = dq[qh];
+      const nd = distToRemoved[cur] + 1;
+      if (nd > reach) continue;
+      const cx = cur % W;
+      const cy = (cur - cx) / W;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+        const ni = ny * W + nx;
+        if (distToRemoved[ni] === -1) {
+          distToRemoved[ni] = nd;
+          dq.push(ni);
+        }
       }
     }
-  }
-  const relaxRim = (i, ni, step) => {
-    const nc = rimCost[ni] + step;
-    if (nc < rimCost[i]) {
-      rimCost[i] = nc;
-      rimX[i] = rimX[ni];
-      rimY[i] = rimY[ni];
-    }
-  };
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x;
-      if (x > 0) relaxRim(i, i - 1, 1);
-      if (y > 0) relaxRim(i, i - W, 1.15);
-    }
-  }
-  for (let y = H - 1; y >= 0; y--) {
-    for (let x = W - 1; x >= 0; x--) {
-      const i = y * W + x;
-      if (x + 1 < W) relaxRim(i, i + 1, 1);
-      if (y + 1 < H) relaxRim(i, i + W, 1.15);
-    }
-  }
 
-  for (let i = 0; i < W * H; i++) {
-    if (revealPlate[i] || distToRemoved[i] <= 0) continue;
-    const art = allPixels[i];
-    const plate = plateFillRgb[i];
-    if (!art || !plate) continue;
-    const artLum = art[0] * 0.30 + art[1] * 0.59 + art[2] * 0.11;
-    const plateLum = plate[0] * 0.30 + plate[1] * 0.59 + plate[2] * 0.11;
-    if (plateLum - artLum < 18) continue;
-    if (art[0] > plate[0] + 18 || art[1] > plate[1] + 18 || art[2] > plate[2] + 18) continue;
-    const sx = rimX[i];
-    const sy = rimY[i];
-    if (sx < 0 || sy < 0 || layerGrid[sy * W + sx] !== layerGrid[i]) continue;
-    const rim = allPixels[sy * W + sx];
-    if (!rim) continue;
-    const plateToRim = colorDistSq(plate, rim);
-    if (plateToRim > 1600 || plateToRim > colorDistSq(art, rim)) continue;
-    revealPlate[i] = 1;
-    attachGrid[i] = 1;
-    shadowAttached++;
+    // Pixels the plate left alone. Shadows are scored against the nearest one.
+    const stable = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      if (revealPlate[i]) continue;
+      const art = allPixels[i];
+      const plate = plateFillRgb[i];
+      if (!art || !plate) continue;
+      if (colorDistSq(art, plate) <= 260) stable[i] = 1;
+    }
+    const rimCost = new Float32Array(W * H);
+    const rimX = new Int16Array(W * H);
+    const rimY = new Int16Array(W * H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (stable[i]) {
+          rimCost[i] = 0;
+          rimX[i] = x;
+          rimY[i] = y;
+        } else {
+          rimCost[i] = 1e9;
+          rimX[i] = -1;
+          rimY[i] = -1;
+        }
+      }
+    }
+    const relaxRim = (i, ni, step) => {
+      const nc = rimCost[ni] + step;
+      if (nc < rimCost[i]) {
+        rimCost[i] = nc;
+        rimX[i] = rimX[ni];
+        rimY[i] = rimY[ni];
+      }
+    };
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (x > 0) relaxRim(i, i - 1, 1);
+        if (y > 0) relaxRim(i, i - W, 1.15);
+      }
+    }
+    for (let y = H - 1; y >= 0; y--) {
+      for (let x = W - 1; x >= 0; x--) {
+        const i = y * W + x;
+        if (x + 1 < W) relaxRim(i, i + 1, 1);
+        if (y + 1 < H) relaxRim(i, i + W, 1.15);
+      }
+    }
+
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (revealPlate[i] || distToRemoved[i] <= 0) continue;
+        if (!inShadowZone(x, y)) continue;
+        const art = allPixels[i];
+        const plate = plateFillRgb[i];
+        if (!art || !plate) continue;
+        const artLum = art[0] * 0.30 + art[1] * 0.59 + art[2] * 0.11;
+        const plateLum = plate[0] * 0.30 + plate[1] * 0.59 + plate[2] * 0.11;
+        if (plateLum - artLum < 18) continue;
+        if (art[0] > plate[0] + 18 || art[1] > plate[1] + 18 || art[2] > plate[2] + 18) continue;
+        const sx = rimX[i];
+        const sy = rimY[i];
+        if (sx < 0 || sy < 0 || layerGrid[sy * W + sx] !== layerGrid[i]) continue;
+        const rim = allPixels[sy * W + sx];
+        if (!rim) continue;
+        const plateToRim = colorDistSq(plate, rim);
+        if (plateToRim > 1600 || plateToRim > colorDistSq(art, rim)) continue;
+        revealPlate[i] = 1;
+        attachGrid[i] = 1;
+        shadowAttached++;
+      }
+    }
   }
 }
 
@@ -1645,6 +1712,324 @@ for (const bl of (spec.effects?.blinks ?? [])) {
   });
 }
 
+// Resolve moving clouds (extract clouds from sky into drifting layer + synthesize clean sky behind)
+let cloudPreviewIdx = null;
+let skyPreviewIdx = null;
+const cloudCfg = spec.effects?.clouds;
+if (cloudCfg && cloudCfg.enabled !== false) {
+  const [su0, sv0, su1, sv1] = cloudCfg.skyRect ?? [0, 0, 1, 0.55];
+  const sx0 = Math.max(0, Math.floor(su0 * W));
+  const sy0 = Math.max(0, Math.floor(sv0 * H));
+  const sx1 = Math.min(W - 1, Math.ceil(su1 * W));
+  const sy1 = Math.min(H - 1, Math.ceil(sv1 * H));
+
+  const skyMask = new Uint8Array(W * H);
+  const sq = [];
+  const trySeedSky = (x, y) => {
+    if (x < sx0 || x > sx1 || y < sy0 || y > sy1) return;
+    const i = y * W + x;
+    if (skyMask[i] || noSubjLayerGrid[i] !== 0 || noSubjIdxGrid[i] === 255) return;
+    const rgb = palette[noSubjIdxGrid[i]];
+    if (cloudCfg.skyAllowFilter && !matchesAnyColorFilter(rgb, cloudCfg.skyAllowFilter, x, y)) return;
+    skyMask[i] = 1;
+    sq.push(x, y);
+  };
+
+  if (Array.isArray(cloudCfg.skySeedPoints) && cloudCfg.skySeedPoints.length > 0) {
+    for (const [u, v] of cloudCfg.skySeedPoints) {
+      trySeedSky(Math.round(u * W), Math.round(v * H));
+    }
+  } else {
+    for (let x = sx0; x <= sx1; x++) trySeedSky(x, sy0);
+  }
+  for (let qh = 0; qh < sq.length; qh += 2) {
+    const x = sq[qh];
+    const y = sq[qh + 1];
+    trySeedSky(x - 1, y);
+    trySeedSky(x + 1, y);
+    trySeedSky(x, y - 1);
+    trySeedSky(x, y + 1);
+  }
+  // Close 1px pinholes in skyMask
+  {
+    const closedSky = new Uint8Array(skyMask);
+    for (let y = sy0 + 1; y < sy1; y++) {
+      for (let x = sx0 + 1; x < sx1; x++) {
+        const i = y * W + x;
+        if (skyMask[i] || noSubjLayerGrid[i] !== 0) continue;
+        const n4 = skyMask[i - 1] + skyMask[i + 1] + skyMask[i - W] + skyMask[i + W];
+        if (n4 >= 3) closedSky[i] = 1;
+      }
+    }
+    skyMask.set(closedSky);
+  }
+
+  const cloudExcludes = (cloudCfg.excludeZones ?? []).map((z) => ({
+    rect: z.rect ?? null,
+    poly: z.polygon ? compilePolygon(z.polygon) : null,
+  }));
+  const inCloudExclude = (x, y) => {
+    for (const z of cloudExcludes) {
+      if (z.rect && !inNormRect(x, y, z.rect)) continue;
+      if (z.poly && !pointInPoly(x + 0.5, y + 0.5, z.poly)) continue;
+      return true;
+    }
+    return false;
+  };
+
+  const cloudMask = new Uint8Array(W * H);
+  for (let y = sy0; y <= sy1; y++) {
+    for (let x = sx0; x <= sx1; x++) {
+      const i = y * W + x;
+      if (!skyMask[i] || noSubjIdxGrid[i] === 255) continue;
+      if (inCloudExclude(x, y)) continue;
+      if (cloudCfg.cloudFilter && !matchesAnyColorFilter(palette[noSubjIdxGrid[i]], cloudCfg.cloudFilter, x, y)) continue;
+      cloudMask[i] = 1;
+    }
+  }
+  // Close 1px pinholes in cloudMask & drop < 4px isolated specks
+  {
+    const next = new Uint8Array(cloudMask);
+    for (let y = sy0 + 1; y < sy1; y++) {
+      for (let x = sx0 + 1; x < sx1; x++) {
+        const i = y * W + x;
+        if (!skyMask[i] || cloudMask[i]) continue;
+        const n4 = cloudMask[i - 1] + cloudMask[i + 1] + cloudMask[i - W] + cloudMask[i + W];
+        if (n4 >= 3) next[i] = 1;
+      }
+    }
+    cloudMask.set(next);
+
+    const seen = new Uint8Array(W * H);
+    for (let y = sy0; y <= sy1; y++) {
+      for (let x = sx0; x <= sx1; x++) {
+        const start = y * W + x;
+        if (seen[start] || !cloudMask[start]) continue;
+        const comp = [start];
+        seen[start] = 1;
+        for (let qh = 0; qh < comp.length; qh++) {
+          const cur = comp[qh];
+          const cx = cur % W;
+          const cy = (cur - cx) / W;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = cx + dx;
+            const ny = cy + dy;
+            if (nx < sx0 || nx > sx1 || ny < sy0 || ny > sy1) continue;
+            const ni = ny * W + nx;
+            if (!seen[ni] && cloudMask[ni]) {
+              seen[ni] = 1;
+              comp.push(ni);
+            }
+          }
+        }
+        if (comp.length < 4) {
+          for (const cur of comp) cloudMask[cur] = 0;
+        }
+      }
+    }
+  }
+
+  const cloudIdxGrid = new Uint8Array(W * H);
+  cloudIdxGrid.fill(255);
+  for (let i = 0; i < W * H; i++) {
+    if (cloudMask[i]) cloudIdxGrid[i] = noSubjIdxGrid[i];
+  }
+
+  const cleanSkyMask = new Uint8Array(W * H);
+  for (let y = sy0; y <= sy1; y++) {
+    for (let x = sx0; x <= sx1; x++) {
+      const i = y * W + x;
+      if (!skyMask[i] || cloudMask[i] || noSubjIdxGrid[i] === 255) continue;
+      let allSky = true;
+      for (let dy = -2; dy <= 2 && allSky; dy++) {
+        const ny = y + dy;
+        if (ny < sy0 || ny > sy1) { allSky = false; break; }
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = x + dx;
+          if (nx < sx0 || nx > sx1 || !skyMask[ny * W + nx]) { allSky = false; break; }
+        }
+      }
+      if (allSky) cleanSkyMask[i] = 1;
+    }
+  }
+
+  const pureSkyIdx = new Uint8Array(W * H);
+  pureSkyIdx.fill(255);
+  const skyRgb = new Float32Array(W * H * 3);
+  const skySynthMask = new Uint8Array(W * H);
+  const rowClearCols = new Array(H);
+
+  for (let y = sy0; y <= sy1; y++) {
+    const cols = [];
+    for (let x = sx0; x <= sx1; x++) {
+      const i = y * W + x;
+      if (skyMask[i] && !cloudMask[i] && noSubjIdxGrid[i] !== 255) {
+        pureSkyIdx[i] = noSubjIdxGrid[i];
+        const p = palette[noSubjIdxGrid[i]];
+        skyRgb[i * 3] = p[0];
+        skyRgb[i * 3 + 1] = p[1];
+        skyRgb[i * 3 + 2] = p[2];
+        if (cleanSkyMask[i]) cols.push(x);
+      }
+    }
+    rowClearCols[y] = cols;
+  }
+
+  function avgAnchorRgb(cols, idxInCols, yRow) {
+    let sr = 0, sg = 0, sb = 0, cnt = 0;
+    const start = Math.max(0, idxInCols - 2);
+    const end = Math.min(cols.length - 1, idxInCols + 2);
+    for (let k = start; k <= end; k++) {
+      const cIdx = noSubjIdxGrid[yRow * W + cols[k]];
+      if (cIdx === 255) continue;
+      const p = palette[cIdx];
+      sr += p[0]; sg += p[1]; sb += p[2]; cnt++;
+    }
+    if (!cnt) return [128, 128, 128];
+    return [sr / cnt, sg / cnt, sb / cnt];
+  }
+
+  for (let y = sy0; y <= sy1; y++) {
+    let cols = rowClearCols[y];
+    let srcY = y;
+    if (!cols || cols.length === 0) {
+      for (let d = 1; d <= sy1 - sy0; d++) {
+        if (y - d >= sy0 && rowClearCols[y - d]?.length) {
+          cols = rowClearCols[y - d];
+          srcY = y - d;
+          break;
+        }
+        if (y + d <= sy1 && rowClearCols[y + d]?.length) {
+          cols = rowClearCols[y + d];
+          srcY = y + d;
+          break;
+        }
+      }
+    }
+    if (!cols || cols.length === 0) continue;
+    for (let x = sx0; x <= sx1; x++) {
+      const i = y * W + x;
+      if (!skyMask[i] || pureSkyIdx[i] !== 255) continue;
+      let lo = 0;
+      let hi = cols.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (cols[mid] < x) lo = mid + 1;
+        else hi = mid;
+      }
+      let rOut, gOut, bOut;
+      if (cols[lo] <= x) {
+        [rOut, gOut, bOut] = avgAnchorRgb(cols, lo, srcY);
+      } else if (lo === 0) {
+        [rOut, gOut, bOut] = avgAnchorRgb(cols, 0, srcY);
+      } else {
+        const xL = cols[lo - 1];
+        const xR = cols[lo];
+        const [rL, gL, bL] = avgAnchorRgb(cols, lo - 1, srcY);
+        const [rR, gR, bR] = avgAnchorRgb(cols, lo, srcY);
+        const t = (x - xL) / Math.max(1, xR - xL);
+        rOut = rL + (rR - rL) * t;
+        gOut = gL + (gR - gL) * t;
+        bOut = bL + (bR - bL) * t;
+      }
+      skyRgb[i * 3] = rOut;
+      skyRgb[i * 3 + 1] = gOut;
+      skyRgb[i * 3 + 2] = bOut;
+      skySynthMask[i] = 1;
+    }
+  }
+
+  // Vertical 1D box blur (radius 2) on synthesized sky pixels to remove scanline bands
+  const blurredSkyRgb = new Float32Array(skyRgb);
+  for (let y = sy0; y <= sy1; y++) {
+    for (let x = sx0; x <= sx1; x++) {
+      const i = y * W + x;
+      if (!skySynthMask[i]) continue;
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        const ny = y + dy;
+        if (ny < sy0 || ny > sy1) continue;
+        const ni = ny * W + x;
+        if (!skyMask[ni]) continue;
+        sr += skyRgb[ni * 3];
+        sg += skyRgb[ni * 3 + 1];
+        sb += skyRgb[ni * 3 + 2];
+        cnt++;
+      }
+      if (cnt > 0) {
+        blurredSkyRgb[i * 3] = sr / cnt;
+        blurredSkyRgb[i * 3 + 1] = sg / cnt;
+        blurredSkyRgb[i * 3 + 2] = sb / cnt;
+      }
+    }
+  }
+
+  for (let y = sy0; y <= sy1; y++) {
+    for (let x = sx0; x <= sx1; x++) {
+      const i = y * W + x;
+      if (!skySynthMask[i]) continue;
+      const p = [blurredSkyRgb[i * 3], blurredSkyRgb[i * 3 + 1], blurredSkyRgb[i * 3 + 2]];
+      let best = 0;
+      let bestD = Infinity;
+      for (let c = 0; c < palette.length; c++) {
+        const d = colorDistSq(p, palette[c]);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      pureSkyIdx[i] = best;
+    }
+  }
+
+  const extendDownPx = cloudCfg.skyExtendDownPx ?? 16;
+  if (extendDownPx > 0) {
+    for (let x = sx0; x <= sx1; x++) {
+      let lastY = -1;
+      for (let y = sy1; y >= sy0; y--) {
+        if (skyMask[y * W + x] && pureSkyIdx[y * W + x] !== 255) {
+          lastY = y;
+          break;
+        }
+      }
+      if (lastY < 0) continue;
+      const fillVal = pureSkyIdx[lastY * W + x];
+      for (let y = lastY + 1; y <= Math.min(H - 1, lastY + extendDownPx); y++) {
+        if (pureSkyIdx[y * W + x] === 255) pureSkyIdx[y * W + x] = fillVal;
+      }
+    }
+  }
+
+  for (let i = 0; i < W * H; i++) {
+    if (!cloudMask[i] || pureSkyIdx[i] === 255) continue;
+    if (!plateRemovedFlag[layerGrid[i]] && layerGrid[i] === 0) {
+      idxGrid[i] = pureSkyIdx[i];
+    }
+    if (bgFillGrid[i] !== 255 && bgFillLayerGrid[i] === 0) {
+      bgFillGrid[i] = pureSkyIdx[i];
+    }
+  }
+  for (const entry of extraBgRaw) {
+    if (entry.layerIdx !== 0) continue;
+    for (let i = 0; i < W * H; i++) {
+      if (cloudMask[i] && pureSkyIdx[i] !== 255 && entry.arr[i] !== 255) {
+        entry.arr[i] = pureSkyIdx[i];
+      }
+    }
+  }
+
+  cloudPreviewIdx = cloudIdxGrid;
+  skyPreviewIdx = pureSkyIdx;
+  const zFarDef = spec.depthMap?.zFar ?? -2.6;
+  effectsOut.clouds = {
+    rle: rleEncode(cloudIdxGrid),
+    skyBgRle: rleEncode(pureSkyIdx),
+    skyMaskRle: rleEncode(skyMask),
+    skyZ: cloudCfg.skyZ ?? (zFarDef - 0.36),
+    cloudZ: cloudCfg.cloudZ ?? (zFarDef - 0.22),
+    speed: cloudCfg.speed ?? 0.09,
+    mirrorWrap: !!cloudCfg.mirrorWrap,
+    wrapPad: cloudCfg.wrapPad ?? 1.15,
+  };
+}
+
 // 8. Export debug PNGs if --preview-dir requested
 function crc32(buf) {
   let c = 0xffffffff;
@@ -2002,6 +2387,16 @@ if (args['preview-dir']) {
     const l = noSubjCompLayer[y * W + x];
     return l < 0 ? [255, 0, 255] : DEBUG_LAYER_COLORS[l % DEBUG_LAYER_COLORS.length];
   });
+  if (cloudPreviewIdx && skyPreviewIdx) {
+    savePng(path.join(args['preview-dir'], 'preview_clouds.png'), W, H, 4, (x, y) => {
+      const c = cloudPreviewIdx[y * W + x];
+      return c === 255 ? [14, 24, 46] : palette[c];
+    });
+    savePng(path.join(args['preview-dir'], 'preview_sky_clean.png'), W, H, 4, (x, y) => {
+      const s = skyPreviewIdx[y * W + x];
+      return s === 255 ? [14, 24, 46] : palette[s];
+    });
+  }
 }
 
 // 9. Pack compact RLE + Base64 payload
@@ -2074,6 +2469,7 @@ console.log(JSON.stringify({
   extraBgVoxels,
   noSubjectHoles,
   plateRepaired,
+  seamCleaned,
   shadowAttached,
   cutout: cutoutEnabled ? cutoutStats : null,
   bokehDetected: effectsOut.bokehLights.points?.length ?? 0,
