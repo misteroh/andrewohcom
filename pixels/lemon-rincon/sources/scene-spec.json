@@ -26,7 +26,7 @@
     "colorSigma": 32
   },
   "cutout": {
-    "enabled": true,
+    "enabled": false,
     "growPx": 3,
     "closePx": 1,
     "fgDistSq": 280,
@@ -84,7 +84,91 @@
       "colorB": "#d8f0ff",
       "zMin": -1.6,
       "zMax": 0.1
-    }
+    },
+    "blinks": [
+      {
+        "rect": [
+          0.522,
+          0.558,
+          0.552,
+          0.582
+        ],
+        "lidSample": [
+          0.537,
+          0.558
+        ],
+        "shadowSample": [
+          0.537,
+          0.57
+        ],
+        "lashHex": "#161418",
+        "lashRowOffset": 2,
+        "layerId": "frenchie",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.14
+      },
+      {
+        "rect": [
+          0.588,
+          0.562,
+          0.616,
+          0.588
+        ],
+        "lidSample": [
+          0.602,
+          0.562
+        ],
+        "shadowSample": [
+          0.602,
+          0.575
+        ],
+        "lashHex": "#161418",
+        "lashRowOffset": 2,
+        "layerId": "frenchie",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.14
+      }
+    ],
+    "sparkles": [
+      {
+        "pos": [
+          0.5901,
+          0.6899
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 0
+      },
+      {
+        "pos": [
+          0.4724,
+          0.504
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 1.7
+      },
+      {
+        "pos": [
+          0.4712,
+          0.5938
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 3.4
+      },
+      {
+        "pos": [
+          0.601,
+          0.5433
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 5.1
+      }
+    ]
   },
   "ui": {
     "frontLabel": "Portrait",

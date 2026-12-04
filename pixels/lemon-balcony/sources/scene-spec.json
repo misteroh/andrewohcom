@@ -26,7 +26,7 @@
     "colorSigma": 32
   },
   "cutout": {
-    "enabled": true,
+    "enabled": false,
     "growPx": 3,
     "closePx": 1,
     "fgDistSq": 280,
@@ -84,7 +84,7 @@
     "cloudWisps": {
       "rect": [
         0.05,
-        0.0,
+        0,
         0.95,
         0.32
       ],
@@ -118,9 +118,71 @@
       "count": 16,
       "colorA": "#fff2b8",
       "colorB": "#d8f0ff",
-      "zMin": -2.0,
+      "zMin": -2,
       "zMax": -0.2
-    }
+    },
+    "blinks": [
+      {
+        "rect": [
+          0.5215,
+          0.399,
+          0.5354,
+          0.4042
+        ],
+        "lidSample": [
+          0.5292,
+          0.399
+        ],
+        "shadowSample": [
+          0.5292,
+          0.4018
+        ],
+        "lashHex": "#161418",
+        "lashRowOffset": 2,
+        "layerId": "lemon_and_chairs",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.14
+      }
+    ],
+    "sparkles": [
+      {
+        "pos": [
+          0.5308,
+          0.5823
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 0
+      },
+      {
+        "pos": [
+          0.5233,
+          0.524
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 1.7
+      },
+      {
+        "pos": [
+          0.3965,
+          0.6292
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 3.4
+      },
+      {
+        "pos": [
+          0.4412,
+          0.4875
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 5.1
+      }
+    ]
   },
   "ui": {
     "frontLabel": "Portrait",

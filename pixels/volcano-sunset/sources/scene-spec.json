@@ -25,7 +25,7 @@
     "colorSigma": 32
   },
   "cutout": {
-    "enabled": true,
+    "enabled": false,
     "growPx": 3,
     "closePx": 1,
     "fgDistSq": 220,
@@ -109,7 +109,51 @@
       "colorB": "#ffe8ba",
       "zMin": -2.2,
       "zMax": -0.3
-    }
+    },
+    "blinks": [
+      {
+        "rect": [
+          0.222,
+          0.4594,
+          0.2407,
+          0.4729
+        ],
+        "lidSample": [
+          0.2317,
+          0.4604
+        ],
+        "shadowSample": [
+          0.2317,
+          0.4655
+        ],
+        "lashHex": "#161418",
+        "lashRowOffset": 2,
+        "layerId": "woman_wine",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.14
+      }
+    ],
+    "sparkles": [
+      {
+        "pos": [
+          0.3377,
+          0.601
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 0
+      },
+      {
+        "pos": [
+          0.2649,
+          0.5323
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 1.7
+      }
+    ]
   },
   "ui": {
     "frontLabel": "Portrait",

@@ -74,7 +74,32 @@ Style requirements:
 
 Inspect `<target-dir>/sources/pixel_art.jpg` side-by-side against `<target-dir>/sources/reference.jpg`. If likeness, pose, small details, or pixel crispness drift, run a refinement pass before continuing.
 
-### 2b. Generate Inpainted Background Plate (`--bg-image`)
+### 2b. Inpaint the subject out, then composite it back
+Segment the hero on the raw pixel art first (step 2d, SlimSAM / RMBG) so `mask_hero.png` exists. Then fill the hole with the local LaMa model and put the original subject pixels back on top. That composited file becomes `pixel_art.jpg`. The filled image, without the subject, is `bg_plate.jpg`. Unmasked pixels stay 1:1, so orbiting reveals the same background the portrait is standing on.
+
+Download the model once (Apache-2.0, not committed) if it is not already cached:
+
+```bash
+curl -L --fail -o "<repo>/.ml-tools/cache/lama_fp32.onnx" \
+  "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
+```
+
+```bash
+node "<skill-dir>/scripts/inpaint_subject.mjs" \
+  --image "<target-dir>/sources/pixel_art.jpg" \
+  --mask "<target-dir>/sources/mask_hero.png" \
+  --out-plate "<target-dir>/sources/bg_plate.jpg" \
+  --out-art "<target-dir>/sources/pixel_art.jpg" \
+  --out-mask "<target-dir>/sources/mask_hero.png"
+```
+
+The script cleans the mask (fill holes, drop specks, knock off one-pixel spikes) and inpaints each connected piece in its own crop. When the subject fills most of the frame, pass `--seed <bg_plate_raw.jpg>` so LaMa only blends the seam and the hole keeps a full background plate. Inspect `bg_plate.jpg` on its own: the scene has to look finished with the subject gone. A smeared railing or a leftover arm means the mask is wrong — fix the mask and run this step again before building.
+
+Because the plate matches the art outside that cleaned mask, set `"cutout": { "enabled": false }` and let `maskImage` be the silhouette. The color-distance matte chews ears, glass rims, and paws.
+
+A full redraw (`generate_assets.mjs --mode bg-plate`) is only a fallback when the LaMa file cannot be downloaded. If you use it, copy unoccluded pixels from `pixel_art.jpg` and keep only the filled hole.
+
+### 2c. Generate a redrawn plate only when LaMa is unavailable
 Generate `<target-dir>/sources/bg_plate.jpg` from the approved `pixel_art.jpg` using your image-editing tool/subagent **or**:
 
 ```bash
@@ -91,7 +116,7 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
 - The `--bg-image` plate is used for Step 5a cutout matting and for layer-classified behind-subject/behind-removed-frame fill (`plateRemoved` layers), **never** copied behind unremoved midground layers (which use eroded-interior Chamfer continuation so trees, railings, or passersby never clone onto deeper walls).
 - Verify sky/background alignment against `pixel_art.jpg` (`--bg-image` is strongly recommended for clean 3D tilts; if no image generator is available, the builder synthesizes clean occluded continuation from each deeper layer's eroded interior plus `bgFill.regions` fallback).
 
-### 2c. Generate ML Depth Map & Instance Masks (Default — ML 3D Depth)
+### 2d. Generate ML Depth Map & Instance Masks (Default — ML 3D Depth)
 All new dioramas default to **ML 3D Depth**, pairing local ONNX segmentation (`SlimSAM` / `RMBG-1.4`) with continuous `Depth Anything V2` relief via [ml_segment.mjs](./scripts/ml_segment.mjs):
 
 1. Generate the main depth map on full-res `pixel_art.jpg`:
@@ -108,7 +133,20 @@ All new dioramas default to **ML 3D Depth**, pairing local ONNX segmentation (`S
      --exclude-mask "<target-dir>/sources/mask_bg_exclude.png" \
      --out "<target-dir>/sources/bg_depth.png"
    ```
-4. Wire `"maskImage"` on matching layers (and/or `excludeZones`) and add the top-level `"depthMap"` block (`image: "depth.png"`, `bgImage: "bg_depth.png"`, `zFar`, `zNear`, `levels: 95`, `rimRepairPx: 3`, `smoothRadius: 2`, `colorSigma: 32`) in `scene-spec.json`.
+4. Wire `"maskImage"` on matching layers (and/or `excludeZones`) and add the top-level `"depthMap"` block (`image: "depth.png"`, `bgImage: "bg_depth.png"`, `zFar`, `zNear`, `levels: 95`, `rimRepairPx: 3`, `smoothRadius: 2`, `colorSigma: 32`) in `scene-spec.json`. Run depth **after** the LaMa composite, on the finished `pixel_art.jpg`.
+
+### 2e. Place blinks and sparkles
+Every scene with a face gets `effects.blinks`. Every scene with jewelry, glass, or a small catchlight gets `effects.sparkles`. Sample them from the composited art, in normalized coordinates, on the hero layer:
+
+```bash
+node "<skill-dir>/scripts/place_effects.mjs" \
+  --image "<target-dir>/sources/pixel_art.jpg" \
+  --mask "<target-dir>/sources/mask_hero.png" \
+  --spec "<target-dir>/sources/scene-spec.json" \
+  --layer "<hero-layer-id>"
+```
+
+Blinks are the small dark eye components in the upper part of the hero mask (one for a profile, a horizontal pair for a front-facing face). Sparkles are isolated bright peaks on that mask, kept off the eye rects. Check the rects against the art before building: a blink that covers a cheek, or a sparkle in the sky, gets deleted. `place_effects.mjs` also sets `cutout.enabled` to `false`.
 
 ### 3. Author `scene-spec.json` & Build Voxel Payload
 Sample the exact normalized `(u, v)` bounds and RGB ranges of key subjects/accents (e.g. with `ffmpeg` raw RGB output in a short Python/Node scratch helper if needed), then write `<target-dir>/sources/scene-spec.json` following [the spec guide](./references/spec-guide.md) (and [the Bistro Twilight example](./examples/bistro-spec.json)).
