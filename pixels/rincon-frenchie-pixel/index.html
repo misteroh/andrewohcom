@@ -1905,13 +1905,34 @@
     const lookOffset = new THREE.Vector3();
     const lookStickEl = document.getElementById('look-stick');
     const lookNub = lookStickEl.querySelector('.nub');
-    const touchUI = window.matchMedia?.('(pointer: coarse)')?.matches || navigator.maxTouchPoints > 0;
-    lookStickEl.hidden = !touchUI;
-    lookStickEl.setAttribute('aria-hidden', String(!touchUI));
-    if (touchUI) showMotionToast('Swipe to move the center', 2000);
+    function isMobileViewport() {
+      return Math.min(window.innerWidth, window.innerHeight) <= 820;
+    }
+    function syncTouchControls() {
+      const mobile = isMobileViewport();
+      lookStickEl.hidden = !mobile;
+      lookStickEl.setAttribute('aria-hidden', String(!mobile));
+      if (!mobile) {
+        lookStick.active = false;
+        lookStick.pointerId = null;
+        lookStick.tx = 0;
+        lookStick.ty = 0;
+        lookStick.x = 0;
+        lookStick.y = 0;
+        lookNub.style.transform = 'translate(-50%, -50%)';
+        if (originDrag) {
+          originDrag = null;
+          rememberOrigin();
+        }
+        controls.enableRotate = true;
+      }
+      return mobile;
+    }
+    if (syncTouchControls()) showMotionToast('Swipe to move the center', 2000);
+    window.addEventListener('resize', syncTouchControls);
 
     canvas.addEventListener('pointerdown', (e) => {
-      controls.enableRotate = e.pointerType !== 'touch';
+      controls.enableRotate = !isMobileViewport() || e.pointerType !== 'touch';
     }, true);
 
     function worldOnOriginPlane(clientX, clientY, out) {
@@ -1985,7 +2006,7 @@
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       activePointers.add(e.pointerId);
-      if (e.pointerType === 'touch' && !e.target.closest?.('#hud, #back-link, #title-badge, #ref-toggle, #ref-overlay, #look-stick') && activePointers.size === 1) {
+      if (isMobileViewport() && e.pointerType === 'touch' && !e.target.closest?.('#hud, #back-link, #title-badge, #ref-toggle, #ref-overlay, #look-stick') && activePointers.size === 1) {
         if (worldOnOriginPlane(e.clientX, e.clientY, originHit)) {
           originDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
           camLerpActive = false;
@@ -2119,7 +2140,7 @@
         g.sprite.scale.set(sc, sc, 1);
       }
 
-      const stickLive = touchUI && (lookStick.active || Math.hypot(lookStick.x, lookStick.y) > 0.004);
+      const stickLive = isMobileViewport() && (lookStick.active || Math.hypot(lookStick.x, lookStick.y) > 0.004);
       if (stickLive && !originDrag) {
         const ease = 1 - Math.exp(-14 * dt);
         lookStick.x += (lookStick.tx - lookStick.x) * ease;
