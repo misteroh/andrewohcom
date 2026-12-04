@@ -658,7 +658,7 @@
 
     const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 80);
 
-    const BOX_LIP = 0.46;
+    const BOX_LIP = 0.50;
     const DESKTOP_MIN_DIST = CAM_Z0 * 0.88;
     const DESKTOP_MAX_DIST = CAM_Z0 * 1.45;
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -787,7 +787,7 @@
         const fitBox = Math.max(
           (W * PIXEL_SIZE * 0.5 + BOX_LIP) / halfHfov,
           (H * PIXEL_SIZE * 0.5 + BOX_LIP) / halfV
-        ) * 1.06;
+        ) * 1.09;
         const dist = THREE.MathUtils.clamp(fitBox, CAM_Z0, DESKTOP_MAX_DIST);
         PRESETS.portrait.target.set(viewOrigin.x, viewOrigin.y, viewOrigin.z);
         PRESETS.portrait.pos.set(viewOrigin.x, viewOrigin.y, viewOrigin.z + dist);
@@ -1116,35 +1116,30 @@
       return next;
     };
 
-    // Wooden shadow box around the voxel scene
+    // Stepped gallery walnut & brushed-brass shadow box around the voxel scene
     {
       const zFront = (Number.isFinite(maxVoxelZ) ? maxVoxelZ : 0.25) + 0.04;
       const zBack = (Number.isFinite(minVoxelZ) ? minVoxelZ : -2.5) - 0.18;
-      const zFace = zFront + 0.1;
+      const zRabbet = zFront + 0.055;
+      const zBrass = zFront + 0.085;
+      const zCrown = zFront + 0.16;
+      const zOuterEdge = zFront + 0.105;
+      const zOuterBack = zFront - 0.04;
+
       const halfW = (W * PIXEL_SIZE) * 0.5;
       const halfH = (H * PIXEL_SIZE) * 0.5;
       const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
       const halfHfov = halfV * Math.max(0.2, camera.aspect);
       const viewD = THREE.MathUtils.clamp(
-        Math.max((halfW + BOX_LIP) / halfHfov, (halfH + BOX_LIP) / halfV) * 1.06,
+        Math.max((halfW + BOX_LIP) / halfHfov, (halfH + BOX_LIP) / halfV) * 1.09,
         CAM_Z0,
         DESKTOP_MAX_DIST
       );
       const pAt = (z) => (viewD - z) / viewD;
-      const iwAt = (z) => (halfW + 0.02) * pAt(z);
-      const ihAt = (z) => (halfH + 0.02) * pAt(z);
-      const owAt = (z) => iwAt(z) + BOX_LIP * pAt(z);
-      const ohAt = (z) => ihAt(z) + BOX_LIP * pAt(z);
-      const iwF = iwAt(zFace);
-      const ihF = ihAt(zFace);
-      const owF = owAt(zFace);
-      const ohF = ohAt(zFace);
-      const iwN = iwAt(zFront);
-      const ihN = ihAt(zFront);
-      const iwB = iwAt(zBack);
-      const ihB = ihAt(zBack);
-      const owB = owAt(zBack);
-      const ohB = ohAt(zBack);
+      const dimAt = (z, extra) => ({
+        w: (halfW + 0.02 + extra) * pAt(z),
+        h: (halfH + 0.02 + extra) * pAt(z),
+      });
 
       const woodTex = (() => {
         const tw = 512;
@@ -1154,18 +1149,35 @@
         canvasTex.height = th;
         const ctx = canvasTex.getContext('2d');
         const img = ctx.createImageData(tw, th);
+        const hash = (x, y) => {
+          const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+          return n - Math.floor(n);
+        };
+        const smoothNoise = (x, y) => {
+          const ix = Math.floor(x);
+          const iy = Math.floor(y);
+          const fx = x - ix;
+          const fy = y - iy;
+          const ux = fx * fx * (3 - 2 * fx);
+          const uy = fy * fy * (3 - 2 * fy);
+          const a = hash(ix, iy);
+          const b = hash(ix + 1, iy);
+          const c = hash(ix, iy + 1);
+          const d = hash(ix + 1, iy + 1);
+          return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+        };
         for (let y = 0; y < th; y++) {
-          const band = Math.sin(y * 0.41) * 0.55 + Math.sin(y * 0.13 + 1.4) * 0.45;
           for (let x = 0; x < tw; x++) {
-            const fiber = Math.sin(x * 0.075 + band * 7.5 + Math.sin(y * 0.05) * 3.0);
-            const pore = Math.sin(x * 0.9 + y * 2.2) * Math.sin(x * 0.17 + y * 0.4);
-            const streak = Math.sin(y * 1.35 + x * 0.012) > 0.93 ? -0.16 : 0;
-            let v = 0.58 + band * 0.18 + fiber * 0.07 + pore * 0.035 + streak;
+            const warp = smoothNoise(x * 0.015, y * 0.06) * 2.8 + smoothNoise(x * 0.04, y * 0.14) * 0.9;
+            const ring = Math.sin(y * 0.24 + warp * 2.2) * 0.5 + 0.5;
+            const fine = smoothNoise(x * 0.18, y * 0.75) * 0.22;
+            const pore = hash(x * 0.7, y * 1.9) > 0.94 ? -0.10 : 0;
+            let v = 0.34 + ring * 0.32 + fine + pore;
             v = Math.max(0, Math.min(1, v));
             const i = (y * tw + x) * 4;
-            img.data[i] = 78 + v * 128;
-            img.data[i + 1] = 42 + v * 68;
-            img.data[i + 2] = 22 + v * 34;
+            img.data[i] = 62 + v * 102;
+            img.data[i + 1] = 36 + v * 62;
+            img.data[i + 2] = 22 + v * 36;
             img.data[i + 3] = 255;
           }
         }
@@ -1178,18 +1190,29 @@
         return tex;
       })();
 
-      function woodMaterial(tint) {
-        return new THREE.MeshBasicMaterial({
-          map: woodTex,
-          color: new THREE.Color(tint),
-          side: THREE.DoubleSide,
-        });
-      }
-      const faceMat = woodMaterial('#ffe2c2');
-      const sideMat = woodMaterial('#c8956a');
-      const innerMat = woodMaterial('#a06a42');
+      const walnutMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        roughness: 0.56,
+        metalness: 0.04,
+        vertexColors: true,
+        side: THREE.DoubleSide,
+      });
+      const brassMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.32,
+        metalness: 0.72,
+        emissive: new THREE.Color(0x281c08),
+        emissiveIntensity: 0.24,
+        vertexColors: true,
+        side: THREE.DoubleSide,
+      });
+      const rabbetMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        side: THREE.DoubleSide,
+      });
 
-      function makeQuadMesh(p0, p1, p2, p3, mat) {
+      function makeQuadMesh(p0, p1, p2, p3, mat, col01 = '#ffffff', col23 = col01) {
         const geo = new THREE.BufferGeometry();
         const pos = new Float32Array([
           p0[0], p0[1], p0[2],
@@ -1201,8 +1224,8 @@
         ]);
         const uLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
         const vLen = Math.hypot(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]);
-        const u = uLen * 0.72;
-        const v = vLen * 0.72;
+        const u = uLen * 0.55;
+        const v = vLen * 0.55;
         const uv = new Float32Array([
           0, 0,
           u, 0,
@@ -1211,30 +1234,82 @@
           u, v,
           0, v,
         ]);
+        const cA = new THREE.Color(col01);
+        const cB = new THREE.Color(col23);
+        const colors = new Float32Array([
+          cA.r, cA.g, cA.b,
+          cA.r, cA.g, cA.b,
+          cB.r, cB.g, cB.b,
+          cA.r, cA.g, cA.b,
+          cB.r, cB.g, cB.b,
+          cB.r, cB.g, cB.b,
+        ]);
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         geo.computeVertexNormals();
         return new THREE.Mesh(geo, mat);
       }
 
       const shadowBoxGroup = new THREE.Group();
-      shadowBoxGroup.add(makeQuadMesh([-iwN, ihN, zFront], [iwN, ihN, zFront], [iwB, ihB, zBack], [-iwB, ihB, zBack], innerMat));
-      shadowBoxGroup.add(makeQuadMesh([-iwB, -ihB, zBack], [iwB, -ihB, zBack], [iwN, -ihN, zFront], [-iwN, -ihN, zFront], innerMat));
-      shadowBoxGroup.add(makeQuadMesh([-iwN, -ihN, zFront], [-iwN, ihN, zFront], [-iwB, ihB, zBack], [-iwB, -ihB, zBack], innerMat));
-      shadowBoxGroup.add(makeQuadMesh([iwB, -ihB, zBack], [iwB, ihB, zBack], [iwN, ihN, zFront], [iwN, -ihN, zFront], innerMat));
-      shadowBoxGroup.add(makeQuadMesh([-owF, ohF, zFace], [owF, ohF, zFace], [owB, ohB, zBack], [-owB, ohB, zBack], sideMat));
-      shadowBoxGroup.add(makeQuadMesh([-owB, -ohB, zBack], [owB, -ohB, zBack], [owF, -ohF, zFace], [-owF, -ohF, zFace], sideMat));
-      shadowBoxGroup.add(makeQuadMesh([-owF, -ohF, zFace], [-owB, -ohB, zBack], [-owB, ohB, zBack], [-owF, ohF, zFace], sideMat));
-      shadowBoxGroup.add(makeQuadMesh([owF, -ohF, zFace], [owF, ohF, zFace], [owB, ohB, zBack], [owB, -ohB, zBack], sideMat));
-      shadowBoxGroup.add(makeQuadMesh([-owF, ohF, zFace], [owF, ohF, zFace], [iwF, ihF, zFace], [-iwF, ihF, zFace], faceMat));
-      shadowBoxGroup.add(makeQuadMesh([-iwF, -ihF, zFace], [iwF, -ihF, zFace], [owF, -ohF, zFace], [-owF, -ohF, zFace], faceMat));
-      shadowBoxGroup.add(makeQuadMesh([-owF, -ohF, zFace], [-owF, ohF, zFace], [-iwF, ihF, zFace], [-iwF, -ihF, zFace], faceMat));
-      shadowBoxGroup.add(makeQuadMesh([iwF, -ihF, zFace], [iwF, ihF, zFace], [owF, ohF, zFace], [owF, -ohF, zFace], faceMat));
-      shadowBoxGroup.add(makeQuadMesh([-iwF, ihF, zFace], [iwF, ihF, zFace], [iwN, ihN, zFront], [-iwN, ihN, zFront], sideMat));
-      shadowBoxGroup.add(makeQuadMesh([-iwN, -ihN, zFront], [iwN, -ihN, zFront], [iwF, -ihF, zFace], [-iwF, -ihF, zFace], sideMat));
-      shadowBoxGroup.add(makeQuadMesh([-iwF, -ihF, zFace], [-iwF, ihF, zFace], [-iwN, ihN, zFront], [-iwN, -ihN, zFront], sideMat));
-      shadowBoxGroup.add(makeQuadMesh([iwN, -ihN, zFront], [iwN, ihN, zFront], [iwF, ihF, zFace], [iwF, -ihF, zFace], sideMat));
-      shadowBoxGroup.add(makeQuadMesh([-owB, -ohB, zBack], [owB, -ohB, zBack], [owB, ohB, zBack], [-owB, ohB, zBack], innerMat));
+      function addMiterRing(extraA, zA, extraB, zB, mat, tints) {
+        const a = dimAt(zA, extraA);
+        const b = dimAt(zB, extraB);
+        // Top, Bottom, Left, Right rails with subtle directional shading per rail
+        shadowBoxGroup.add(makeQuadMesh([-a.w, a.h, zA], [a.w, a.h, zA], [b.w, b.h, zB], [-b.w, b.h, zB], mat, tints.topA, tints.topB ?? tints.topA));
+        shadowBoxGroup.add(makeQuadMesh([a.w, -a.h, zA], [-a.w, -a.h, zA], [-b.w, -b.h, zB], [b.w, -b.h, zB], mat, tints.botA, tints.botB ?? tints.botA));
+        shadowBoxGroup.add(makeQuadMesh([-a.w, -a.h, zA], [-a.w, a.h, zA], [-b.w, b.h, zB], [-b.w, -b.h, zB], mat, tints.leftA, tints.leftB ?? tints.leftA));
+        shadowBoxGroup.add(makeQuadMesh([a.w, a.h, zA], [a.w, -a.h, zA], [b.w, -b.h, zB], [b.w, b.h, zB], mat, tints.rightA, tints.rightB ?? tints.rightA));
+      }
+
+      // 1. Recessed shadow-box interior walls (smooth AO gradient from front to back)
+      addMiterRing(0.0, zFront, 0.0, zBack, rabbetMat, {
+        topA: '#2a1d17', topB: '#120d12',
+        botA: '#4e3526', botB: '#161015',
+        leftA: '#3a271d', leftB: '#130e13',
+        rightA: '#35231a', rightB: '#120d12',
+      });
+      // 2. Dark rabbet lip framing the pixel art opening
+      addMiterRing(0.0, zFront, 0.0, zRabbet, rabbetMat, {
+        topA: '#1c1310', botA: '#2a1d16', leftA: '#221712', rightA: '#1e1410',
+      });
+      addMiterRing(0.0, zRabbet, 0.042, zBrass, rabbetMat, {
+        topA: '#1e1511', botA: '#36261d', leftA: '#2b1e17', rightA: '#241913',
+      });
+      // 3. Brushed antique-brass inner gallery fillet
+      addMiterRing(0.042, zBrass, 0.088, zBrass + 0.008, brassMat, {
+        topA: '#edd096', botA: '#9e7c48', leftA: '#d6b376', rightA: '#b48f56',
+      });
+      // 4. Inner walnut step rising to sculpted crown ridge
+      addMiterRing(0.088, zBrass + 0.008, 0.165, zCrown, walnutMat, {
+        topA: '#b88c66', topB: '#ffe2c6',
+        botA: '#9e7450', botB: '#d8ad84',
+        leftA: '#a87e5a', leftB: '#f0ccaa',
+        rightA: '#8e6746', rightB: '#c89b72',
+      });
+      // 5. Main walnut crown face sloping gently toward outer chamfer
+      addMiterRing(0.165, zCrown, 0.415, zOuterEdge, walnutMat, {
+        topA: '#ffe5cc', topB: '#e8c4a0',
+        botA: '#c4966c', botB: '#9e734e',
+        leftA: '#f2d0ae', leftB: '#cfa57e',
+        rightA: '#cfa57e', rightB: '#a87c56',
+      });
+      // 6. Outer dark-walnut chamfer & box casing back to zBack
+      addMiterRing(0.415, zOuterEdge, BOX_LIP, zOuterBack, walnutMat, {
+        topA: '#d6ad86', topB: '#8c6444',
+        botA: '#8c6444', botB: '#523826',
+        leftA: '#ba906a', leftB: '#704e34',
+        rightA: '#946c4a', rightB: '#583d28',
+      });
+      addMiterRing(BOX_LIP, zOuterBack, BOX_LIP, zBack, walnutMat, {
+        topA: '#7a563a', topB: '#38251a',
+        botA: '#5c3f2a', botB: '#2a1c14',
+        leftA: '#6c4b32', leftB: '#322117',
+        rightA: '#5c3f2a', rightB: '#2a1c14',
+      });
+
+      const backDim = dimAt(zBack, BOX_LIP);
+      shadowBoxGroup.add(makeQuadMesh([-backDim.w, -backDim.h, zBack], [backDim.w, -backDim.h, zBack], [backDim.w, backDim.h, zBack], [-backDim.w, backDim.h, zBack], rabbetMat, '#120d12', '#120d12'));
       scene.add(shadowBoxGroup);
     }
 
