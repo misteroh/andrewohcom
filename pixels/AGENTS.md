@@ -21,6 +21,7 @@ This directory (`pixels/`) is a self-contained workspace for generating and publ
 - **Per-diorama bundles (`<slug>/`)**: Keep `<slug>` concise and omit the word `diorama` from scene folder paths and thumbnail filenames (e.g., `balcony-frenchie/`, `assets/thumbs/balcony-frenchie.png`). Each scene contains `index.html`, `README.md`, and `<slug>/sources/` (`reference.jpg`, `pixel_art.jpg`, `bg_plate.jpg`, `depth.png`, `bg_depth.png`, `mask_*.png`, `scene-spec.json`) so any scene can be re-iterated cleanly on any machine or paired with future reference-photo comparison views.
 - **Grid resolution**: Build at `480 × 320` for 3:2, `320 × 480` for 2:3, and `384 × 384` for 1:1 (about 153,600 pixels). Do not drop back to `240 × 160`.
 - **Gallery (`index.html` + `assets/thumbs/<slug>.png`)**: Generate `480×320` (`320×480` for portrait) nearest-neighbor thumbnails from `preview_quantized.png` and add a matching card to `index.html`.
+- **Push every change to production**: This is a prototype. After each change that affects the site or scenes, commit the relevant files and push `main`. GitHub Pages deploys from that branch. Do not wait to be asked, and do not batch unrelated work. Leave out `.ml-tools/`, `to process/`, `.DS_Store`, and anything with secrets.
 
 ## Subjects
 

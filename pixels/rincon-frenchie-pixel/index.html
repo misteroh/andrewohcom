@@ -1901,7 +1901,8 @@
       activePointers.add(e.pointerId);
       if (e.pointerType === 'touch' && !e.target.closest?.('#hud, #back-link, #title-badge, #ref-toggle, #ref-overlay, #look-stick') && activePointers.size === 1) {
         if (worldOnOriginPlane(e.clientX, e.clientY, originHit)) {
-          originDrag = { id: e.pointerId, last: originHit.clone() };
+          originDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          camLerpActive = false;
         }
       }
       if (activePointers.size > 1) {
@@ -1924,13 +1925,16 @@
     window.addEventListener('pointermove', (e) => {
       if (originDrag && e.pointerId === originDrag.id) {
         if (downStart && downStart.id === e.pointerId) downStart.moved = true;
-        if (!worldOnOriginPlane(e.clientX, e.clientY, originHit)) return;
-        const delta = originDrag.last.clone().sub(originHit);
+        const from = originHit.clone();
+        const to = new THREE.Vector3();
+        if (!worldOnOriginPlane(originDrag.x, originDrag.y, from)) return;
+        if (!worldOnOriginPlane(e.clientX, e.clientY, to)) return;
         const before = controls.target.clone();
-        controls.target.add(delta);
+        controls.target.add(from.sub(to));
         clampOrigin(controls.target);
         camera.position.add(controls.target.clone().sub(before));
-        worldOnOriginPlane(e.clientX, e.clientY, originDrag.last);
+        originDrag.x = e.clientX;
+        originDrag.y = e.clientY;
         return;
       }
       if (downStart && e.pointerId === downStart.id && !downStart.moved) {
@@ -2085,7 +2089,7 @@
           motionWorkSpherical.set(motionAnchor.radius, desiredPhi, desiredTheta);
           camera.position.setFromSpherical(motionWorkSpherical).add(controls.target);
         }
-      } else if (activePreset === 'portrait' && !isDragging) {
+      } else if (activePreset === 'portrait' && !isDragging && !originDrag) {
         motionWorkVec.copy(camera.position).sub(controls.target);
         motionWorkSpherical.setFromVector3(motionWorkVec);
         const hoverTheta = pointer.x * 0.03;
