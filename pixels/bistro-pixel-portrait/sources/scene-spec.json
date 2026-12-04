@@ -34,14 +34,12 @@
     "zNear": 0.28,
     "levels": 95,
     "smoothRadius": 2,
-    "smoothThreshold": 0.08
+    "smoothThreshold": 0.08,
+    "rimRepairPx": 5,
+    "colorSigma": 38
   },
   "cutout": {
-    "enabled": true,
-    "growPx": 2,
-    "closePx": 1,
-    "fgDistSq": 260,
-    "bgDistSq": 90
+    "enabled": false
   },
   "layers": [
     {
