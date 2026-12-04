@@ -238,6 +238,59 @@ const rgb = Buffer.from(loadRgb(args.image, w, h));
 const mask0 = Buffer.from(loadGray(args.mask, w, h));
 const subject = cleanMask(mask0, w, h);
 let hole = dilate(subject, w, h, 2);
+let outlinePx = 0;
+
+// The drawn contour sits one or more pixels outside the mask. Fold that fringe
+// into the hole when it is a dark or subject-colored line in front of a lighter
+// background. A dark region that keeps going, such as night sky, stays put.
+function absorbOutline(targetHole, body) {
+  const lumAt = (i) => {
+    const o = i * 3;
+    return rgb[o] * 0.299 + rgb[o + 1] * 0.587 + rgb[o + 2] * 0.114;
+  };
+  const distSq = (a, b) => {
+    const ao = a * 3;
+    const bo = b * 3;
+    const dr = rgb[ao] - rgb[bo];
+    const dg = rgb[ao + 1] - rgb[bo + 1];
+    const db = rgb[ao + 2] - rgb[bo + 2];
+    return dr * dr + dg * dg + db * db;
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (body[i] < 128) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const run = [];
+        let px = x;
+        let py = y;
+        let lighter = null;
+        for (let step = 1; step <= 8; step++) {
+          px += dx;
+          py += dy;
+          if (px < 0 || py < 0 || px >= w || py >= h) break;
+          const ni = py * w + px;
+          if (body[ni] >= 128) break;
+          const L = lumAt(ni);
+          if (L < 62 || distSq(i, ni) < 2200) {
+            run.push(ni);
+            continue;
+          }
+          lighter = L;
+          break;
+        }
+        if (lighter == null || lighter < 75 || run.length === 0 || run.length > 5) continue;
+        for (const ni of run) {
+          if (targetHole[ni] >= 128) continue;
+          targetHole[ni] = 255;
+          outlinePx++;
+        }
+      }
+    }
+  }
+}
+absorbOutline(hole, subject);
+
 // Pull contact shadows under the silhouette into the hole so they are not left behind.
 for (let y = 0; y < h; y++) {
   for (let x = 0; x < w; x++) {
@@ -452,6 +505,7 @@ for (const comp of groups) {
   const local = Buffer.alloc(w * h);
   for (const i of comp) local[i] = 255;
   let localHole = dilate(local, w, h, 2);
+  absorbOutline(localHole, local);
   for (const i of comp) {
     const x = i % w;
     const y = (i - x) / w;
@@ -492,6 +546,7 @@ console.log(JSON.stringify({
   height: h,
   subjectPx: subPx,
   holePx,
+  outlinePx,
   leftover,
   plate: path.resolve(args['out-plate']),
   art: args['out-art'] ? path.resolve(args['out-art']) : null,
