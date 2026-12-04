@@ -1,19 +1,8 @@
 {
   "title": "Rincon Park Frenchie",
-  "subtitle": "320 × 480 3D Pixel Diorama · Drag to orbit · Scroll to zoom · H to toggle UI",
+  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
   "grid": {
-    "width": 320,
-    "height": 480
-  },
-  "depthMap": {
-    "image": "depth_clean.png",
-    "bgImage": "bg_depth.png",
-    "zFar": -2.65,
-    "zNear": 0.25,
-    "levels": 95,
-    "rimRepairPx": 4,
-    "smoothRadius": 2,
-    "colorSigma": 36
+    "targetPixels": 153600
   },
   "palette": {
     "count": 255,
@@ -21,215 +10,80 @@
       "#66a6d8",
       "#fffdf2",
       "#c63c3a",
-      "#d89628",
       "#7db5a4",
-      "#eb908a",
       "#f5ede2",
       "#1b191d"
-    ],
-    "colorBoosts": [
-      {
-        "rect": [0.36, 0.58, 0.60, 0.78],
-        "colorFilter": { "minG": 135, "minB": 115, "maxR": 175 },
-        "addRgb": [0, 12, 10]
-      }
     ]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.55,
+    "zNear": 0.28,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32
+  },
+  "cutout": {
+    "enabled": true,
+    "growPx": 3,
+    "closePx": 1,
+    "fgDistSq": 280,
+    "bgDistSq": 90
   },
   "layers": [
     {
-      "id": "sky_city_backdrop",
+      "id": "park_backdrop",
       "isHero": false,
-      "z": -2.85,
-      "depth": 0.52,
-      "rect": [0, 0, 1, 1]
-    },
-    {
-      "id": "park_ground",
-      "isHero": false,
-      "rect": [0.0, 0.495, 1.0, 1.0],
-      "colorFilter": [
-        { "rect": [0.165, 0.495, 0.335, 0.605], "maxB": 105, "maxBlueMinusRed": 4 },
-        { "rect": [0.615, 0.495, 0.755, 0.605], "maxR": 142, "maxB": 88, "maxRedMinusGreen": 22 },
-        { "rect": [0.0, 0.575, 1.0, 0.625], "maxLum": 125, "maxBlueMinusRed": 8 },
-        { "rect": [0.0, 0.545, 0.11, 0.625], "minLum": 0 },
-        { "rect": [0.71, 0.545, 0.79, 0.625], "maxB": 135, "maxBlueMinusRed": 12 },
-        { "rect": [0.0, 0.605, 1.0, 1.0] }
-      ],
-      "z": {
-        "type": "slope",
-        "axis": "y",
-        "from": 0.605,
-        "to": 1.0,
-        "base": -1.55,
-        "delta": 1.80
-      },
-      "depth": 0.44
-    },
-    {
-      "id": "cupids_span",
-      "isHero": true,
-      "minComponentPx": 0,
-      "polygons": [
-        [
-          [0.0, 0.552],
-          [0.075, 0.578],
-          [0.075, 0.608],
-          [0.0, 0.592]
-        ],
-        [
-          [0.232, 0.032],
-          [0.325, 0.045],
-          [0.335, 0.005],
-          [0.375, 0.005],
-          [0.445, 0.145],
-          [0.492, 0.255],
-          [0.468, 0.312],
-          [0.590, 0.525],
-          [0.562, 0.535],
-          [0.438, 0.318],
-          [0.340, 0.245],
-          [0.265, 0.125]
-        ],
-        [
-          [0.790, 0.585],
-          [0.865, 0.515],
-          [0.955, 0.415],
-          [1.0, 0.375],
-          [1.0, 0.535],
-          [0.905, 0.592],
-          [0.795, 0.595]
-        ],
-        [
-          [0.0, 0.295],
-          [0.285, 0.100],
-          [0.292, 0.128],
-          [0.0, 0.325]
-        ],
-        [
-          [0.405, 0.072],
-          [1.0, 0.125],
-          [1.0, 0.146],
-          [0.405, 0.095]
-        ]
-      ],
-      "excludeZones": [
-        {
-          "rect": [0.0, 0.0, 0.62, 0.55],
-          "colorFilter": { "minB": 148, "minG": 135, "minBlueMinusRed": 12 }
-        },
-        {
-          "rect": [0.0, 0.0, 0.25, 0.33],
-          "colorFilter": { "minLum": 125 }
-        },
-        {
-          "rect": [0.465, 0.0, 1.0, 0.16],
-          "colorFilter": { "minLum": 125 }
-        },
-        {
-          "rect": [0.78, 0.37, 0.96, 0.58],
-          "colorFilter": { "minB": 135, "minBlueMinusRed": 10 }
-        }
-      ],
-      "z": -1.12,
-      "depth": 0.30
+      "z": -2.6,
+      "depth": 0.5,
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
     },
     {
       "id": "frenchie",
       "isHero": true,
-      "cutout": false,
-      "maskImage": "mask_lemon_only.png",
-      "maskThreshold": 128,
-      "z": {
-        "type": "slope",
-        "axis": "x",
-        "from": 0.11,
-        "to": 0.56,
-        "base": -0.52,
-        "delta": 0.14
-      },
-      "depth": 0.34,
-      "metallicZones": [
-        {
-          "rect": [0.41, 0.585, 0.47, 0.635],
-          "colorFilter": { "minLum": 180 }
-        },
-        {
-          "rect": [0.53, 0.695, 0.58, 0.735],
-          "colorFilter": { "minLum": 175 }
-        }
-      ]
+      "plateRemoved": true,
+      "z": -0.15,
+      "depth": 0.32,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128
     }
   ],
   "bgFill": {
-    "shadowZones": [
-      { "rect": [0.06, 0.78, 0.62, 0.98] }
-    ],
     "regions": [
       {
-        "rect": [0.0, 0.0, 1.0, 0.605],
+        "vMin": 0,
+        "vMax": 0.62,
+        "layerId": "park_backdrop",
         "mode": "nearest",
-        "maxSearchPx": 32,
-        "layerId": "sky_city_backdrop"
+        "maxSearchPx": 32
       },
       {
-        "rect": [0.0, 0.605, 1.0, 1.0],
+        "vMin": 0.62,
+        "vMax": 1,
+        "layerId": "park_backdrop",
         "mode": "nearest",
-        "maxSearchPx": 35,
-        "layerId": "park_ground"
+        "maxSearchPx": 28
       }
-    ],
-    "extraLayers": [
-      { "layerId": "sky_city_backdrop", "skipColorFilter": { "rect": [0.0, 0.0, 1.0, 0.28], "maxLum": 95 } },
-      { "layerId": "park_ground", "rect": [0.0, 0.60, 1.0, 1.0], "fullRect": true, "extendDownPx": 0 }
     ]
   },
   "effects": {
-    "breathing": { "amplitude": 0.0, "speed": 1.0 },
-    "blinks": [
-      {
-        "rect": [0.516, 0.556, 0.556, 0.573],
-        "lidSample": [0.541, 0.552],
-        "shadowSample": [0.519, 0.558],
-        "lashHex": "#1b191d",
-        "lashRowOffset": 4,
-        "layerId": "frenchie",
-        "intervalMin": 3.2,
-        "intervalMax": 5.8,
-        "duration": 0.14
-      },
-      {
-        "rect": [0.612, 0.556, 0.634, 0.571],
-        "lidSample": [0.619, 0.552],
-        "shadowSample": [0.631, 0.569],
-        "lashHex": "#1b191d",
-        "lashRowOffset": 3,
-        "layerId": "frenchie",
-        "intervalMin": 3.2,
-        "intervalMax": 5.8,
-        "duration": 0.14
-      }
-    ],
-    "bokehLights": {
-      "points": [[0.78, 0.04], [0.85, 0.07]],
-      "layerId": "sky_city_backdrop",
-      "color": "#fff5cc",
-      "baseScale": 1.45,
-      "opacity": 0.30
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1
     },
-    "sparkles": [
-      { "pos": [0.438, 0.604], "z": -0.22, "color": "#ffffff", "phase": 0.4 },
-      { "pos": [0.556, 0.715], "z": -0.18, "color": "#ffffff", "phase": 2.1 },
-      { "pos": [0.352, 0.025], "z": -0.92, "color": "#ffe8d0", "phase": 3.4 }
-    ],
-    "pointLights": [
-      { "pos": [0.82, 0.05], "z": -1.4, "color": "#fff2cc", "intensity": 0.95, "distance": 20, "decay": 1.2 }
-    ],
     "motes": {
-      "count": 20,
+      "count": 16,
       "colorA": "#fff2b8",
       "colorB": "#d8f0ff",
-      "zMin": -1.8,
-      "zMax": 0.15
+      "zMin": -1.6,
+      "zMax": 0.1
     }
   },
   "ui": {
@@ -244,7 +98,41 @@
     "keyIntensity": 0.72
   },
   "presets": {
-    "tilt": { "pos": [1.35, 0.34, 8.65], "target": [-0.04, -0.04, -0.45] },
-    "wide": { "pos": [-1.05, 0.36, 11.4], "target": [0.05, 0.0, -0.75] }
+    "portrait": {
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "tilt": {
+      "pos": [
+        1.15,
+        0.28,
+        8.9
+      ],
+      "target": [
+        -0.02,
+        -0.02,
+        -0.4
+      ]
+    },
+    "wide": {
+      "pos": [
+        -1.05,
+        0.36,
+        11.4
+      ],
+      "target": [
+        0.05,
+        0,
+        -0.75
+      ]
+    }
   }
 }

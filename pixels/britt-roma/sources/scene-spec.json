@@ -1,173 +1,96 @@
 {
   "title": "Bistro Twilight",
-  "subtitle": "480 × 320 3D Pixel Diorama · Drag to orbit · Double-tap for photo",
+  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
   "grid": {
-    "width": 480,
-    "height": 320
+    "targetPixels": 153600
   },
   "palette": {
     "count": 255,
     "pinnedAccents": [
       "#183ab2",
-      "#5c92f0",
       "#ebbc50",
       "#fcf6ee",
       "#140f16",
-      "#d0766c",
       "#fa7416",
       "#fff5d6"
-    ],
-    "colorBoosts": [
-      {
-        "rect": [0.45, 0.65, 0.517, 0.738],
-        "colorFilter": { "minBlueMinusRed": 10, "minBlueMinusGreen": 5 },
-        "addRgb": [0, 15, 55],
-        "minRgb": [18, 42, 145],
-        "maxRgb": [80, 130, 238]
-      }
     ]
   },
   "depthMap": {
     "image": "depth.png",
     "bgImage": "bg_depth.png",
-    "zFar": -2.45,
+    "zFar": -2.55,
     "zNear": 0.28,
     "levels": 95,
+    "rimRepairPx": 3,
     "smoothRadius": 2,
-    "smoothThreshold": 0.08,
-    "rimRepairPx": 5,
-    "colorSigma": 38
+    "colorSigma": 32
   },
   "cutout": {
-    "enabled": false
+    "enabled": true,
+    "growPx": 2,
+    "closePx": 1,
+    "fgDistSq": 260,
+    "bgDistSq": 90
   },
   "layers": [
     {
       "id": "bistro_backdrop",
       "isHero": false,
-      "z": {
-        "type": "slope",
-        "axis": "x",
-        "from": 0.0,
-        "to": 0.32,
-        "base": -0.65,
-        "delta": -1.75
-      },
-      "depth": 0.52,
-      "rect": [0, 0, 1, 1]
-    },
-    {
-      "id": "teal_diner",
-      "isHero": false,
-      "maskImage": "mask_teal_diner.png",
-      "maskThreshold": 128,
-      "z": -0.90,
-      "depth": 0.42
+      "z": -2.4,
+      "depth": 0.5,
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
     },
     {
       "id": "portrait_hero",
       "isHero": true,
-      "maskImage": "mask_portrait_hero_clean.png",
-      "maskThreshold": 128,
-      "z": {
-        "type": "dome",
-        "center": [0.44, 0.50],
-        "radius": [0.34, 0.42],
-        "base": -0.05,
-        "peak": 0.24,
-        "falloff": 0.65
-      },
-      "depth": 0.32,
-      "metallicZones": [
-        {
-          "rect": [0.20, 0.812, 0.317, 1.0],
-          "colorFilter": { "minR": 225, "minG": 215, "minB": 195 }
-        },
-        {
-          "rect": [0.296, 0.506, 0.358, 0.606],
-          "colorFilter": [
-            { "minR": 175, "minG": 130, "maxB": 165 },
-            { "minR": 220, "minG": 215, "minB": 205 }
-          ]
-        },
-        {
-          "rect": [0.454, 0.656, 0.508, 0.725],
-          "colorFilter": [
-            { "minBlueMinusRed": 20 },
-            { "minR": 195, "minG": 155, "maxB": 130 }
-          ]
-        }
-      ]
+      "plateRemoved": true,
+      "z": -0.05,
+      "depth": 0.3,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128
     }
   ],
   "bgFill": {
     "regions": [
       {
-        "uMax": 0.325,
-        "mode": "tile",
-        "sourceRect": [0.0, 0.0, 0.133, 0.688],
-        "layerId": "bistro_backdrop"
-      },
-      {
-        "uMin": 0.325,
-        "mode": "nearest",
-        "maxSearchPx": 32,
-        "layerId": "bistro_backdrop"
-      }
-    ],
-    "extraLayers": [
-      {
+        "vMin": 0,
+        "vMax": 1,
         "layerId": "bistro_backdrop",
-        "skipColorFilter": [
-          { "rect": [0.76, 0.54, 0.84, 0.77], "minR": 160, "minRedMinusBlue": 45 },
-          { "rect": [0.76, 0.54, 0.84, 0.77], "minLum": 150 }
-        ]
-      },
-      { "layerId": "teal_diner", "rect": [0.78, 0.33, 1.0, 1.0] }
+        "mode": "nearest",
+        "maxSearchPx": 36
+      }
     ]
   },
   "effects": {
-    "breathing": { "amplitude": 0.022, "speed": 1.45 },
-    "blinks": [
-      {
-        "rect": [0.462, 0.344, 0.529, 0.388],
-        "lidSample": [0.492, 0.325],
-        "shadowSample": [0.479, 0.331],
-        "lashHex": "#18121a",
-        "lashRowOffset": 4,
-        "layerId": "portrait_hero",
-        "intervalMin": 3.5,
-        "intervalMax": 5.5,
-        "duration": 0.14
-      }
-    ],
+    "breathing": {
+      "amplitude": 0.016,
+      "speed": 1.3
+    },
     "bokehLights": {
-      "autoDetectRect": [0.562, 0.012, 0.992, 0.325],
-      "minLum": 225,
-      "minSpacingPx": 10,
+      "autoDetectRect": [
+        0.55,
+        0.0,
+        1.0,
+        0.28
+      ],
+      "minLum": 220,
+      "minSpacingPx": 8,
       "layerId": "bistro_backdrop",
       "color": "#ffd792",
-      "baseScale": 0.65,
+      "baseScale": 0.6,
       "opacity": 0.34
     },
-    "sparkles": [
-      { "pos": [0.338, 0.556], "z": 0.26, "color": "#fff5cc", "phase": 0.3 },
-      { "pos": [0.483, 0.689], "z": 0.28, "color": "#fff5cc", "phase": 2.1 },
-      { "pos": [0.242, 0.894], "z": 0.08, "color": "#fff5cc", "phase": 3.9 }
-    ],
-    "risingParticles": [
-      { "pos": [0.803, 0.622], "z": -2.32, "count": 7, "color": "#ffe49e", "spread": 0.24, "height": 0.30, "speed": 0.22 }
-    ],
-    "pointLights": [
-      { "pos": [0.76, 0.18], "z": -1.2, "color": "#ffce82", "intensity": 0.9, "distance": 16, "decay": 1.3 },
-      { "pos": [0.803, 0.622], "z": -0.9, "color": "#ff771c", "intensity": 1.55, "distance": 5.8, "decay": 1.45 }
-    ],
     "motes": {
-      "count": 26,
+      "count": 18,
       "colorA": "#ffc878",
       "colorB": "#ffe8b8",
-      "zMin": -2.35,
-      "zMax": -0.35
+      "zMin": -2.2,
+      "zMax": -0.2
     }
   },
   "ui": {
@@ -175,9 +98,48 @@
     "bgColor": "#0f0b12",
     "fogColor": "#130d18"
   },
+  "lighting": {
+    "ambientColor": "#fff7f0",
+    "ambientIntensity": 2.35,
+    "keyColor": "#ffeed6",
+    "keyIntensity": 0.68
+  },
   "presets": {
-    "portrait": { "pos": [0.0, 0.0, 9.85], "target": [0.0, 0.0, 0.0] },
-    "tilt": { "pos": [0.85, 0.16, 9.6], "target": [0.04, -0.02, -0.45] },
-    "wide": { "pos": [-1.15, 0.36, 11.9], "target": [0.28, 0.0, -0.9] }
+    "portrait": {
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "tilt": {
+      "pos": [
+        0.85,
+        0.16,
+        9.6
+      ],
+      "target": [
+        0.04,
+        -0.01,
+        -0.45
+      ]
+    },
+    "wide": {
+      "pos": [
+        -1.25,
+        0.36,
+        11.8
+      ],
+      "target": [
+        0.22,
+        0,
+        -0.85
+      ]
+    }
   }
 }

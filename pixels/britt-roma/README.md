@@ -1,10 +1,10 @@
 # Bistro Twilight
 
-An interactive Three.js `480 × 320` (153,600-pixel) 3D pixel-voxel diorama.
+An interactive Three.js `456 × 336` (153,216-pixel) 3D pixel-voxel diorama.
 
 ## Features
 
-- **High-resolution `480 × 320` 3D voxel diorama** with a 255-color palette and 3 semantic depth layers.
+- **High-resolution `456 × 336` 3D voxel diorama** with a 255-color palette and 2 semantic depth layers.
 - **Generative multi-layer background fill & 3D shadow-box framing** behind foreground and midground layers so orbiting or tilting in 3D reveals clean depth with zero dark gaps or jagged borders.
 - **Interactive camera & effects**: breathing motion, animated blinks/sparkles/bokeh lights (when configured), `OrbitControls`, phone tilt **Motion** mode, and retro **Pixel Mode**.
 

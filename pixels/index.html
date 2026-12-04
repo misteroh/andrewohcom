@@ -131,6 +131,16 @@
       image-rendering: crisp-edges;
       transition: transform 0.35s ease;
     }
+    .thumb-wrap.ratio-balcony,
+    .thumb-wrap.ratio-volcano {
+      aspect-ratio: 416 / 368;
+    }
+    .thumb-wrap.ratio-bistro {
+      aspect-ratio: 456 / 336;
+    }
+    .thumb-wrap.ratio-portrait {
+      aspect-ratio: 2 / 3;
+    }
     .thumb-wrap.portrait-crop img {
       object-position: center 60%;
     }
@@ -219,10 +229,10 @@
 
     <section class="grid" aria-label="Diorama Collection">
       <a class="card" href="./britt-roma/">
-        <div class="thumb-wrap">
-          <img src="./assets/thumbs/britt-roma.png" alt="Bistro Twilight 3D pixel art portrait" width="480" height="320" />
+        <div class="thumb-wrap ratio-bistro">
+          <img src="./assets/thumbs/britt-roma.png" alt="Bistro Twilight 3D pixel art portrait" width="480" height="354" />
           <div class="badge-row">
-            <span class="pill">480 × 320 · 153.6k voxels</span>
+            <span class="pill">456 × 336 · 153.2k voxels</span>
             <span class="pill pill-cta">Open 3D →</span>
           </div>
         </div>
@@ -235,7 +245,7 @@
       </a>
 
       <a class="card" href="./lemon-rincon/">
-        <div class="thumb-wrap portrait-crop">
+        <div class="thumb-wrap ratio-portrait">
           <img src="./assets/thumbs/lemon-rincon.png" alt="Rincon Park Frenchie 3D pixel art portrait" width="320" height="480" />
           <div class="badge-row">
             <span class="pill">320 × 480 · 153.6k voxels</span>
@@ -251,10 +261,10 @@
       </a>
 
       <a class="card" href="./volcano-sunset/">
-        <div class="thumb-wrap">
-          <img src="./assets/thumbs/volcano-sunset.png" alt="Volcano Sunset 3D pixel art diorama" width="480" height="320" />
+        <div class="thumb-wrap ratio-volcano">
+          <img src="./assets/thumbs/volcano-sunset.png" alt="Volcano Sunset 3D pixel art diorama" width="480" height="424" />
           <div class="badge-row">
-            <span class="pill">480 × 320 · 153.6k voxels</span>
+            <span class="pill">416 × 368 · 153.1k voxels</span>
             <span class="pill pill-cta">Open 3D →</span>
           </div>
         </div>
@@ -267,10 +277,10 @@
       </a>
 
       <a class="card" href="./lemon-balcony/">
-        <div class="thumb-wrap">
-          <img src="./assets/thumbs/lemon-balcony.png" alt="Balcony Lemon 3D pixel art diorama" width="480" height="320" />
+        <div class="thumb-wrap ratio-balcony">
+          <img src="./assets/thumbs/lemon-balcony.png" alt="Balcony Lemon 3D pixel art diorama" width="480" height="424" />
           <div class="badge-row">
-            <span class="pill">480 × 320 · 153.6k voxels</span>
+            <span class="pill">416 × 368 · 153.1k voxels</span>
             <span class="pill pill-cta">Open 3D →</span>
           </div>
         </div>
