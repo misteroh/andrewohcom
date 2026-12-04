@@ -292,43 +292,63 @@
       position: fixed;
       right: 18px;
       bottom: calc(96px + env(safe-area-inset-bottom));
-      width: 128px;
-      height: 128px;
+      width: 132px;
+      height: 132px;
       border-radius: 50%;
       background:
-        radial-gradient(circle at 50% 50%, rgba(255, 220, 170, 0.07) 0 30%, rgba(255, 214, 158, 0.22) 31% 32%, transparent 33%),
-        radial-gradient(circle at 50% 38%, rgba(255, 236, 210, 0.18), rgba(10, 8, 14, 0.62) 68%);
-      border: 1px solid rgba(255, 214, 158, 0.45);
+        radial-gradient(circle at 50% 50%, rgba(8, 6, 12, 0.42) 0 36%, rgba(255, 255, 255, 0.16) 37% 38%, transparent 39%),
+        radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.28), rgba(18, 14, 22, 0.28) 72%);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      -webkit-backdrop-filter: blur(16px) saturate(1.45);
+      backdrop-filter: blur(16px) saturate(1.45);
       box-shadow:
-        inset 0 0 0 11px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 236, 210, 0.22),
-        0 14px 30px rgba(0, 0, 0, 0.34);
+        inset 0 12px 18px rgba(0, 0, 0, 0.28),
+        inset 0 -8px 12px rgba(255, 255, 255, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
       z-index: 21;
       touch-action: none;
     }
     #look-stick[hidden] { display: none; }
-    #look-stick::before {
-      content: "";
+    #look-stick .tick {
       position: absolute;
-      inset: 16px;
-      border-radius: 50%;
-      border: 1px dashed rgba(255, 214, 158, 0.32);
+      left: 50%;
+      top: 11px;
+      width: 2px;
+      height: 9px;
+      margin-left: -1px;
+      border-radius: 2px;
+      background: rgba(255, 248, 236, 0.72);
       pointer-events: none;
     }
+    #look-stick .tick.e { top: 50%; left: auto; right: 11px; width: 9px; height: 2px; margin: -1px 0 0 0; }
+    #look-stick .tick.s { top: auto; bottom: 11px; }
+    #look-stick .tick.w { top: 50%; left: 11px; width: 9px; height: 2px; margin: -1px 0 0 0; }
     #look-stick .nub {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 54px;
-      height: 54px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       transform: translate(-50%, -50%);
-      background: radial-gradient(circle at 36% 30%, #fff8ec 0 7%, #ffe0b4 26%, #e8a45e 68%, #b56d32 100%);
-      border: 1px solid rgba(120, 64, 18, 0.55);
+      background:
+        radial-gradient(circle at 38% 30%, rgba(255, 255, 255, 0.95), rgba(255, 244, 230, 0.55) 34%, rgba(255, 255, 255, 0.22) 72%);
+      border: 1px solid rgba(255, 255, 255, 0.7);
       box-shadow:
-        inset 0 -7px 8px rgba(92, 42, 8, 0.38),
-        inset 0 2px 2px rgba(255, 255, 255, 0.7),
-        0 6px 14px rgba(0, 0, 0, 0.42);
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        inset 0 -8px 10px rgba(80, 48, 18, 0.14),
+        0 8px 16px rgba(0, 0, 0, 0.28);
+    }
+    #look-stick .nub::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(72, 46, 22, 0.38);
     }
 
     #error-overlay {
@@ -400,6 +420,10 @@
   </div>
 
   <div id="look-stick" hidden aria-hidden="true">
+    <span class="tick n"></span>
+    <span class="tick e"></span>
+    <span class="tick s"></span>
+    <span class="tick w"></span>
     <div class="nub"></div>
   </div>
 
