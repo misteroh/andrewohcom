@@ -22,8 +22,9 @@ Turn any reference photo into an interactive, multi-layered Three.js (`0.170.0`)
 
 ## Repository Source Convention (`<target-dir>/sources/`)
 
-Keep scene folder slugs and thumbnail filenames concise by omitting the word `diorama` from paths/filenames (e.g. `balcony-frenchie/`, `assets/thumbs/balcony-frenchie.png`). Always archive each scene's high-resolution source bundle under `<target-dir>/sources/` alongside `<target-dir>/index.html`:
-- `sources/reference.jpg` — original reference photo (kept for iteration and reference-comparison views)
+Keep scene folder slugs and thumbnail filenames concise by omitting the word `diorama` from paths/filenames (e.g. `lemon-balcony/`, `assets/thumbs/lemon-balcony.png`). Always archive each scene's high-resolution source bundle under `<target-dir>/sources/` alongside `<target-dir>/index.html`:
+- `sources/reference.jpg` — full-resolution reference photo, cropped to the intended frame (kept for iteration and likeness checks; do not downscale this archive)
+- `sources/reference_thumb.jpg` — long-edge `720px` JPEG used by the in-scene “original photo” button (the panel only draws at ~320 CSS px)
 - `sources/pixel_art.jpg` — approved stylized pixel-art illustration
 - `sources/bg_plate.jpg` — aligned `--bg-image` background plate
 - `sources/depth.png` — full-res Depth Anything V2 grayscale depth map (`0` = far, `255` = near)
@@ -47,7 +48,16 @@ Inspect the uploaded/target photo with your image-viewing tool and note:
 - **Keep every depth layer locked in place.** Do not slide a layer, including the whole backdrop, out from behind the subject. A positional offset opens a dark seam around every foreground silhouette. Occluded fill must come from background that is actually different from the foreground art, never a flat copy of the tree, person, or railing pasted onto the layer behind it.
 
 ### 2. Generate & Verify Stylized Pixel Art
-Save the reference photo to `<target-dir>/sources/reference.jpg`, then generate `<target-dir>/sources/pixel_art.jpg` using either your environment's image-generation tool/subagent **or** [generate_assets.mjs](./scripts/generate_assets.mjs):
+Save the cropped full-resolution reference photo to `<target-dir>/sources/reference.jpg`. Keep that file at the camera's resolution — extra pixels are what later likeness and regeneration passes need, and the crop is the artistic frame. Then write the small overlay thumbnail the scene button actually loads:
+
+```bash
+ffmpeg -y -v error -i "<target-dir>/sources/reference.jpg" \
+  -vf "scale=720:720:force_original_aspect_ratio=decrease" \
+  -q:v 3 -map_metadata -1 \
+  "<target-dir>/sources/reference_thumb.jpg"
+```
+
+Generate `<target-dir>/sources/pixel_art.jpg` from the full-resolution reference using either your environment's image-generation tool/subagent **or** [generate_assets.mjs](./scripts/generate_assets.mjs):
 
 ```bash
 node "<skill-dir>/scripts/generate_assets.mjs" \
