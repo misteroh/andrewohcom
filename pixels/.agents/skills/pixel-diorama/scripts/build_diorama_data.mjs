@@ -1090,6 +1090,24 @@ if (usePlateFill) {
           idxGrid[i] = plateFillIdx[i];
           allPixels[i] = plateFillRgb[i];
           seamCleaned++;
+        } else if (distRem[i] <= 2 && artL >= 65 && colorDistSq(allPixels[i], plateFillRgb[i]) > 260) {
+          // Stranded bright/warm foreground rim pixel (e.g. hair/skin/fur clipped tight by ML mask):
+          // promote it to the adjacent plateRemoved layer so it does not float on L0.
+          let adjRemoved = -1;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+            const nl = layerGrid[ny * W + nx];
+            if (plateRemovedFlag[nl]) { adjRemoved = nl; break; }
+          }
+          if (adjRemoved >= 0) {
+            layerGrid[i] = adjRemoved;
+            noSubjLayerGrid[i] = pickPlateBgLayer(x, y, plateFillRgb[i], adjRemoved);
+            noSubjIdxGrid[i] = plateFillIdx[i];
+            revealPlate[i] = 1;
+            seamCleaned++;
+          }
         }
       }
     }
