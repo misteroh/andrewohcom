@@ -108,7 +108,7 @@
     },
     "cloudDrift": {
       "layerId": "sunset_sky",
-      "speed": 0.0065,
+      "speed": 0.011,
       "lowMult": 0.4,
       "horizonV": 0.65,
       "z": -2.55

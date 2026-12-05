@@ -1851,7 +1851,7 @@ const effectsOut = {
   sparkles: spec.effects?.sparkles ?? [],
   bokehLights: [],
   blinks: [],
-  cloudWisps: spec.effects?.cloudWisps ?? null,
+  cloudDrift: spec.effects?.cloudDrift ?? null,
 };
 
 // Resolve bokehLights (auto-detect + explicit points)

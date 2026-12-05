@@ -1660,10 +1660,10 @@
       const planeW = W * PIXEL_SIZE * pScale * overscan;
       const planeH = H * PIXEL_SIZE * pScale * overscan;
 
-      const ambC = new THREE.Color(lightCfg.ambientColor || '#fff2e6');
-      const ambI = lightCfg.ambientIntensity ?? 2.35;
-      const keyC = new THREE.Color(lightCfg.keyColor || '#ffe2b8');
-      const keyI = lightCfg.keyIntensity ?? 0.65;
+      const ambC = new THREE.Color(VOXEL_DATA.ui.ambientColor || '#fff2e6');
+      const ambI = VOXEL_DATA.ui.ambientIntensity ?? 2.35;
+      const keyC = new THREE.Color(VOXEL_DATA.ui.keyColor || '#ffe2b8');
+      const keyI = VOXEL_DATA.ui.keyIntensity ?? 0.65;
       const tint = new THREE.Vector3(
         Math.min(1.12, (ambC.r * ambI + keyC.r * keyI * 0.85) / Math.PI),
         Math.min(1.12, (ambC.g * ambI + keyC.g * keyI * 0.85) / Math.PI),
