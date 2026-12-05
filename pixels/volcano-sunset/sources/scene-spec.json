@@ -34,7 +34,7 @@
   },
   "layers": [
     {
-      "id": "sunset_backdrop",
+      "id": "sunset_sky",
       "isHero": false,
       "z": -2.6,
       "depth": 0.52,
@@ -44,6 +44,15 @@
         1,
         1
       ]
+    },
+    {
+      "id": "volcano_ridge",
+      "isHero": false,
+      "plateRemoved": false,
+      "z": -1.65,
+      "depth": 0.38,
+      "maskImage": "mask_volcano_ridge.png",
+      "maskThreshold": 128
     },
     {
       "id": "woman_wine",
@@ -70,11 +79,23 @@
     }
   ],
   "bgFill": {
+    "extraLayers": [
+      {
+        "layerId": "sunset_sky",
+        "rect": [
+          0,
+          0,
+          1,
+          0.72
+        ],
+        "fullRect": true
+      }
+    ],
     "regions": [
       {
         "vMin": 0,
         "vMax": 1,
-        "layerId": "sunset_backdrop",
+        "layerId": "sunset_sky",
         "mode": "nearest",
         "maxSearchPx": 40
       }
@@ -85,24 +106,12 @@
       "amplitude": 0,
       "speed": 1.1
     },
-    "cloudWisps": {
-      "rect": [
-        0.08,
-        0.05,
-        0.82,
-        0.48
-      ],
-      "count": 9,
-      "zMin": -2.45,
-      "zMax": -2.15,
-      "colorA": "#ffbe73",
-      "colorB": "#d98b5f",
-      "colorC": "#846275",
-      "opacity": 0.34,
-      "scaleMin": 0.75,
-      "scaleMax": 1.4,
-      "speedMin": 0.05,
-      "speedMax": 0.1
+    "cloudDrift": {
+      "layerId": "sunset_sky",
+      "speed": 0.0065,
+      "lowMult": 0.4,
+      "horizonV": 0.65,
+      "z": -2.55
     },
     "motes": {
       "count": 18,

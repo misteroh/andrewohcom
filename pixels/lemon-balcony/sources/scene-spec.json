@@ -93,25 +93,6 @@
       "amplitude": 0,
       "speed": 1.2
     },
-    "cloudWisps": {
-      "rect": [
-        0.05,
-        0,
-        0.95,
-        0.32
-      ],
-      "count": 8,
-      "zMin": -2.4,
-      "zMax": -2.1,
-      "colorA": "#ffffff",
-      "colorB": "#e0f3ff",
-      "colorC": "#bee3fa",
-      "opacity": 0.4,
-      "scaleMin": 0.7,
-      "scaleMax": 1.3,
-      "speedMin": 0.06,
-      "speedMax": 0.12
-    },
     "bokehLights": {
       "autoDetectRect": [
         0.12,
