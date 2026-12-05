@@ -2032,6 +2032,7 @@ if (spec.depthMap?.image) {
     }
 
     if (rimRepairPx > 0) {
+      const maxRimW = Math.max(rimRepairPx, 7);
       const distFromDeeper = new Int16Array(W * H);
       const distFromCloser = new Int16Array(W * H);
       distFromDeeper.fill(-1);
@@ -2060,7 +2061,7 @@ if (spec.depthMap?.image) {
         }
       }
 
-      const maxBfs = rimRepairPx + 4;
+      const maxBfs = maxRimW + 6;
       for (let qh = 0; qh < qDeeper.length; qh++) {
         const cur = qDeeper[qh];
         const nd = distFromDeeper[cur] + 1;
@@ -2168,6 +2169,88 @@ if (spec.depthMap?.image) {
         }
       }
       norm.set(repaired);
+
+      // Geodesic interior-to-rim depth anchoring for closer layers (li > 0) so
+      // Depth Anything edge roll-off never tears rim voxels off the silhouette.
+      const anchor = new Float32Array(W * H).fill(-1);
+      const compSeen = new Uint8Array(W * H);
+      for (let start = 0; start < W * H; start++) {
+        const li = refLayers[start];
+        if (li <= 0 || compSeen[start]) continue;
+        const rimW = Math.max(rimRepairPx, isHeroFlag[li] ? 7 : 4);
+        const q = [start];
+        const comp = [];
+        const coreDepths = [];
+        const allDepths = [];
+        compSeen[start] = 1;
+        for (let qh = 0; qh < q.length; qh++) {
+          const cur = q[qh];
+          comp.push(cur);
+          allDepths.push(norm[cur]);
+          if (distFromDeeper[cur] === -1 || distFromDeeper[cur] > rimW) {
+            coreDepths.push(norm[cur]);
+          }
+          const cx = cur % W;
+          const cy = (cur - cx) / W;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = cx + dx;
+            const ny = cy + dy;
+            if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+            const ni = ny * W + nx;
+            if (!compSeen[ni] && refLayers[ni] === li) {
+              compSeen[ni] = 1;
+              q.push(ni);
+            }
+          }
+        }
+        coreDepths.sort((a, b) => a - b);
+        allDepths.sort((a, b) => a - b);
+        const coreFloor = coreDepths.length >= 8
+          ? coreDepths[Math.floor(coreDepths.length * 0.30)]
+          : allDepths[Math.min(allDepths.length - 1, Math.floor(allDepths.length * 0.75))];
+        for (const cur of comp) {
+          if (distFromDeeper[cur] === -1 || distFromDeeper[cur] > rimW) {
+            anchor[cur] = Math.max(norm[cur], coreFloor);
+          }
+        }
+      }
+      for (let pass = 0; pass < 16; pass++) {
+        const nextAnchor = new Float32Array(anchor);
+        let updated = 0;
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const i = y * W + x;
+            const li = refLayers[i];
+            if (li <= 0 || anchor[i] >= 0) continue;
+            let sum = 0;
+            let cnt = 0;
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const nx = x + dx;
+              const ny = y + dy;
+              if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+              const ni = ny * W + nx;
+              if (refLayers[ni] === li && anchor[ni] >= 0) {
+                sum += anchor[ni];
+                cnt++;
+              }
+            }
+            if (cnt > 0) {
+              nextAnchor[i] = sum / cnt;
+              updated++;
+            }
+          }
+        }
+        anchor.set(nextAnchor);
+        if (updated === 0) break;
+      }
+      for (let i = 0; i < W * H; i++) {
+        const li = refLayers[i];
+        if (li <= 0 || anchor[i] < 0) continue;
+        const rimW = Math.max(rimRepairPx, isHeroFlag[li] ? 7 : 4);
+        if (distFromDeeper[i] !== -1 && distFromDeeper[i] <= rimW && norm[i] < anchor[i] - 0.015) {
+          norm[i] = anchor[i] - 0.015;
+        }
+      }
     }
 
     const out = new Uint8Array(W * H);
@@ -2204,6 +2287,43 @@ if (spec.depthMap?.image) {
         out[i] = Math.max(0, Math.min(levels, Math.round(val * levels)));
       }
     }
+
+    // Intra-layer tear-free depth clamping (maxStep = 3 levels) on li > 0
+    for (let pass = 0; pass < 24; pass++) {
+      let changed = 0;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const li = refLayers[i];
+          if (li <= 0) continue;
+          if (x > 0 && refLayers[i - 1] === li && out[i] < out[i - 1] - 3) {
+            out[i] = out[i - 1] - 3;
+            changed++;
+          }
+          if (y > 0 && refLayers[i - W] === li && out[i] < out[i - W] - 3) {
+            out[i] = out[i - W] - 3;
+            changed++;
+          }
+        }
+      }
+      for (let y = H - 1; y >= 0; y--) {
+        for (let x = W - 1; x >= 0; x--) {
+          const i = y * W + x;
+          const li = refLayers[i];
+          if (li <= 0) continue;
+          if (x + 1 < W && refLayers[i + 1] === li && out[i] < out[i + 1] - 3) {
+            out[i] = out[i + 1] - 3;
+            changed++;
+          }
+          if (y + 1 < H && refLayers[i + W] === li && out[i] < out[i + W] - 3) {
+            out[i] = out[i + W] - 3;
+            changed++;
+          }
+        }
+      }
+      if (changed === 0) break;
+    }
+
     return out;
   };
 
