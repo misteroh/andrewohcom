@@ -155,8 +155,8 @@
   },
   "ui": {
     "frontLabel": "Portrait",
-    "bgColor": "#141d24",
-    "fogColor": "#1a2630"
+    "bgColor": "#0c0f14",
+    "fogColor": "#10151c"
   },
   "lighting": {
     "ambientColor": "#fffaf4",
