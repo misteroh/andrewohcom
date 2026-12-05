@@ -38,12 +38,23 @@
       "isHero": false,
       "z": -2.55,
       "depth": 0.5,
+      "plateImage": "backdrop_plate.jpg",
+      "depthImage": "backdrop_depth.png",
       "rect": [
         0,
         0,
         1,
         1
       ]
+    },
+    {
+      "id": "balcony_midground",
+      "isHero": false,
+      "z": -0.65,
+      "depth": 0.34,
+      "maskImage": "mask_midground.png",
+      "maskThreshold": 128,
+      "minComponentPx": 8
     },
     {
       "id": "lemon_and_chairs",
