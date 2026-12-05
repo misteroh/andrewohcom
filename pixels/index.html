@@ -19,18 +19,27 @@
       margin: 0 auto;
       padding: 48px 20px 72px;
     }
-    h1 {
+    .wordmark {
       margin: 0;
-      font-size: 22px;
-      font-weight: 560;
-      letter-spacing: -0.02em;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fff8ef 0%, #e7c89b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
-    .lead {
-      margin: 8px 0 0;
-      max-width: 36em;
-      font-size: 15px;
-      line-height: 1.45;
-      color: #a89f96;
+    .wordmark .byline {
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      text-transform: lowercase;
+      -webkit-text-fill-color: #9c9288;
     }
     .grid {
       display: grid;
@@ -91,8 +100,7 @@
 </head>
 <body>
   <main class="page">
-    <h1>Pixel dioramas</h1>
-    <p class="lead">A few photos, rebuilt as small scenes you can turn around.</p>
+    <h1 class="wordmark">PIXELS <span class="byline">by andrewoh</span></h1>
 
     <section class="grid">
       <a class="card" href="./britt-roma/">
