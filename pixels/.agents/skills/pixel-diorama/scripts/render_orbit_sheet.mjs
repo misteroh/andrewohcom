@@ -411,7 +411,44 @@ function buildVoxels(VOXEL_DATA, hideSubject) {
     }
   }
 
-  return { W, H, PIXEL_SIZE, WORLD_H, CAM_Z0, voxels, heroBounds };
+  // Subject-grounding check: compare bottommost non-cropped hero contact rows vs underlying ground
+  const contactDzs = [];
+  for (let x = 0; x < W; x++) {
+    let yBot = -1;
+    for (let y = H - 1; y >= 0; y--) {
+      if (metaList[layerGrid[y * W + x]]?.isHero) {
+        yBot = y;
+        break;
+      }
+    }
+    if (yBot < 0 || yBot >= H - 8) continue;
+    const gy = Math.min(H - 1, yBot + 2);
+    const gi = gy * W + x;
+    if (metaList[layerGrid[gi]]?.isHero) continue;
+    const zHero = zGrid[yBot * W + x];
+    const zGround = bgDepthGrid ? bgDepthGrid[gi] : zGrid[gi];
+    contactDzs.push(zHero - zGround);
+  }
+  contactDzs.sort((a, b) => a - b);
+  const groundContactCols = contactDzs.length;
+  const p20ContactDz = groundContactCols > 0
+    ? Number(contactDzs[Math.floor(groundContactCols * 0.2)].toFixed(3))
+    : 0;
+  const medianContactDz = groundContactCols > 0
+    ? Number(contactDzs[Math.floor(groundContactCols * 0.5)].toFixed(3))
+    : 0;
+  const p90ContactDz = groundContactCols > 0
+    ? Number(contactDzs[Math.min(groundContactCols - 1, Math.floor(groundContactCols * 0.9))].toFixed(3))
+    : 0;
+  const grounding = {
+    groundContactCols,
+    p20ContactDz,
+    medianContactDz,
+    p90ContactDz,
+    floatingWarning: groundContactCols >= 15 && p20ContactDz > 0.25 && medianContactDz > 0.35,
+  };
+
+  return { W, H, PIXEL_SIZE, WORLD_H, CAM_Z0, voxels, heroBounds, grounding };
 }
 
 function makeCameraBasis(az, pol, radius, target = [0, 0, 0]) {
@@ -746,6 +783,7 @@ function main() {
     zoomHero,
     hideSubject,
     bgCrackPixels,
+    grounding: sceneData.grounding,
     ms: Date.now() - t0,
   }));
 }

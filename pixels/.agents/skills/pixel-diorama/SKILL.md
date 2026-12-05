@@ -219,7 +219,9 @@ node "<skill-dir>/scripts/render_orbit_sheet.mjs" \
 ```
 
 Visually inspect all three PNG sheets with your image-viewing tool:
-- **`preview_orbits_hero.png` & `preview_orbits.png`**: check every outer-column and outer-row tile for bad masks, stuck background slivers (e.g., poles/arrows/railings clinging to ears, fur, or hair), floating rim fragments, or depth smears.
+- **`preview_orbits_hero.png` & `preview_orbits.png`**:
+  - Check every outer-column and outer-row tile for bad masks, stuck background slivers (e.g., poles/arrows/railings clinging to ears, fur, or hair), floating rim fragments, or depth smears.
+  - **Subject grounding (top-row looking down & bottom-row looking up in `preview_orbits_hero.png`):** Check `grounding` in the JSON output (`p20ContactDz`, `medianContactDz`, `floatingWarning`) and visually verify that standing/seated subjects and grounded props stay planted on the grass, berm, floor, or seat without detaching or sliding away from adjacent objects when orbiting. If `floatingWarning: true` and the subject should be grounded (not a cropped waist-up portrait in front of a deeper crowd), align each hero column's bottom edge in `sources/depth.png` flush to `sources/bg_depth.png` (`+2` raw levels) while keeping gentle torso/head relief.
 - **`preview_orbits_nosubj.png`**: check behind-subject background inpainting across all 9 angles for magenta holes, dark seams, blurred blobs, misaligned `bg_depth.png` surfaces, **background depth cracks** along the hero silhouette (use `--highlight-cracks` if needed to spot interior void cracks), and **subject stroke/outline leaks** (e.g., dark leg/body outlines, hair curls, or hood rims) left behind in `bg_plate.jpg` or outside `mask_*.png` and exposed when orbiting.
 - If any angle shows a mask sliver, background crack, or outline leak, fix `mask_*.png` / `depth.png` / `bg_plate.jpg` / `scene-spec.json`, rebuild Steps 3–4b, and re-inspect all 9 angles until clean.
 
