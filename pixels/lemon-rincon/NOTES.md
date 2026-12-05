@@ -2,6 +2,7 @@
 
 - **Hero mask (`sources/mask_hero.png`)**:
   - Keep `mask_hero.png` restricted to **Lemon only** (`v: 0.50..0.85`). Do **not** use raw `mask_rmbg.png` directly, as it merges Cupid's Span (the giant red/silver arrow) onto Lemon's head.
+  - The shaft between the ears is background. If those blue-gray pixels stay in the mask, flattening the face pulls the arrow forward onto the skull. Punch that shaft out of the mask before building.
 - **Inpainting (`inpaint_subject.mjs`)**:
   - Use `--seed sources/bg_plate_raw.jpg` with a `--remove-only-masks` patch over the chopped dark grass blob on the left (`u: 0.08..0.235, v: 0.645..0.725`).
 - **Face depth**: `depthMap.heroFlatten` is `0.78`. Without it the muzzle sits far in front of the ears, and the face-colored voxels extrude back into the buildings and the arrow.

@@ -2100,7 +2100,9 @@
     const lookStickEl = document.getElementById('look-stick');
     const lookNub = lookStickEl.querySelector('.nub');
     function isMobileViewport() {
-      return Math.min(window.innerWidth, window.innerHeight) <= 820;
+      const shortSide = Math.min(window.innerWidth, window.innerHeight);
+      const coarse = !!window.matchMedia?.('(pointer: coarse)').matches;
+      return shortSide <= 820 && coarse;
     }
     function syncTouchControls() {
       const mobile = isMobileViewport();
