@@ -1,0 +1,125 @@
+{
+  "title": "Sunset Skyline",
+  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.65,
+    "zNear": 0.28,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32,
+    "heroFlatten": 0.45
+  },
+  "cutout": {
+    "enabled": false
+  },
+  "layers": [
+    {
+      "id": "city",
+      "isHero": false,
+      "z": -2.5,
+      "depth": 0.5,
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  ],
+  "bgFill": {
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 1,
+        "layerId": "city",
+        "mode": "nearest",
+        "maxSearchPx": 48
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1
+    },
+    "bokehLights": {
+      "autoDetectRect": [
+        0.05,
+        0.35,
+        0.95,
+        0.75
+      ],
+      "minLum": 210,
+      "minSpacingPx": 12,
+      "layerId": "city",
+      "color": "#ffd8a8",
+      "baseScale": 0.32,
+      "opacity": 0.42
+    },
+    "motes": {
+      "count": 12,
+      "colorA": "#ffcba4",
+      "colorB": "#ffe8cc",
+      "zMin": -2.4,
+      "zMax": -0.4
+    }
+  },
+  "ui": {
+    "frontLabel": "Scene",
+    "bgColor": "#0d0b10",
+    "fogColor": "#120f18"
+  },
+  "lighting": {
+    "ambientColor": "#fff9f0",
+    "ambientIntensity": 2.35,
+    "keyColor": "#ffedd4",
+    "keyIntensity": 0.68
+  },
+  "presets": {
+    "portrait": {
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "tilt": {
+      "pos": [
+        0.85,
+        0.16,
+        9.6
+      ],
+      "target": [
+        0.04,
+        -0.01,
+        -0.45
+      ]
+    },
+    "wide": {
+      "pos": [
+        -1.25,
+        0.36,
+        11.8
+      ],
+      "target": [
+        0.22,
+        0,
+        -0.85
+      ]
+    }
+  }
+}

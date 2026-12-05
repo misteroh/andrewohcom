@@ -661,7 +661,7 @@
 
     const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 80);
 
-    const BOX_LIP = 0.50;
+    const BOX_LIP = 0.40;
     const DESKTOP_MIN_DIST = CAM_Z0 * 0.88;
     const DESKTOP_MAX_DIST = CAM_Z0 * 1.45;
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -1310,29 +1310,29 @@
       addMiterRing(0.0, zFront, 0.0, zRabbet, rabbetMat, {
         topA: '#1c1310', botA: '#2a1d16', leftA: '#221712', rightA: '#1e1410',
       });
-      addMiterRing(0.0, zRabbet, 0.042, zBrass, rabbetMat, {
+      addMiterRing(0.0, zRabbet, 0.034, zBrass, rabbetMat, {
         topA: '#1e1511', botA: '#36261d', leftA: '#2b1e17', rightA: '#241913',
       });
       // 3. Brushed antique-brass inner gallery fillet
-      addMiterRing(0.042, zBrass, 0.088, zBrass + 0.008, brassMat, {
+      addMiterRing(0.034, zBrass, 0.070, zBrass + 0.008, brassMat, {
         topA: '#edd096', botA: '#9e7c48', leftA: '#d6b376', rightA: '#b48f56',
       });
       // 4. Inner walnut step rising to sculpted crown ridge
-      addMiterRing(0.088, zBrass + 0.008, 0.165, zCrown, walnutMat, {
+      addMiterRing(0.070, zBrass + 0.008, 0.132, zCrown, walnutMat, {
         topA: '#b88c66', topB: '#ffe2c6',
         botA: '#9e7450', botB: '#d8ad84',
         leftA: '#a87e5a', leftB: '#f0ccaa',
         rightA: '#8e6746', rightB: '#c89b72',
       });
       // 5. Main walnut crown face sloping gently toward outer chamfer
-      addMiterRing(0.165, zCrown, 0.415, zOuterEdge, walnutMat, {
+      addMiterRing(0.132, zCrown, 0.332, zOuterEdge, walnutMat, {
         topA: '#ffe5cc', topB: '#e8c4a0',
         botA: '#c4966c', botB: '#9e734e',
         leftA: '#f2d0ae', leftB: '#cfa57e',
         rightA: '#cfa57e', rightB: '#a87c56',
       });
       // 6. Outer dark-walnut chamfer & box casing back to zBack
-      addMiterRing(0.415, zOuterEdge, BOX_LIP, zOuterBack, walnutMat, {
+      addMiterRing(0.332, zOuterEdge, BOX_LIP, zOuterBack, walnutMat, {
         topA: '#d6ad86', topB: '#8c6444',
         botA: '#8c6444', botB: '#523826',
         leftA: '#ba906a', leftB: '#704e34',

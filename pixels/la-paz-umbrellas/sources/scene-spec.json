@@ -1,0 +1,111 @@
+{
+  "title": "Calle Linares, La Paz",
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255,
+    "pinnedAccents": [
+      "#1874d2",
+      "#e22624",
+      "#f6dc38",
+      "#e86ca0",
+      "#269e4a",
+      "#e85c1a",
+      "#1a887c",
+      "#fcf8f0",
+      "#141016"
+    ]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.85,
+    "zNear": 0.3,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32,
+    "heroFlatten": 0.45
+  },
+  "cutout": {
+    "enabled": false
+  },
+  "layers": [
+    {
+      "id": "street",
+      "isHero": false,
+      "z": -2.6,
+      "depth": 0.5,
+      "rect": [0, 0, 1, 1]
+    },
+    {
+      "id": "pedestrians",
+      "isHero": true,
+      "plateRemoved": true,
+      "z": 0.12,
+      "depth": 0.26,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128
+    }
+  ],
+  "bgFill": {
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 1,
+        "layerId": "street",
+        "mode": "nearest",
+        "maxSearchPx": 48
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1
+    },
+    "bokehLights": {
+      "autoDetectRect": [0.15, 0.01, 0.72, 0.16],
+      "minLum": 235,
+      "minSpacingPx": 18,
+      "layerId": "street",
+      "color": "#fff4d6",
+      "baseScale": 0.35,
+      "opacity": 0.38
+    },
+    "motes": {
+      "count": 16,
+      "colorA": "#ffeaa8",
+      "colorB": "#ffd2c2",
+      "zMin": -2.3,
+      "zMax": -0.25
+    }
+  },
+  "ui": {
+    "frontLabel": "Street",
+    "bgColor": "#0d0b10",
+    "fogColor": "#120f18"
+  },
+  "lighting": {
+    "ambientColor": "#fff9f0",
+    "ambientIntensity": 2.35,
+    "keyColor": "#ffedd4",
+    "keyIntensity": 0.68
+  },
+  "presets": {
+    "portrait": {
+      "pos": [0, 0, 9.85],
+      "target": [0, 0, 0]
+    },
+    "tilt": {
+      "pos": [1.25, 0.32, 9.25],
+      "target": [0.05, -0.02, -0.55]
+    },
+    "wide": {
+      "pos": [-1.2, 0.35, 11.7],
+      "target": [0.18, 0, -0.95]
+    }
+  }
+}
