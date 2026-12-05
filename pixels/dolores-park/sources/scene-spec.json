@@ -83,8 +83,8 @@
   },
   "ui": {
     "frontLabel": "Park",
-    "bgColor": "#f0d2cc",
-    "fogColor": "#f3d8d2"
+    "bgColor": "#0c0a10",
+    "fogColor": "#120e18"
   },
   "lighting": {
     "ambientColor": "#fff1ea",
