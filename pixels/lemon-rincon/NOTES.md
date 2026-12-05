@@ -13,3 +13,5 @@
   - Keep `breathing.amplitude: 0` so Lemon's paws stay planted on the lawn.
 - **Blinks**:
   - Sample `lidSample` / `shadowSample` on the dark brown/charcoal eyelid fur (`[0.5281, 0.5667]` / `[0.5344, 0.5771]` and `[0.5875, 0.5792]`), **not** the bright cream/tan muzzle fur.
+- **Cloud Drift (`effects.cloudDrift`)**:
+  - `sources/mask_sky.png` isolates the sky & clouds on `park_backdrop` (keeping Cupid's Span arrow, cables, and all SF skyline buildings as 3D voxels), with `topFadeV: [0.09, 0.14]` so the sun at the top stays stationary while clouds drift below.

@@ -1851,7 +1851,18 @@ const effectsOut = {
   sparkles: spec.effects?.sparkles ?? [],
   bokehLights: [],
   blinks: [],
-  cloudDrift: spec.effects?.cloudDrift ?? null,
+  cloudDrift: (() => {
+    const cd = spec.effects?.cloudDrift;
+    if (!cd) return null;
+    if (!cd.maskImage) return cd;
+    const gray = decodeMaskGray(cd.maskImage, W, H);
+    const bin = new Uint8Array(W * H);
+    const thr = cd.maskThreshold ?? 128;
+    for (let i = 0; i < W * H; i++) bin[i] = gray[i] >= thr ? 1 : 0;
+    const out = { ...cd, skyMaskRle: rleEncode(bin) };
+    delete out.maskImage;
+    return out;
+  })(),
 };
 
 // Resolve bokehLights (auto-detect + explicit points)

@@ -93,6 +93,14 @@
       "amplitude": 0,
       "speed": 1.2
     },
+    "cloudDrift": {
+      "layerId": "scenic_backdrop",
+      "maskImage": "mask_sky.png",
+      "speed": 0.011,
+      "lowMult": 0.45,
+      "horizonV": 0.42,
+      "z": -2.62
+    },
     "bokehLights": {
       "autoDetectRect": [
         0.12,

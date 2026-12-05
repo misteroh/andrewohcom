@@ -10,3 +10,5 @@
   - Railing-only backdrop pass (`backdrop_plate.jpg`): mask **only** the railing slats above `deckLineV` (never include the solid deck), and run with `--dilate 4 --shadow-pad 0 --max-hole-px 0 --absorb-outline false --tiled --no-composite`.
 - **Blinks**:
   - Sample `lidSample` / `shadowSample` on the dark brown eyelid fur right above each eye (`[0.4712, 0.4348]` and `[0.5168, 0.4402]`), **not** the cream muzzle fur.
+- **Cloud Drift (`effects.cloudDrift`)**:
+  - `sources/mask_sky.png` isolates the sky & clouds on `scenic_backdrop` (keeping Sutro Tower, Twin Peaks, trees, and houses as 3D voxels in front of the drifting sky plane).
