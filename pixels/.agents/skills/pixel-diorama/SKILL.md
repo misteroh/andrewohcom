@@ -199,6 +199,30 @@ ffmpeg -y -v error -i "<scratch/previews>/preview_quantized.png" \
   -vf "scale=480:320:flags=neighbor" "<gallery-assets-dir>/<slug>.png"   # use 320:480 for 2:3 portrait
 ```
 
+### 4b. 9-Angle Orbit Visual QA (Mandatory)
+Before finishing any diorama, render a 3×3 contact sheet across all 9 `OrbitControls` azimuth/polar extremes using [render_orbit_sheet.mjs](./scripts/render_orbit_sheet.mjs) (pure Node, zero browser required):
+
+```bash
+node "<skill-dir>/scripts/render_orbit_sheet.mjs" \
+  --html "<target-dir>/index.html" \
+  --out "<scratch>/preview_orbits.png"
+
+node "<skill-dir>/scripts/render_orbit_sheet.mjs" \
+  --html "<target-dir>/index.html" \
+  --zoom-hero \
+  --out "<scratch>/preview_orbits_hero.png"
+
+node "<skill-dir>/scripts/render_orbit_sheet.mjs" \
+  --html "<target-dir>/index.html" \
+  --hide-subject \
+  --out "<scratch>/preview_orbits_nosubj.png"
+```
+
+Visually inspect all three PNG sheets with your image-viewing tool:
+- **`preview_orbits_hero.png` & `preview_orbits.png`**: check every outer-column and outer-row tile for bad masks, stuck background slivers (e.g., poles/arrows/railings clinging to ears, fur, or hair), floating rim fragments, or depth smears.
+- **`preview_orbits_nosubj.png`**: check behind-subject background inpainting across all 9 angles for magenta holes, dark seams, blurred blobs, or misaligned `bg_depth.png` surfaces.
+- If any angle shows a mask sliver or inpainting defect, fix `mask_*.png` / `depth.png` / `bg_plate.jpg` / `scene-spec.json`, rebuild Steps 3–4b, and re-inspect all 9 angles until clean.
+
 ### 5. Live WebGL Inspection & Tuning
 Verify the live rendered scene from every angle:
 1. Start a temporary local server (`python3 -m http.server 8765 --directory "<serve-root>"`).

@@ -2,8 +2,8 @@
 
 - **Hero mask (`sources/mask_hero.png`)**:
   - Keep `mask_hero.png` restricted to **Lemon only** (`v: 0.50..0.85`). Do **not** use raw `mask_rmbg.png` directly, as it merges Cupid's Span (the giant red/silver arrow) onto Lemon's head.
-  - The shaft between the ears is background. If those blue-gray pixels stay in the mask, flattening the face pulls the arrow forward onto the skull. Punch that shaft out of the mask before building.
-  - `depth.png` still smears Lemon's near depth onto the arrow pixels beside the ears. Outside the mask, where `depth.png` is much nearer than `bg_depth.png`, keep the plate depth. Otherwise a sliver of the shaft renders on the ear.
+  - The shaft between the ears is background. If those blue-gray pixels stay in the mask, flattening the face pulls the arrow forward onto the skull. Punch that shaft out of the mask (`u: 0.546..0.601, v: 0.495..0.543`), strip cool silver/sky rim pixels along the ear perimeter (`v < 0.548`), and keep only the largest connected component before building.
+  - `depth.png` still smears Lemon's near depth onto the arrow pixels beside/between the ears. Outside the mask in `u: 0.42..0.68, v: 0.47..0.60`, where `depth.png > bg_depth.png + 12`, clamp back to `bg_depth.png` so no sliver of the shaft renders on the ear.
   - The opposite also happens: the outer pixels of the ears are far behind the skull in `depth.png`. Orbiting shows that rim as a sliver on the arrow. Lift mask pixels within 6px of the edge up to the nearby interior depth before building.
 - **Inpainting (`inpaint_subject.mjs`)**:
   - Use `--seed sources/bg_plate_raw.jpg` with a `--remove-only-masks` patch over the chopped dark grass blob on the left (`u: 0.08..0.235, v: 0.645..0.725`).
