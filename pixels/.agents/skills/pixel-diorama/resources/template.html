@@ -883,7 +883,9 @@
         const wz = zGrid[i];
         const pScale = (CAM_Z0 - wz) / CAM_Z0;
         const ov = hasDepthMap
-          ? continuousOverlap(zGrid, lIdx, x, y, wz, getVoxelDepth(meta))
+          ? (!meta.isHero && bgDepthGrid
+              ? continuousOverlap(bgDepthGrid, null, x, y, wz, getVoxelDepth(meta))
+              : continuousOverlap(zGrid, lIdx, x, y, wz, getVoxelDepth(meta)))
           : slopedOverlap(meta, x, y, wz, getVoxelDepth(meta));
         let depth = ov.depth;
 

@@ -220,8 +220,8 @@ node "<skill-dir>/scripts/render_orbit_sheet.mjs" \
 
 Visually inspect all three PNG sheets with your image-viewing tool:
 - **`preview_orbits_hero.png` & `preview_orbits.png`**: check every outer-column and outer-row tile for bad masks, stuck background slivers (e.g., poles/arrows/railings clinging to ears, fur, or hair), floating rim fragments, or depth smears.
-- **`preview_orbits_nosubj.png`**: check behind-subject background inpainting across all 9 angles for magenta holes, dark seams, blurred blobs, or misaligned `bg_depth.png` surfaces.
-- If any angle shows a mask sliver or inpainting defect, fix `mask_*.png` / `depth.png` / `bg_plate.jpg` / `scene-spec.json`, rebuild Steps 3–4b, and re-inspect all 9 angles until clean.
+- **`preview_orbits_nosubj.png`**: check behind-subject background inpainting across all 9 angles for magenta holes, dark seams, blurred blobs, misaligned `bg_depth.png` surfaces, **background depth cracks** along the hero silhouette (use `--highlight-cracks` if needed to spot interior void cracks), and **subject stroke/outline leaks** (e.g., dark leg/body outlines, hair curls, or hood rims) left behind in `bg_plate.jpg` or outside `mask_*.png` and exposed when orbiting.
+- If any angle shows a mask sliver, background crack, or outline leak, fix `mask_*.png` / `depth.png` / `bg_plate.jpg` / `scene-spec.json`, rebuild Steps 3–4b, and re-inspect all 9 angles until clean.
 
 ### 5. Live WebGL Inspection & Tuning
 Verify the live rendered scene from every angle:

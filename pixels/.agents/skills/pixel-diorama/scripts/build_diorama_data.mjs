@@ -2237,8 +2237,13 @@ if (spec.depthMap?.image) {
     }
     bgDepthGrid = processDepthMap(rawBgDepth, bgLayers, bgRgbSrc);
     for (let i = 0; i < W * H; i++) {
-      if (plateRemovedFlag[layerGrid[i]]) {
-        bgDepthGrid[i] = Math.min(bgDepthGrid[i], Math.max(0, depthGrid[i] - 3));
+      const li = layerGrid[i];
+      if (plateRemovedFlag[li]) {
+        bgDepthGrid[i] = Math.min(bgDepthGrid[i], Math.max(0, depthGrid[i] - 1));
+      } else if (!isHeroFlag[li]) {
+        // Keep unmasked background surface depth unified with bg_depth.png so
+        // no depth cliff/crack forms along the hero silhouette when orbiting.
+        depthGrid[i] = bgDepthGrid[i];
       }
     }
   }

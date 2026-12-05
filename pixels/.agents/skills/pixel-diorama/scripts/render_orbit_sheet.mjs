@@ -290,7 +290,9 @@ function buildVoxels(VOXEL_DATA, hideSubject) {
       const wz = zGrid[i];
       const pScale = (CAM_Z0 - wz) / CAM_Z0;
       const ov = hasDepthMap
-        ? continuousOverlap(zGrid, lIdx, x, y, wz, getVoxelDepth(meta))
+        ? (!meta.isHero && bgDepthGrid
+            ? continuousOverlap(bgDepthGrid, null, x, y, wz, getVoxelDepth(meta))
+            : continuousOverlap(zGrid, lIdx, x, y, wz, getVoxelDepth(meta)))
         : slopedOverlap(meta, x, y, wz, getVoxelDepth(meta));
       let depth = ov.depth;
 
@@ -537,7 +539,40 @@ function rasterTri(rgb, zbuf, W, minX, maxX, minY, maxY, a, b, c, cr, cg, cb) {
   }
 }
 
-function renderTile(sceneData, az, pol, tileW, tileH, bgRgb, zoomTransform) {
+function countInteriorCracks(zbuf, rgb, W, H, highlightCracks) {
+  const rowMin = new Int32Array(H).fill(W);
+  const rowMax = new Int32Array(H).fill(-1);
+  const colMin = new Int32Array(W).fill(H);
+  const colMax = new Int32Array(W).fill(-1);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (zbuf[y * W + x] < Infinity) {
+        if (x < rowMin[y]) rowMin[y] = x;
+        if (x > rowMax[y]) rowMax[y] = x;
+        if (y < colMin[x]) colMin[x] = y;
+        if (y > colMax[x]) colMax[x] = y;
+      }
+    }
+  }
+  let cracks = 0;
+  for (let y = 1; y < H - 1; y++) {
+    if (rowMax[y] <= rowMin[y]) continue;
+    for (let x = rowMin[y] + 1; x < rowMax[y]; x++) {
+      const idx = y * W + x;
+      if (zbuf[idx] === Infinity && y > colMin[x] && y < colMax[x]) {
+        cracks++;
+        if (highlightCracks) {
+          rgb[idx * 3] = 255;
+          rgb[idx * 3 + 1] = 0;
+          rgb[idx * 3 + 2] = 255;
+        }
+      }
+    }
+  }
+  return cracks;
+}
+
+function renderTile(sceneData, az, pol, tileW, tileH, bgRgb, zoomTransform, highlightCracks) {
   const { CAM_Z0, voxels } = sceneData;
   const cam = makeCameraBasis(az, pol, CAM_Z0);
   const tanHalfY = Math.tan((35 * Math.PI / 180) * 0.5);
@@ -639,13 +674,14 @@ function renderTile(sceneData, az, pol, tileW, tileH, bgRgb, zoomTransform) {
     }
   }
 
-  return rgb;
+  const bgCrackPixels = countInteriorCracks(zbuf, rgb, tileW, tileH, highlightCracks);
+  return { rgb, bgCrackPixels };
 }
 
 function main() {
   const args = parseArgs(process.argv);
   if ((!args.html && !args.payload) || !args.out) {
-    console.error('Usage: node render_orbit_sheet.mjs (--html <index.html> | --payload <payload.json>) --out <out.png> [--tile-w 360] [--zoom-hero] [--hide-subject] [--az 0.135] [--pol 0.1508]');
+    console.error('Usage: node render_orbit_sheet.mjs (--html <index.html> | --payload <payload.json>) --out <out.png> [--tile-w 360] [--zoom-hero] [--hide-subject] [--highlight-cracks] [--az 0.135] [--pol 0.1508]');
     process.exit(1);
   }
 
@@ -681,10 +717,15 @@ function main() {
     sheetRgb[i * 3 + 2] = 44;
   }
 
+  const highlightCracks = !!args['highlight-cracks'];
+  let bgCrackPixels = 0;
   const t0 = Date.now();
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
-      const tileRgb = renderTile(sceneData, azVals[c], polVals[r], tileW, tileH, bgRgb, zoomTransform);
+      const { rgb: tileRgb, bgCrackPixels: tileCracks } = renderTile(
+        sceneData, azVals[c], polVals[r], tileW, tileH, bgRgb, zoomTransform, highlightCracks
+      );
+      bgCrackPixels += tileCracks;
       const ox = c * (tileW + gap);
       const oy = r * (tileH + gap);
       for (let y = 0; y < tileH; y++) {
@@ -704,6 +745,7 @@ function main() {
     sheet: [sheetW, sheetH],
     zoomHero,
     hideSubject,
+    bgCrackPixels,
     ms: Date.now() - t0,
   }));
 }
