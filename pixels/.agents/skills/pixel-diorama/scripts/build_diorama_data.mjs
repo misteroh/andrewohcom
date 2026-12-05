@@ -242,11 +242,37 @@ function medianCut(pixels, targetCount) {
   });
 }
 
+const specDir = path.dirname(path.resolve(args.spec));
+
+function decodeImageRgb(imgPath, targetW, targetH) {
+  const resolved = path.isAbsolute(imgPath) ? imgPath : path.resolve(specDir, imgPath);
+  const raw = execFileSync('ffmpeg', [
+    '-v', 'error',
+    '-i', resolved,
+    '-vf', `scale=${targetW}:${targetH}:flags=neighbor`,
+    '-f', 'rawvideo',
+    '-pix_fmt', 'rgb24',
+    'pipe:1',
+  ], { maxBuffer: 20 * 1024 * 1024 });
+  if (raw.length !== targetW * targetH * 3) {
+    throw new Error(`Expected ${targetW * targetH * 3} RGB bytes for ${resolved}, got ${raw.length}`);
+  }
+  return raw;
+}
+
 // 255 is reserved as the empty-index sentinel in fill grids, so a palette cannot use it.
 const totalPalette = Math.max(8, Math.min(255, spec.palette?.count ?? 255));
 const pinnedAccents = (spec.palette?.pinnedAccents ?? []).map(hexToRgb);
 const mainCount = Math.max(8, totalPalette - pinnedAccents.length);
-const mainColors = medianCut(allPixels.map((p) => [...p]), mainCount);
+const paletteSamples = allPixels.map((p) => [...p]);
+for (const l of (spec.layers ?? [])) {
+  if (!l?.plateImage) continue;
+  const raw = decodeImageRgb(l.plateImage, W, H);
+  for (let i = 0; i < W * H; i += 8) {
+    paletteSamples.push([raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2]]);
+  }
+}
+const mainColors = medianCut(paletteSamples, mainCount);
 const palette = [...pinnedAccents, ...mainColors];
 
 function colorDistSq(a, b) {
@@ -318,8 +344,6 @@ const layers = spec.layers ?? [
 if (layers.length > 4) {
   throw new Error(`Scene spec has ${layers.length} layers; maximum allowed is 4 (far background, 1–2 midground, hero/foreground).`);
 }
-
-const specDir = path.dirname(path.resolve(args.spec));
 
 function decodeMaskGray(imgPath, targetW, targetH) {
   const resolved = path.isAbsolute(imgPath) ? imgPath : path.resolve(specDir, imgPath);
@@ -442,14 +466,29 @@ for (let y = 0; y < H; y++) {
   }
 }
 
+const plateRemovedFlag = compiledLayers.map((l) => (
+  l.plateRemoved !== undefined ? !!l.plateRemoved : (!!l.isHero || l.cutout === true)
+));
+const touchedRemovedMask = new Uint8Array(W * H);
+for (let i = 0; i < W * H; i++) {
+  if (plateRemovedFlag[layerGrid[i]]) {
+    touchedRemovedMask[i] = 1;
+    continue;
+  }
+  for (const l of compiledLayers) {
+    if (!plateRemovedFlag[l.index]) continue;
+    if (l.maskData && l.maskData[i] >= 16) {
+      touchedRemovedMask[i] = 1;
+      break;
+    }
+  }
+}
+
 // 5a. Foreground cutout. With a background plate, hero membership inside each
 // hero layer's geometry comes from the art-vs-plate distance. Polygons stay
 // loose containers; color filters only choose which hero layer wins.
 const isHeroFlag = compiledLayers.map((l) => !!l.isHero);
 const usesCutout = compiledLayers.map((l) => l.cutout === true || (!!l.isHero && l.cutout !== false));
-const plateRemovedFlag = compiledLayers.map((l) => (
-  l.plateRemoved !== undefined ? !!l.plateRemoved : (!!l.isHero || l.cutout === true)
-));
 const defaultHeroLayer = compiledLayers.findIndex((l) => l.isHero);
 const bgCandidateLayers = compiledLayers.filter((l) => !l.isHero);
 const cutoutCfg = spec.cutout ?? {};
@@ -916,21 +955,6 @@ function nearestPaletteIdx(rgb) {
   return best;
 }
 
-function decodeImageRgb(imgPath, targetW, targetH) {
-  const raw = execFileSync('ffmpeg', [
-    '-v', 'error',
-    '-i', imgPath,
-    '-vf', `scale=${targetW}:${targetH}:flags=neighbor`,
-    '-f', 'rawvideo',
-    '-pix_fmt', 'rgb24',
-    'pipe:1',
-  ], { maxBuffer: 20 * 1024 * 1024 });
-  if (raw.length !== targetW * targetH * 3) {
-    throw new Error(`Expected ${targetW * targetH * 3} RGB bytes for ${imgPath}, got ${raw.length}`);
-  }
-  return raw;
-}
-
 const usePlateFill = !!genBgRgb && spec.bgFill?.usePlate !== false;
 const plateFillRgb = new Array(W * H);
 const plateFillIdx = new Uint8Array(W * H);
@@ -997,7 +1021,7 @@ if (Array.isArray(spec.bgFill?.patches)) {
 
 const seamZones = (spec.bgFill?.shadowZones ?? []).map((z) => ({
   rect: z.rect ?? null,
-  poly: z.polygon ? compilePolygon(z.polygon) : null,
+  poly: z.polygon ? expandPolygon(z.polygon) : null,
 }));
 
 function inShadowZone(x, y) {
@@ -1011,7 +1035,21 @@ function inShadowZone(x, y) {
 
 let seamCleaned = 0;
 if (usePlateFill) {
-  const seamCleanPx = spec.bgFill?.seamCleanPx ?? 3;
+  // Replace demoted or subpixel-mask-edge removed-layer pixels on deeper layers
+  // directly with the clean plate so no hero outline or dark rim strands on L0/L1.
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (plateRemovedFlag[layerGrid[i]] || !touchedRemovedMask[i]) continue;
+      if (plateFillIdx[i] === 255 || !plateFillRgb[i]) continue;
+      if (inShadowZone(x, y)) continue;
+      idxGrid[i] = plateFillIdx[i];
+      allPixels[i] = plateFillRgb[i];
+      seamCleaned++;
+    }
+  }
+
+  const seamCleanPx = spec.bgFill?.seamCleanPx ?? 4;
   if (seamCleanPx > 0) {
     const distRem = new Int16Array(W * H);
     distRem.fill(-1);
@@ -1046,8 +1084,10 @@ if (usePlateFill) {
         if (distRem[i] < 1 || distRem[i] > seamCleanPx) continue;
         if (plateFillIdx[i] === 255 || !plateFillRgb[i]) continue;
         if (inShadowZone(x, y)) continue;
-        const thresh = distRem[i] <= 2 ? 80 : 160;
-        if (colorDistSq(allPixels[i], plateFillRgb[i]) > thresh) {
+        const thresh = distRem[i] <= 2 ? 65 : 140;
+        const artL = lum(allPixels[i]);
+        const plateL = lum(plateFillRgb[i]);
+        if (colorDistSq(allPixels[i], plateFillRgb[i]) > thresh || (plateL - artL > 16 && artL < 78)) {
           idxGrid[i] = plateFillIdx[i];
           allPixels[i] = plateFillRgb[i];
           seamCleaned++;
@@ -1267,6 +1307,130 @@ for (let y = 0; y < H; y++) {
   }
 }
 
+// Occluded interior dark-halo guard: repair dark rim artifacts baked inside the plate
+// right along the inner boundary of revealPlate when both exterior and deeper interior
+// pixels on the same layer are substantially brighter.
+if (usePlateFill) {
+  const distInReveal = new Int16Array(W * H).fill(-1);
+  const distOutReveal = new Int16Array(W * H).fill(-1);
+  const qIn = [];
+  const qOut = [];
+  for (let i = 0; i < W * H; i++) {
+    if (!revealPlate[i]) {
+      distInReveal[i] = 0;
+      qIn.push(i);
+    } else {
+      distOutReveal[i] = 0;
+      qOut.push(i);
+    }
+  }
+  for (let qh = 0; qh < qIn.length; qh++) {
+    const cur = qIn[qh];
+    const nd = distInReveal[cur] + 1;
+    if (nd > 7) continue;
+    const cx = cur % W;
+    const cy = (cur - cx) / W;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+      const ni = ny * W + nx;
+      if (distInReveal[ni] === -1) {
+        distInReveal[ni] = nd;
+        qIn.push(ni);
+      }
+    }
+  }
+  for (let qh = 0; qh < qOut.length; qh++) {
+    const cur = qOut[qh];
+    const nd = distOutReveal[cur] + 1;
+    if (nd > 8) continue;
+    const cx = cur % W;
+    const cy = (cur - cx) / W;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+      const ni = ny * W + nx;
+      if (distOutReveal[ni] === -1) {
+        distOutReveal[ni] = nd;
+        qOut.push(ni);
+      }
+    }
+  }
+
+  const repairedIdx = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (!revealPlate[i] || distInReveal[i] < 1 || distInReveal[i] > 5) continue;
+      if (!plateFillRgb[i] || plateFillIdx[i] === 255) continue;
+      const myL = lum(plateFillRgb[i]);
+      if (myL >= 65) continue;
+      const targetL = noSubjLayerGrid[i];
+      if (targetL === 255) continue;
+
+      const extLums = [];
+      const intLums = [];
+      let bestCand = -1;
+      let bestCandD2 = Infinity;
+      for (let dy = -12; dy <= 12; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= H) continue;
+        for (let dx = -12; dx <= 12; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= W) continue;
+          const ni = ny * W + nx;
+          if (noSubjLayerGrid[ni] !== targetL) continue;
+          if (!revealPlate[ni] && distOutReveal[ni] >= 3 && distOutReveal[ni] <= 8) {
+            extLums.push(lum(allPixels[ni]));
+          } else if (revealPlate[ni] && distInReveal[ni] >= 6 && plateFillRgb[ni]) {
+            intLums.push(lum(plateFillRgb[ni]));
+          }
+        }
+      }
+      if (extLums.length < 4 || intLums.length < 4) continue;
+      extLums.sort((a, b) => a - b);
+      intLums.sort((a, b) => a - b);
+      const extMed = extLums[Math.floor(extLums.length / 2)];
+      const intMed = intLums[Math.floor(intLums.length / 2)];
+      if (myL >= extMed - 30 || myL >= intMed - 30) continue;
+
+      const minCleanL = Math.min(extMed, intMed) - 18;
+      for (let dy = -12; dy <= 12; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= H) continue;
+        for (let dx = -12; dx <= 12; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= W) continue;
+          const ni = ny * W + nx;
+          if (noSubjLayerGrid[ni] !== targetL) continue;
+          const isExtClean = !revealPlate[ni] && distOutReveal[ni] >= 3 && distOutReveal[ni] <= 8;
+          const isIntClean = revealPlate[ni] && distInReveal[ni] >= 6 && plateFillRgb[ni];
+          if (!isExtClean && !isIntClean) continue;
+          const cRgb = isIntClean ? plateFillRgb[ni] : allPixels[ni];
+          if (lum(cRgb) < minCleanL) continue;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestCandD2) {
+            bestCandD2 = d2;
+            bestCand = ni;
+          }
+        }
+      }
+      if (bestCand >= 0) {
+        const isInt = revealPlate[bestCand];
+        repairedIdx.push([i, isInt ? plateFillRgb[bestCand] : allPixels[bestCand], isInt ? plateFillIdx[bestCand] : idxGrid[bestCand]]);
+      }
+    }
+  }
+  for (const [i, cRgb, cIdx] of repairedIdx) {
+    plateFillRgb[i] = cRgb;
+    plateFillIdx[i] = cIdx;
+    noSubjIdxGrid[i] = cIdx;
+    plateRepaired++;
+  }
+}
+
 const bgFillGrid = new Uint8Array(W * H);
 const bgFillLayerGrid = new Uint8Array(W * H);
 bgFillGrid.fill(255);
@@ -1343,7 +1507,7 @@ function pickNearestUnoccluded(x, y, maxRadius = 40) {
 for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) {
     const i = y * W + x;
-    if (!isHeroFlag[layerGrid[i]] && !attachGrid[i]) continue;
+    if (!isHeroFlag[layerGrid[i]] && !plateRemovedFlag[layerGrid[i]] && !attachGrid[i]) continue;
 
     if (noSubjIdxGrid[i] !== 255 && noSubjLayerGrid[i] !== 255) {
       bgFillGrid[i] = noSubjIdxGrid[i];
@@ -1401,10 +1565,24 @@ for (let y = 0; y < H; y++) {
   }
 }
 
+const layerPlateAssets = new Map();
+for (const l of compiledLayers) {
+  if (!l.plateImage) continue;
+  const raw = decodeImageRgb(l.plateImage, W, H);
+  const rgbArr = new Array(W * H);
+  for (let i = 0; i < W * H; i++) rgbArr[i] = [raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2]];
+  layerPlateAssets.set(l.index, {
+    rgb: rgbArr,
+    idx: quantizeRgbBuffer(raw),
+    depthImage: l.depthImage ?? null,
+  });
+}
+
 // 6b. Synthesize Multi-Layer Occluded Fill (extraBgLayers) behind midground & background layers
 const extraBgRaw = [];
 const enableAutoMultiLayer = Array.isArray(spec.bgFill?.extraLayers) ||
-  (spec.bgFill?.autoMultiLayer !== false && bgCandidateLayers.length >= 2);
+  (spec.bgFill?.autoMultiLayer !== false && bgCandidateLayers.length >= 2) ||
+  layerPlateAssets.size > 0;
 
 if (enableAutoMultiLayer) {
   const layerCounts = new Int32Array(compiledLayers.length);
@@ -1574,11 +1752,12 @@ if (enableAutoMultiLayer) {
       }
     }
 
-    // 4. Emit plate-revealed fill directly for removed layers on li, and reflected interior fill behind unremoved closer layers
+    // 4. Emit plate-revealed fill directly for removed layers on li, and plateImage or reflected interior fill behind unremoved closer layers
     const arr = new Uint8Array(W * H);
     arr.fill(255);
     let filledCount = 0;
     const span = 14;
+    const lpAsset = layerPlateAssets.get(li);
 
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
@@ -1595,23 +1774,32 @@ if (enableAutoMultiLayer) {
           if (noSubjLayerGrid[i] < li) {
             continue;
           }
-          // noSubjLayerGrid[i] > li (a remaining closer layer like L1 behind removed hero/frame): fill li underneath via Chamfer
+          // noSubjLayerGrid[i] > li (a remaining closer layer like L1 behind removed hero/frame): fill li underneath
         }
 
         if (x < x0 || x > x1 || y < y0 || y > y1) continue;
         if (reach && !reach[i]) continue;
+        if (lpAsset) {
+          arr[i] = lpAsset.idx[i];
+          filledCount++;
+          continue;
+        }
         const sx = srcX[i];
         const sy = srcY[i];
         if (sx < 0 || sy < 0) continue;
         const dx = x - sx;
         const dy = y - sy;
-        const mx = sx - Math.sign(dx) * (Math.abs(dx) % span);
-        const my = sy - Math.sign(dy) * (Math.abs(dy) % span);
         let candIdx;
-        if (mx >= 0 && mx < W && my >= 0 && my < H && cleanSeed[my * W + mx] === 1) {
-          candIdx = noSubjIdxGrid[my * W + mx];
-        } else {
+        if (Math.abs(dx) <= 16 && Math.abs(dy) <= 4) {
           candIdx = noSubjIdxGrid[sy * W + sx];
+        } else {
+          const mx = sx - Math.sign(dx) * (Math.abs(dx) % span);
+          const my = sy - Math.sign(dy) * (Math.abs(dy) % span);
+          if (mx >= 0 && mx < W && my >= 0 && my < H && cleanSeed[my * W + mx] === 1) {
+            candIdx = noSubjIdxGrid[my * W + mx];
+          } else {
+            candIdx = noSubjIdxGrid[sy * W + sx];
+          }
         }
         arr[i] = candIdx;
         filledCount++;
@@ -1619,7 +1807,7 @@ if (enableAutoMultiLayer) {
     }
 
     if (filledCount > 0) {
-      extraBgRaw.push({ layerIdx: li, arr, count: filledCount });
+      extraBgRaw.push({ layerIdx: li, arr, count: filledCount, depthGrid: null });
     }
   }
 
@@ -1864,7 +2052,7 @@ if (spec.depthMap?.image) {
               distFromDeeper[i] = 1;
               qDeeper.push(i);
             }
-            if (li === 0 && nli > 0 && distFromCloser[i] === -1) {
+            if (nli > li && distFromCloser[i] === -1) {
               distFromCloser[i] = 1;
               qCloser.push(i);
             }
@@ -1901,7 +2089,7 @@ if (spec.depthMap?.image) {
           const ny = cy + dy;
           if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
           const ni = ny * W + nx;
-          if (refLayers[ni] === 0 && distFromCloser[ni] === -1) {
+          if (refLayers[ni] === refLayers[cur] && distFromCloser[ni] === -1) {
             distFromCloser[ni] = nd;
             qCloser.push(ni);
           }
@@ -1949,8 +2137,8 @@ if (spec.depthMap?.image) {
             if (targetDepth !== null && norm[i] < targetDepth - 0.008) {
               repaired[i] = targetDepth;
             }
-          } else if (li === 0 && distFromCloser[i] !== -1 && distFromCloser[i] <= rimRepairPx) {
-            const cSearchR = rimRepairPx + 3;
+          } else if (distFromCloser[i] !== -1 && distFromCloser[i] <= rimRepairPx) {
+            const cSearchR = rimRepairPx + 10;
             let wSum = 0;
             let dSum = 0;
             for (let dy = -cSearchR; dy <= cSearchR; dy++) {
@@ -1961,7 +2149,7 @@ if (spec.depthMap?.image) {
                 const nx = x + dx;
                 if (nx < 0 || nx >= W) continue;
                 const ni = ny * W + nx;
-                if (refLayers[ni] !== 0) continue;
+                if (refLayers[ni] !== li) continue;
                 const nd = distFromCloser[ni];
                 if (nd === -1 || nd > rimRepairPx) {
                   const w = 1 / (dx * dx + dy * dy);
@@ -2031,6 +2219,21 @@ if (spec.depthMap?.image) {
       bgRgbSrc[i] = genBgRgb ? genBgRgb[i] : allPixels[i];
     }
     bgDepthGrid = processDepthMap(rawBgDepth, bgLayers, bgRgbSrc);
+  }
+
+  for (const entry of extraBgRaw) {
+    const lpAsset = layerPlateAssets.get(entry.layerIdx);
+    if (!lpAsset?.depthImage) continue;
+    const rawLayerDepth = decodeMaskGray(lpAsset.depthImage, W, H);
+    const uniformLayer = new Uint8Array(W * H);
+    uniformLayer.fill(entry.layerIdx);
+    entry.depthGrid = processDepthMap(rawLayerDepth, uniformLayer, lpAsset.rgb);
+    for (let i = 0; i < W * H; i++) {
+      if (layerGrid[i] === entry.layerIdx) depthGrid[i] = entry.depthGrid[i];
+      if (bgDepthGrid && (noSubjLayerGrid[i] !== 255 ? noSubjLayerGrid[i] : layerGrid[i]) === entry.layerIdx) {
+        bgDepthGrid[i] = entry.depthGrid[i];
+      }
+    }
   }
 
   depthMeta = {
@@ -2108,9 +2311,10 @@ function rleEncode(arr) {
   return Buffer.from(out).toString('base64');
 }
 
-const layerMeta = compiledLayers.map((l) => ({
+const layerMeta = compiledLayers.map((l, idx) => ({
   id: l.id,
   isHero: !!l.isHero,
+  plateRemoved: plateRemovedFlag[idx],
   z: l.z ?? 0,
   depth: l.depth ?? (l.isHero ? 0.28 : 0.5),
   metallic: !!l.metallic,
@@ -2121,6 +2325,7 @@ const layerMeta = compiledLayers.map((l) => ({
 const extraBgLayers = extraBgRaw.map((e) => ({
   layerIdx: e.layerIdx,
   rle: rleEncode(e.arr),
+  depthRle: e.depthGrid ? rleEncode(e.depthGrid) : null,
 }));
 const extraBgVoxels = extraBgRaw.reduce((acc, e) => acc + e.count, 0);
 

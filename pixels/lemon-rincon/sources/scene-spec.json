@@ -56,6 +56,11 @@
     }
   ],
   "bgFill": {
+    "shadowZones": [
+      {
+        "rect": [0.10, 0.76, 0.58, 0.91]
+      }
+    ],
     "regions": [
       {
         "vMin": 0,

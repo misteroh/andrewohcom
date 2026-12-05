@@ -38,6 +38,8 @@
       "isHero": false,
       "z": -2.55,
       "depth": 0.5,
+      "plateImage": "backdrop_plate.jpg",
+      "depthImage": "backdrop_depth.png",
       "rect": [
         0,
         0,
@@ -46,20 +48,30 @@
       ]
     },
     {
+      "id": "balcony_midground",
+      "isHero": false,
+      "z": -0.65,
+      "depth": 0.34,
+      "maskImage": "mask_midground.png",
+      "maskThreshold": 128,
+      "minComponentPx": 8
+    },
+    {
       "id": "lemon_and_chairs",
       "isHero": true,
       "plateRemoved": true,
-      "z": -0.35,
+      "z": -0.25,
       "depth": 0.32,
       "maskImage": "mask_hero.png",
-      "maskThreshold": 128
+      "maskThreshold": 128,
+      "minComponentPx": 10
     },
     {
       "id": "door_frame",
       "isHero": false,
       "plateRemoved": true,
-      "cutout": true,
-      "z": 0.22,
+      "cutout": false,
+      "z": 0.24,
       "depth": 0.28,
       "maskImage": "mask_door.png",
       "maskThreshold": 128

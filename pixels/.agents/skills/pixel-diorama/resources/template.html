@@ -992,15 +992,29 @@
       const eGrid = decodeRle(entry.rle, W * H);
       const eMeta = metaList[entry.layerIdx] || metaList[0];
       const eBaseDepth = Math.max(getVoxelDepth(eMeta), 0.08 * (PIXEL_SIZE / 0.04));
+      const eDepthBytes = hasDepthMap && entry.depthRle ? decodeRle(entry.depthRle, W * H) : null;
+      const eDepthGrid = eDepthBytes ? new Float32Array(W * H) : null;
+      if (eDepthGrid) {
+        for (let i = 0; i < W * H; i++) eDepthGrid[i] = depthByteToScaledZ(eDepthBytes[i]);
+      }
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const i = y * W + x;
           const idx = eGrid[i];
           if (idx === 255) continue;
-          const surfaceBgLayer = metaList[layerGrid[i]]?.isHero ? bgFillLayerGrid[i] : layerGrid[i];
+          const lMeta = metaList[layerGrid[i]];
+          const surfaceBgLayer = (lMeta?.isHero || lMeta?.plateRemoved) ? bgFillLayerGrid[i] : layerGrid[i];
           let wz;
           let eov;
-          if (hasDepthMap && bgDepthGrid) {
+          if (eDepthGrid) {
+            const closerZ = (entry.layerIdx < surfaceBgLayer && bgDepthGrid)
+              ? Math.min(zGrid[i], bgDepthGrid[i])
+              : zGrid[i];
+            wz = entry.layerIdx < surfaceBgLayer
+              ? Math.min(eDepthGrid[i], closerZ - 0.06)
+              : eDepthGrid[i];
+            eov = continuousOverlap(eDepthGrid, null, x, y, wz, eBaseDepth);
+          } else if (hasDepthMap && bgDepthGrid) {
             if (entry.layerIdx === surfaceBgLayer) {
               wz = bgDepthGrid[i];
               eov = continuousOverlap(bgDepthGrid, null, x, y, wz, eBaseDepth);
