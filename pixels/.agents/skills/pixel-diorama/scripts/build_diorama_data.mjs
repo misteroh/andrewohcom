@@ -1103,9 +1103,6 @@ if (usePlateFill) {
           }
           if (adjRemoved >= 0) {
             layerGrid[i] = adjRemoved;
-            noSubjLayerGrid[i] = pickPlateBgLayer(x, y, plateFillRgb[i], adjRemoved);
-            noSubjIdxGrid[i] = plateFillIdx[i];
-            revealPlate[i] = 1;
             seamCleaned++;
           }
         }
