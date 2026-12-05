@@ -1,0 +1,11 @@
+# Rincon Park Frenchie (`lemon-rincon`) — Pipeline Notes
+
+- **Hero mask (`sources/mask_hero.png`)**:
+  - Keep `mask_hero.png` restricted to **Lemon only** (`v: 0.50..0.85`). Do **not** use raw `mask_rmbg.png` directly, as it merges Cupid's Span (the giant red/silver arrow) onto Lemon's head.
+- **Inpainting (`inpaint_subject.mjs`)**:
+  - Use `--seed sources/bg_plate_raw.jpg` with a `--remove-only-masks` patch over the chopped dark grass blob on the left (`u: 0.08..0.235, v: 0.645..0.725`).
+- **Shadows & Grounding**:
+  - Keep `bgFill.shadowZones` (`rect: [0.10, 0.76, 0.58, 0.91]`) so Lemon's cast grass shadow attaches cleanly and disappears in `?hideSubject=1`.
+  - Keep `breathing.amplitude: 0` so Lemon's paws stay planted on the lawn.
+- **Blinks**:
+  - Sample `lidSample` / `shadowSample` on the dark brown/charcoal eyelid fur (`[0.5281, 0.5667]` / `[0.5344, 0.5771]` and `[0.5875, 0.5792]`), **not** the bright cream/tan muzzle fur.

@@ -31,10 +31,13 @@ Keep scene folder slugs and thumbnail filenames concise by omitting the word `di
 - `sources/bg_depth.png` — aligned Depth Anything V2 map for `bg_plate.jpg` (linear-fitted on unmasked background pixels)
 - `sources/mask_*.png` — SlimSAM / RMBG-1.4 instance masks for hero, furniture, or framing layers
 - `sources/scene-spec.json` — declarative depth, palette, ML mask/depthMap, and effects spec
+- `NOTES.md` — diorama-specific instructions, mask/layer gotchas, and QA notes for re-running the pipeline
 
 ## Workflow
 
-### 1. Analyze the Reference Photo
+### 1. Analyze the Reference Photo (and Read `NOTES.md`)
+If `<target-dir>/NOTES.md` already exists, read it first before making any changes. When creating a new diorama (or after solving a scene-specific issue), write/update `<target-dir>/NOTES.md` with any scene-specific rules (crowded backgrounds, open-frame furniture, porous railings, grounded paws, or special blink/effect sampling).
+
 Inspect the uploaded/target photo with your image-viewing tool and note:
 - **Aspect ratio & framing** (3:2 landscape, 2:3 portrait, 1:1 square — `build_diorama_data.mjs` auto-picks multiples of 8 near ~153,600 pixels, e.g. `480 × 320`, `320 × 480`, or `384 × 384`, if `grid.width`/`grid.height` are omitted).
 - **Subject & depth layers (3–4 layers max — SNES Shadow-Box Rule):** Design every diorama around **3 or at most 4 depth layers** (enforced by `build_diorama_data.mjs`):
