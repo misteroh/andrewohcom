@@ -1,0 +1,222 @@
+{
+  "title": "Park Zoomies Lemon",
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255,
+    "pinnedAccents": [
+      "#e67c8a",
+      "#c42828",
+      "#f6f0e4",
+      "#d0b494",
+      "#1a1210",
+      "#5b7f36"
+    ]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.6,
+    "zNear": 0.28,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32,
+    "heroFlatten": 0.72
+  },
+  "cutout": {
+    "enabled": false
+  },
+  "layers": [
+    {
+      "id": "park_lawn",
+      "isHero": false,
+      "z": -2.6,
+      "depth": 0.5,
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "lemon",
+      "isHero": true,
+      "plateRemoved": true,
+      "z": -0.1,
+      "depth": 0.3,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128
+    }
+  ],
+  "bgFill": {
+    "shadowZones": [
+      {
+        "rect": [
+          0.1,
+          0.65,
+          0.56,
+          0.89
+        ]
+      }
+    ],
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 1,
+        "layerId": "park_lawn",
+        "mode": "nearest",
+        "maxSearchPx": 36
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1
+    },
+    "motes": {
+      "count": 16,
+      "colorA": "#fff2b8",
+      "colorB": "#d8f0ff",
+      "zMin": -1.8,
+      "zMax": 0.05
+    },
+    "blinks": [
+      {
+        "rect": [
+          0.3077,
+          0.4694,
+          0.3317,
+          0.4745
+        ],
+        "lidSample": [
+          0.32,
+          0.4694
+        ],
+        "shadowSample": [
+          0.32,
+          0.4723
+        ],
+        "lashHex": "#161418",
+        "lashRowOffset": 2,
+        "layerId": "lemon",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.14
+      },
+      {
+        "rect": [
+          0.5373,
+          0.4702,
+          0.5649,
+          0.4745
+        ],
+        "lidSample": [
+          0.552,
+          0.4702
+        ],
+        "shadowSample": [
+          0.552,
+          0.4726
+        ],
+        "lashHex": "#161418",
+        "lashRowOffset": 2,
+        "layerId": "lemon",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.14
+      }
+    ],
+    "sparkles": [
+      {
+        "pos": [
+          0.3714,
+          0.5816
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 0
+      },
+      {
+        "pos": [
+          0.4808,
+          0.585
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 1.7
+      },
+      {
+        "pos": [
+          0.5373,
+          0.5714
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 3.4
+      },
+      {
+        "pos": [
+          0.4399,
+          0.6633
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 5.1
+      }
+    ]
+  },
+  "ui": {
+    "frontLabel": "Portrait",
+    "bgColor": "#0c100e",
+    "fogColor": "#101713"
+  },
+  "lighting": {
+    "ambientColor": "#fffaf2",
+    "ambientIntensity": 2.4,
+    "keyColor": "#ffeed2",
+    "keyIntensity": 0.72
+  },
+  "presets": {
+    "portrait": {
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "tilt": {
+      "pos": [
+        1.05,
+        0.24,
+        9.1
+      ],
+      "target": [
+        0,
+        0,
+        -0.4
+      ]
+    },
+    "wide": {
+      "pos": [
+        -1.15,
+        0.34,
+        11.4
+      ],
+      "target": [
+        0.08,
+        0,
+        -0.75
+      ]
+    }
+  }
+}

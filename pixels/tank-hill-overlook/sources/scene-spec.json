@@ -1,0 +1,99 @@
+{
+  "title": "Tank Hill Overlook",
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255,
+    "pinnedAccents": [
+      "#c89438",
+      "#b82824",
+      "#e89c88",
+      "#c45834",
+      "#b89c4c",
+      "#1c1816"
+    ]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.65,
+    "zNear": 0.28,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32,
+    "heroFlatten": 0.6
+  },
+  "cutout": {
+    "enabled": false
+  },
+  "layers": [
+    {
+      "id": "city_hillside",
+      "isHero": false,
+      "z": -2.6,
+      "depth": 0.5,
+      "rect": [0, 0, 1, 1]
+    },
+    {
+      "id": "couple",
+      "isHero": true,
+      "plateRemoved": true,
+      "z": -0.1,
+      "depth": 0.28,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128
+    }
+  ],
+  "bgFill": {
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 1,
+        "layerId": "city_hillside",
+        "mode": "nearest",
+        "maxSearchPx": 40
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1
+    },
+    "motes": {
+      "count": 16,
+      "colorA": "#ffdfa8",
+      "colorB": "#f7c8b8",
+      "zMin": -2.1,
+      "zMax": -0.25
+    }
+  },
+  "ui": {
+    "frontLabel": "Overlook",
+    "bgColor": "#0e0c12",
+    "fogColor": "#15111a"
+  },
+  "lighting": {
+    "ambientColor": "#fff3e8",
+    "ambientIntensity": 2.34,
+    "keyColor": "#ffd6a8",
+    "keyIntensity": 0.66
+  },
+  "presets": {
+    "portrait": {
+      "pos": [0, 0, 9.85],
+      "target": [0, 0, 0]
+    },
+    "tilt": {
+      "pos": [1.05, 0.24, 9.2],
+      "target": [0, 0, -0.45]
+    },
+    "wide": {
+      "pos": [-1.15, 0.34, 11.6],
+      "target": [0.1, 0, -0.8]
+    }
+  }
+}
