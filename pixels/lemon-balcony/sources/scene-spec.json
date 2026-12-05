@@ -133,6 +133,30 @@
       "zMin": -2,
       "zMax": -0.2
     },
+    "blinks": [
+      {
+        "rect": [0.4639, 0.4402, 0.4784, 0.4484],
+        "lidSample": [0.4712, 0.4348],
+        "shadowSample": [0.4712, 0.4348],
+        "lashHex": "#120d10",
+        "lashRowOffset": 2,
+        "layerId": "lemon_and_chairs",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.18
+      },
+      {
+        "rect": [0.5072, 0.4429, 0.5192, 0.4511],
+        "lidSample": [0.5168, 0.4402],
+        "shadowSample": [0.5168, 0.4402],
+        "lashHex": "#120d10",
+        "lashRowOffset": 2,
+        "layerId": "lemon_and_chairs",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.18
+      }
+    ],
     "sparkles": [
       {
         "pos": [
