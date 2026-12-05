@@ -73,17 +73,17 @@
     },
     "bokehLights": {
       "autoDetectRect": [
-        0.55,
+        0.48,
         0,
         1,
-        0.28
+        0.42
       ],
-      "minLum": 220,
-      "minSpacingPx": 8,
+      "minLum": 195,
+      "minSpacingPx": 6,
       "layerId": "bistro_backdrop",
       "color": "#ffd792",
-      "baseScale": 0.6,
-      "opacity": 0.34
+      "baseScale": 0.95,
+      "opacity": 0.48
     },
     "motes": {
       "count": 18,
@@ -143,6 +143,42 @@
         "z": 0.08,
         "color": "#fff6d8",
         "phase": 5.1
+      },
+      {
+        "pos": [
+          0.785,
+          0.595
+        ],
+        "z": -1.1,
+        "color": "#ffe29a",
+        "phase": 0.6
+      },
+      {
+        "pos": [
+          0.772,
+          0.618
+        ],
+        "z": -1.1,
+        "color": "#fff6d8",
+        "phase": 2.2
+      },
+      {
+        "pos": [
+          0.795,
+          0.630
+        ],
+        "z": -1.1,
+        "color": "#ffcf70",
+        "phase": 3.9
+      },
+      {
+        "pos": [
+          0.780,
+          0.575
+        ],
+        "z": -1.1,
+        "color": "#fff6d8",
+        "phase": 5.4
       }
     ]
   },
