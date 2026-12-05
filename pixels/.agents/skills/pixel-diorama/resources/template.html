@@ -574,11 +574,14 @@
 
     function continuousOverlap(grid, layerMatch, x, y, wz, baseDepth) {
       let maxDz = 0;
+      const isHeroLayer = layerMatch !== null && !!metaList[layerMatch]?.isHero;
+      const maxBridgeDz = isHeroLayer ? 0.45 : 0.20;
+      const maxDepthCap = isHeroLayer ? 0.48 : 0.28;
       const checkNbr = (nx, ny) => {
         const ni = ny * W + nx;
         if (layerMatch !== null && layerGrid[ni] !== layerMatch) return;
         const dz = wz - grid[ni];
-        if (dz > 0 && dz <= 0.20 && dz > maxDz) maxDz = dz;
+        if (dz > 0 && dz <= maxBridgeDz && dz > maxDz) maxDz = dz;
       };
       if (x > 0) checkNbr(x - 1, y);
       if (x + 1 < W) checkNbr(x + 1, y);
@@ -588,7 +591,7 @@
       const maxRadialSep = Math.max(Math.abs(toWorldX(x)), Math.abs(toWorldY(y))) * maxDz / CAM_Z0;
       const denom = Math.max(1e-4, PIXEL_SIZE * ((CAM_Z0 - wz) / CAM_Z0));
       return {
-        depth: Math.max(baseDepth, Math.min(0.28, maxDz + 0.048)),
+        depth: Math.max(baseDepth, Math.min(maxDepthCap, maxDz + 0.048)),
         sMult: 1 + Math.min(0.22, maxRadialSep / denom),
       };
     }

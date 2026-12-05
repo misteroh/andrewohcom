@@ -23,8 +23,7 @@
     "levels": 95,
     "rimRepairPx": 3,
     "smoothRadius": 2,
-    "colorSigma": 32,
-    "heroFlatten": 0.45
+    "colorSigma": 32
   },
   "cutout": {
     "enabled": false,

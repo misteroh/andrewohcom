@@ -477,7 +477,7 @@ for (let i = 0; i < W * H; i++) {
   }
   for (const l of compiledLayers) {
     if (!plateRemovedFlag[l.index]) continue;
-    if (l.maskData && l.maskData[i] >= 16) {
+    if (l.maskData && l.maskData[i] >= 48) {
       touchedRemovedMask[i] = 1;
       break;
     }
@@ -1049,7 +1049,7 @@ if (usePlateFill) {
     }
   }
 
-  const seamCleanPx = spec.bgFill?.seamCleanPx ?? 4;
+  const seamCleanPx = spec.bgFill?.seamCleanPx ?? 2;
   if (seamCleanPx > 0) {
     const distRem = new Int16Array(W * H);
     distRem.fill(-1);
@@ -1084,10 +1084,9 @@ if (usePlateFill) {
         if (distRem[i] < 1 || distRem[i] > seamCleanPx) continue;
         if (plateFillIdx[i] === 255 || !plateFillRgb[i]) continue;
         if (inShadowZone(x, y)) continue;
-        const thresh = distRem[i] <= 2 ? 65 : 140;
         const artL = lum(allPixels[i]);
         const plateL = lum(plateFillRgb[i]);
-        if (colorDistSq(allPixels[i], plateFillRgb[i]) > thresh || (plateL - artL > 16 && artL < 78)) {
+        if (plateL - artL > 22 && artL < 65) {
           idxGrid[i] = plateFillIdx[i];
           allPixels[i] = plateFillRgb[i];
           seamCleaned++;
@@ -2032,7 +2031,7 @@ if (spec.depthMap?.image) {
     }
 
     if (rimRepairPx > 0) {
-      const maxRimW = Math.max(rimRepairPx, 7);
+      const maxRimW = Math.max(rimRepairPx, 5);
       const distFromDeeper = new Int16Array(W * H);
       const distFromCloser = new Int16Array(W * H);
       distFromDeeper.fill(-1);
@@ -2061,7 +2060,7 @@ if (spec.depthMap?.image) {
         }
       }
 
-      const maxBfs = maxRimW + 6;
+      const maxBfs = maxRimW + 4;
       for (let qh = 0; qh < qDeeper.length; qh++) {
         const cur = qDeeper[qh];
         const nd = distFromDeeper[cur] + 1;
@@ -2098,12 +2097,13 @@ if (spec.depthMap?.image) {
       }
 
       const repaired = new Float32Array(norm);
-      const searchR = rimRepairPx + 3;
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const i = y * W + x;
           const li = refLayers[i];
-          if (li > 0 && distFromDeeper[i] !== -1 && distFromDeeper[i] <= rimRepairPx) {
+          const effectiveRimPx = isHeroFlag[li] ? Math.max(rimRepairPx, 5) : rimRepairPx;
+          if (li > 0 && distFromDeeper[i] !== -1 && distFromDeeper[i] <= effectiveRimPx) {
+            const searchR = effectiveRimPx + 4;
             const myDist = distFromDeeper[i];
             let wSum = 0;
             let dSum = 0;
@@ -2118,10 +2118,10 @@ if (spec.depthMap?.image) {
                 const ni = ny * W + nx;
                 if (refLayers[ni] !== li) continue;
                 const nd = distFromDeeper[ni];
-                if (Math.abs(dx) <= 4 && Math.abs(dy) <= 4 && (nd === -1 || nd >= myDist)) {
+                if (Math.abs(dx) <= 5 && Math.abs(dy) <= 5 && (nd === -1 || nd >= myDist)) {
                   sameSamples.push(norm[ni]);
                 }
-                if (nd === -1 || nd > rimRepairPx) {
+                if (nd === -1 || nd > effectiveRimPx) {
                   const w = 1 / (dx * dx + dy * dy);
                   wSum += w;
                   dSum += w * norm[ni];
@@ -2133,7 +2133,7 @@ if (spec.depthMap?.image) {
               targetDepth = dSum / wSum;
             } else if (sameSamples.length >= 2) {
               sameSamples.sort((a, b) => a - b);
-              targetDepth = sameSamples[Math.min(sameSamples.length - 1, Math.floor(sameSamples.length * 0.85))];
+              targetDepth = sameSamples[Math.min(sameSamples.length - 1, Math.floor(sameSamples.length * 0.80))];
             }
             if (targetDepth !== null && norm[i] < targetDepth - 0.008) {
               repaired[i] = targetDepth;
@@ -2169,88 +2169,6 @@ if (spec.depthMap?.image) {
         }
       }
       norm.set(repaired);
-
-      // Geodesic interior-to-rim depth anchoring for closer layers (li > 0) so
-      // Depth Anything edge roll-off never tears rim voxels off the silhouette.
-      const anchor = new Float32Array(W * H).fill(-1);
-      const compSeen = new Uint8Array(W * H);
-      for (let start = 0; start < W * H; start++) {
-        const li = refLayers[start];
-        if (li <= 0 || compSeen[start]) continue;
-        const rimW = Math.max(rimRepairPx, isHeroFlag[li] ? 7 : 4);
-        const q = [start];
-        const comp = [];
-        const coreDepths = [];
-        const allDepths = [];
-        compSeen[start] = 1;
-        for (let qh = 0; qh < q.length; qh++) {
-          const cur = q[qh];
-          comp.push(cur);
-          allDepths.push(norm[cur]);
-          if (distFromDeeper[cur] === -1 || distFromDeeper[cur] > rimW) {
-            coreDepths.push(norm[cur]);
-          }
-          const cx = cur % W;
-          const cy = (cur - cx) / W;
-          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const nx = cx + dx;
-            const ny = cy + dy;
-            if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
-            const ni = ny * W + nx;
-            if (!compSeen[ni] && refLayers[ni] === li) {
-              compSeen[ni] = 1;
-              q.push(ni);
-            }
-          }
-        }
-        coreDepths.sort((a, b) => a - b);
-        allDepths.sort((a, b) => a - b);
-        const coreFloor = coreDepths.length >= 8
-          ? coreDepths[Math.floor(coreDepths.length * 0.30)]
-          : allDepths[Math.min(allDepths.length - 1, Math.floor(allDepths.length * 0.75))];
-        for (const cur of comp) {
-          if (distFromDeeper[cur] === -1 || distFromDeeper[cur] > rimW) {
-            anchor[cur] = Math.max(norm[cur], coreFloor);
-          }
-        }
-      }
-      for (let pass = 0; pass < 16; pass++) {
-        const nextAnchor = new Float32Array(anchor);
-        let updated = 0;
-        for (let y = 0; y < H; y++) {
-          for (let x = 0; x < W; x++) {
-            const i = y * W + x;
-            const li = refLayers[i];
-            if (li <= 0 || anchor[i] >= 0) continue;
-            let sum = 0;
-            let cnt = 0;
-            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-              const nx = x + dx;
-              const ny = y + dy;
-              if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
-              const ni = ny * W + nx;
-              if (refLayers[ni] === li && anchor[ni] >= 0) {
-                sum += anchor[ni];
-                cnt++;
-              }
-            }
-            if (cnt > 0) {
-              nextAnchor[i] = sum / cnt;
-              updated++;
-            }
-          }
-        }
-        anchor.set(nextAnchor);
-        if (updated === 0) break;
-      }
-      for (let i = 0; i < W * H; i++) {
-        const li = refLayers[i];
-        if (li <= 0 || anchor[i] < 0) continue;
-        const rimW = Math.max(rimRepairPx, isHeroFlag[li] ? 7 : 4);
-        if (distFromDeeper[i] !== -1 && distFromDeeper[i] <= rimW && norm[i] < anchor[i] - 0.015) {
-          norm[i] = anchor[i] - 0.015;
-        }
-      }
     }
 
     const out = new Uint8Array(W * H);
@@ -2288,42 +2206,6 @@ if (spec.depthMap?.image) {
       }
     }
 
-    // Intra-layer tear-free depth clamping (maxStep = 3 levels) on li > 0
-    for (let pass = 0; pass < 24; pass++) {
-      let changed = 0;
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          const i = y * W + x;
-          const li = refLayers[i];
-          if (li <= 0) continue;
-          if (x > 0 && refLayers[i - 1] === li && out[i] < out[i - 1] - 3) {
-            out[i] = out[i - 1] - 3;
-            changed++;
-          }
-          if (y > 0 && refLayers[i - W] === li && out[i] < out[i - W] - 3) {
-            out[i] = out[i - W] - 3;
-            changed++;
-          }
-        }
-      }
-      for (let y = H - 1; y >= 0; y--) {
-        for (let x = W - 1; x >= 0; x--) {
-          const i = y * W + x;
-          const li = refLayers[i];
-          if (li <= 0) continue;
-          if (x + 1 < W && refLayers[i + 1] === li && out[i] < out[i + 1] - 3) {
-            out[i] = out[i + 1] - 3;
-            changed++;
-          }
-          if (y + 1 < H && refLayers[i + W] === li && out[i] < out[i + W] - 3) {
-            out[i] = out[i + W] - 3;
-            changed++;
-          }
-        }
-      }
-      if (changed === 0) break;
-    }
-
     return out;
   };
 
@@ -2339,6 +2221,11 @@ if (spec.depthMap?.image) {
       bgRgbSrc[i] = genBgRgb ? genBgRgb[i] : allPixels[i];
     }
     bgDepthGrid = processDepthMap(rawBgDepth, bgLayers, bgRgbSrc);
+    for (let i = 0; i < W * H; i++) {
+      if (plateRemovedFlag[layerGrid[i]]) {
+        bgDepthGrid[i] = Math.min(bgDepthGrid[i], Math.max(0, depthGrid[i] - 3));
+      }
+    }
   }
 
   for (const entry of extraBgRaw) {

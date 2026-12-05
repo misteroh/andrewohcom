@@ -356,11 +356,58 @@ if (args['keep-masks']) {
 
 // removedUnion = keepComposite U remove-only-masks (erased from plate, and remove-only also erased from art)
 const removedUnion = Buffer.from(keepComposite);
+const removeOnlyMask = Buffer.alloc(w * h);
 if (args['remove-only-masks']) {
   for (const p of args['remove-only-masks'].split(',').map((s) => s.trim()).filter(Boolean)) {
     const rm = loadGrayScaled(p, w, h);
     for (let i = 0; i < w * h; i++) {
-      if (rm[i] >= 128) removedUnion[i] = 255;
+      if (rm[i] >= 128) {
+        removedUnion[i] = 255;
+        removeOnlyMask[i] = 255;
+      }
+    }
+  }
+}
+
+// Compute tight contourFringe directly around keepComposite (1..6 full-res px dark
+// outline strokes) so --out-art only replaces actual dark outline/clutter, while
+// --out-plate uses the full dilated hole.
+const contourFringe = Buffer.alloc(w * h);
+if (args['absorb-outline'] !== 'false') {
+  const lumAt = (i) => {
+    const o = i * 3;
+    return rgb[o] * 0.299 + rgb[o + 1] * 0.587 + rgb[o + 2] * 0.114;
+  };
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (keepComposite[i] < 128) continue;
+      let isBorder = false;
+      if (x === 0 || x === w - 1 || y === 0 || y === h - 1) isBorder = true;
+      else if (keepComposite[i - 1] < 128 || keepComposite[i + 1] < 128 || keepComposite[i - w] < 128 || keepComposite[i + w] < 128) isBorder = true;
+      if (!isBorder) continue;
+      for (const [dx, dy] of dirs) {
+        const run = [];
+        let px = x, py = y, outerLum = null, runMinLum = 255;
+        for (let step = 1; step <= 8; step++) {
+          px += dx; py += dy;
+          if (px < 0 || py < 0 || px >= w || py >= h) break;
+          const ni = py * w + px;
+          if (keepComposite[ni] >= 128) break;
+          const L = lumAt(ni);
+          if (L < 62) {
+            run.push(ni);
+            if (L < runMinLum) runMinLum = L;
+            continue;
+          }
+          outerLum = L;
+          break;
+        }
+        if (outerLum == null || run.length === 0 || run.length > 6) continue;
+        if (outerLum < 52 || outerLum - runMinLum < 20) continue;
+        for (const ni of run) contourFringe[ni] = 255;
+      }
     }
   }
 }
@@ -773,13 +820,14 @@ if (args.seed) {
   }
 }
 
-const art = Buffer.from(plate);
+const art = Buffer.from(rgb);
 for (let i = 0; i < w * h; i++) {
-  if (keepComposite[i] < 128) continue;
+  if (keepComposite[i] >= 128) continue;
+  if (contourFringe[i] < 128 && removeOnlyMask[i] < 128) continue;
   const o = i * 3;
-  art[o] = rgb[o];
-  art[o + 1] = rgb[o + 1];
-  art[o + 2] = rgb[o + 2];
+  art[o] = plate[o];
+  art[o + 1] = plate[o + 1];
+  art[o + 2] = plate[o + 2];
 }
 
 saveJpg(args['out-plate'], plate, w, h);
