@@ -1297,7 +1297,8 @@
     // Stepped gallery walnut & brushed-brass shadow box around the voxel scene
     {
       const zFront = (Number.isFinite(maxVoxelZ) ? maxVoxelZ : 0.25) + 0.04;
-      const zBack = (Number.isFinite(minVoxelZ) ? minVoxelZ : -2.5) - 0.18;
+      const cloudZ = cloudDriftCfg ? (cloudDriftCfg.z ?? depthMapCfg?.zFar ?? -2.55) * Z_SCALE : Infinity;
+      const zBack = Math.min(Number.isFinite(minVoxelZ) ? minVoxelZ : -2.5, cloudZ) - 0.18;
       const zRabbet = zFront + 0.055;
       const zBrass = zFront + 0.085;
       const zCrown = zFront + 0.16;
