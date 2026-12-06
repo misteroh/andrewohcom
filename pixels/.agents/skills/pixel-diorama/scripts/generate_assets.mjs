@@ -108,7 +108,7 @@ if (provider === 'auto') {
 const model =
   args.model ||
   process.env.PIXEL_DIORAMA_IMAGE_MODEL ||
-  (provider === 'gemini' ? 'gemini-3-pro-image' : 'gpt-image-1');
+  (provider === 'gemini' ? 'gemini-nano-banana-2.1' : 'gpt-image-1');
 
 if (dryRun) {
   console.log(JSON.stringify({

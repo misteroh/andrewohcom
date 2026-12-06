@@ -71,7 +71,7 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
   --extra "<scene-specific likeness, colors, pose, and framing notes>"
 ```
 
-> **Selection & Canonical Prompt Rule:** Prefer running [generate_assets.mjs](./scripts/generate_assets.mjs) directly (which defaults to `gemini-3-pro-image`) whenever `GEMINI_API_KEY`, `GOOGLE_API_KEY`, or `OPENAI_API_KEY` is set in the shell. When no API key is configured and you delegate to Antigravity's built-in `image-generator` subagent instead, **do not ad-lib a new style prompt** — run `generate_assets.mjs` with `--dry-run` first (for `--mode pixel-art` or `--mode bg-plate`) and pass its exact printed prompt to `image-generator` so color palette, contrast, and hard-edge silhouette style stay identical across both paths.
+> **Selection & Canonical Prompt Rule:** Prefer running [generate_assets.mjs](./scripts/generate_assets.mjs) directly (which defaults to `gemini-nano-banana-2.1`) whenever `GEMINI_API_KEY`, `GOOGLE_API_KEY`, or `OPENAI_API_KEY` is set in the shell. When no API key is configured and you delegate to Antigravity's built-in `image-generator` subagent instead, **do not ad-lib a new style prompt** — run `generate_assets.mjs` with `--dry-run` first (for `--mode pixel-art` or `--mode bg-plate`) and pass its exact printed prompt to `image-generator` so color palette, contrast, and hard-edge silhouette style stay identical across both paths.
 
 Style requirements:
 - Exact aspect ratio & framing matching the photo (`3:2`, `2:3`, or `1:1`); zero borders, frames, watermarks, or text; crisp square pixel clusters (~256-color painterly indie-game feel).
