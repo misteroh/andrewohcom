@@ -1,0 +1,161 @@
+{
+  "title": "Balcony Lemon 2",
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255,
+    "pinnedAccents": [
+      "#e8443a",
+      "#ff705e",
+      "#4ea0df",
+      "#f4ecd8",
+      "#161418",
+      "#fff4c8"
+    ]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.55,
+    "zNear": 0.28,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32
+  },
+  "cutout": {
+    "enabled": false
+  },
+  "layers": [
+    {
+      "id": "scenic_backdrop",
+      "isHero": false,
+      "z": -2.55,
+      "depth": 0.5,
+      "plateImage": "backdrop_plate.jpg",
+      "depthImage": "backdrop_depth.png",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "balcony_midground",
+      "isHero": false,
+      "z": -0.65,
+      "depth": 0.34,
+      "maskImage": "mask_midground.png",
+      "maskThreshold": 128,
+      "minComponentPx": 8
+    },
+    {
+      "id": "lemon_and_chairs",
+      "isHero": true,
+      "plateRemoved": true,
+      "z": -0.25,
+      "depth": 0.32,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128,
+      "minComponentPx": 10
+    }
+  ],
+  "bgFill": {
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 1,
+        "layerId": "scenic_backdrop",
+        "mode": "nearest",
+        "maxSearchPx": 36
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1.2
+    },
+    "cloudDrift": {
+      "layerId": "scenic_backdrop",
+      "maskImage": "mask_sky.png",
+      "speed": 0.011,
+      "lowMult": 0.45,
+      "horizonV": 0.42,
+      "z": -2.62
+    },
+    "bokehLights": {
+      "autoDetectRect": [
+        0.12,
+        0.38,
+        0.78,
+        0.48
+      ],
+      "minLum": 210,
+      "minSpacingPx": 8,
+      "layerId": "scenic_backdrop",
+      "color": "#fff0b8",
+      "baseScale": 0.6,
+      "opacity": 0.36
+    },
+    "motes": {
+      "count": 16,
+      "colorA": "#fff2b8",
+      "colorB": "#d8f0ff",
+      "zMin": -2,
+      "zMax": -0.2
+    }
+  },
+  "ui": {
+    "frontLabel": "Portrait",
+    "bgColor": "#0e1218",
+    "fogColor": "#141a24"
+  },
+  "lighting": {
+    "ambientColor": "#fff8f0",
+    "ambientIntensity": 2.35,
+    "keyColor": "#ffeed6",
+    "keyIntensity": 0.68
+  },
+  "presets": {
+    "portrait": {
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "tilt": {
+      "pos": [
+        0.85,
+        0.16,
+        9.6
+      ],
+      "target": [
+        0.04,
+        -0.01,
+        -0.45
+      ]
+    },
+    "wide": {
+      "pos": [
+        -1.25,
+        0.36,
+        11.8
+      ],
+      "target": [
+        0.22,
+        0,
+        -0.85
+      ]
+    }
+  }
+}
