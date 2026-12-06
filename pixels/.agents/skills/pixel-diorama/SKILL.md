@@ -80,6 +80,8 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
   --extra "<scene-specific likeness, colors, pose, and framing notes>"
 ```
 
+> **Canonical Prompt Rule:** When delegating to a built-in `image-generator` subagent instead of running `generate_assets.mjs` directly, **do not ad-lib a new style prompt**. Run `generate_assets.mjs` with `--dry-run` first (for `--mode pixel-art` or `--mode bg-plate`) and pass its exact printed prompt to `image-generator` so color palette, contrast, and hard-edge silhouette style stay identical across both paths.
+
 Style requirements:
 - Exact aspect ratio & framing matching the photo (`3:2`, `2:3`, or `1:1`); zero borders, frames, watermarks, or text; crisp square pixel clusters (~256-color painterly indie-game feel).
 - **Clean composition choices:** omit distracting foreground clutter (such as loose hanging electrical cords) when it cleans up the scene without changing the subject. Paint silhouettes as flat, unblended clusters with a hard edge and a subject palette that does not repeat the backdrop, so the background plate can cut them out.
