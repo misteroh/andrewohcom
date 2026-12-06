@@ -58,13 +58,17 @@ function ffmpegRaw(args, input) {
 }
 
 function probe(file) {
-  const out = spawnSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file], { encoding: 'utf8' });
-  let w = 0;
-  let h = 0;
-  for (const line of out.stdout.split('\n')) {
-    if (line.includes('pixelWidth')) w = Number(line.trim().split(/\s+/).pop());
-    if (line.includes('pixelHeight')) h = Number(line.trim().split(/\s+/).pop());
-  }
+  const res = spawnSync('ffprobe', [
+    '-v', 'error',
+    '-select_streams', 'v:0',
+    '-show_entries', 'stream=width,height',
+    '-of', 'csv=p=0:s=x',
+    file,
+  ], { encoding: 'utf8' });
+  if (res.status !== 0) throw new Error(res.stderr?.toString() || `ffprobe failed on ${file}`);
+  const [wStr, hStr] = res.stdout.trim().split('x');
+  const w = Number(wStr);
+  const h = Number(hStr);
   if (!w || !h) throw new Error(`Could not read dimensions of ${file}`);
   return { w, h };
 }
