@@ -17,7 +17,7 @@ function parseArgs(argv) {
 function usage() {
   console.error(
     'Usage: generate_assets.mjs --mode <pixel-art|bg-plate|bg-patch> --input <path> --out <path> ' +
-    '[--provider auto|gemini|openai] [--model <model>] [--aspect <3:2|2:3|1:1>] ' +
+    '[--provider auto|gemini|openai] [--model <model>] [--aspect <3:2|2:3|1:1|4:3|3:4>] ' +
     '[--rect <u0,v0,u1,v1>] [--prompt "<custom prompt>"] [--extra "<additional scene notes>"] [--dry-run]'
   );
 }
@@ -48,23 +48,25 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal) {
   let base;
   if (modeVal === 'pixel-art') {
     base =
-      `Convert this reference photo into a vibrant, richly colored, hand-crafted indie-game pixel-art illustration ` +
-      `(${aspectHint}, zero borders, zero frames, zero text or watermarks, crisp square pixel clusters, ` +
-      `rich ~256-color palette). Re-illustrate the scene rather than applying a flat pixelated-photo filter. ` +
-      `Faithfully preserve the layout, lighting, natural skin tones, pose, expression, and likeness, rendering ` +
-      `foreground subject details as crisp pixel art while keeping the background's natural depth-of-field softness ` +
-      `and atmosphere. Omit loose distracting clutter (such as stray cables) if present. Paint subject silhouettes ` +
-      `as flat, unblended square clusters with a hard edge: no anti-aliased fringe, no shared colors between the ` +
-      `subject and the backdrop. Keep rims (hair, rim-lights, ears, paws/feet, crystal glassware) crisp and ` +
-      `high-contrast so a background plate can cut them out cleanly.`;
+      `Convert this reference photo into a vibrant, richly colored, hand-crafted 16-bit SNES-era pixel-art ` +
+      `illustration inspired by classic late-era SNES RPGs (${aspectHint}, zero borders, zero frames, zero text or ` +
+      `watermarks, crisp square pixel clusters, cohesive hue-shifted ~256-color palette with subtle 16-bit shading ` +
+      `and intentional dithering). Re-illustrate the scene cleanly on a pixel grid rather than applying a flat ` +
+      `pixelated-photo filter. Faithfully preserve the layout, lighting, natural skin tones, pose, expression, and ` +
+      `likeness, rendering foreground subjects with charming, expressive 16-bit pixel detail while keeping the ` +
+      `background's atmospheric depth and painterly softness. Omit loose distracting clutter (such as stray cables) ` +
+      `if present. Keep subject edges clean, natural, and well-defined using subtle hue-shifted pixel shading ` +
+      `(selective outlining / sel-out) that integrates harmonically with the scene lighting — avoid harsh black ` +
+      `outlines, jarring sticker-like hard cutouts, or blurry photographic halo fringes. Render fine details ` +
+      `(hair, rim-lights, ears, paws/feet, crystal glassware) cleanly and delicately.`;
   } else if (modeVal === 'bg-plate') {
     base =
-      `Generate an aligned pixel-art background plate (${aspectHint}) matching the exact same pixel-art style, ` +
-      `palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern as the input image with 1:1 pixel ` +
-      `alignment on all unoccluded areas: pixels that stay must be copied, not redrawn. Completely remove every ` +
-      `foreground subject, furniture, sculpture, and edge-occluding frame or pillar. Fill what they covered with ` +
-      `the sky, walls, railings, foliage, or floor behind them, using a hard boundary exactly at the old silhouette ` +
-      `— no feather, glow, or leftover fringe.`;
+      `Generate an aligned 16-bit SNES-era pixel-art background plate (${aspectHint}) matching the exact same ` +
+      `pixel-art style, palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern as the input image ` +
+      `with 1:1 pixel alignment on all unoccluded areas: pixels that stay must be copied, not redrawn. Completely ` +
+      `remove every foreground subject, furniture, sculpture, and edge-occluding frame or pillar. Fill what they ` +
+      `covered seamlessly with the sky, walls, railings, foliage, or floor behind them using matching pixel clusters ` +
+      `and lighting — no leftover subject outlines, shadows, or ghosting.`;
   } else {
     const regionDesc = rectVal
       ? `inside normalized region [${rectVal}] (0,0 = top-left, 1,1 = bottom-right)`
@@ -78,7 +80,7 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal) {
   return extraVal ? `${base}\n\nScene specifics: ${extraVal}` : base;
 }
 
-const aspect = args.aspect && ['3:2', '2:3', '1:1'].includes(args.aspect) ? args.aspect : null;
+const aspect = args.aspect && ['3:2', '2:3', '1:1', '4:3', '3:4'].includes(args.aspect) ? args.aspect : null;
 const rect = args.rect || null;
 const prompt = args.prompt || defaultPrompt(mode, aspect, args.extra, rect);
 const mimeType = detectMimeType(inputPath);
@@ -139,7 +141,7 @@ if (provider === 'openai' && !openaiKey) {
 const inputBuf = fs.readFileSync(inputPath);
 
 async function runGemini() {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const generationConfig = {
     responseModalities: ['IMAGE', 'TEXT'],
   };
@@ -148,7 +150,10 @@ async function runGemini() {
   }
   const res = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': geminiKey,
+    },
     body: JSON.stringify({
       contents: [
         {

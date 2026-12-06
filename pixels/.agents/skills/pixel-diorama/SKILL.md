@@ -71,11 +71,11 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
   --extra "<scene-specific likeness, colors, pose, and framing notes>"
 ```
 
-> **Selection & Canonical Prompt Rule:** Prefer running [generate_assets.mjs](./scripts/generate_assets.mjs) directly (which defaults to `gemini-nano-banana-2.1`) whenever `GEMINI_API_KEY`, `GOOGLE_API_KEY`, or `OPENAI_API_KEY` is set in the shell. When no API key is configured and you delegate to Antigravity's built-in `image-generator` subagent instead, **do not ad-lib a new style prompt** — run `generate_assets.mjs` with `--dry-run` first (for `--mode pixel-art` or `--mode bg-plate`) and pass its exact printed prompt to `image-generator` so color palette, contrast, and hard-edge silhouette style stay identical across both paths.
+> **Selection & Canonical Prompt Rule:** Prefer running [generate_assets.mjs](./scripts/generate_assets.mjs) directly (which defaults to `gemini-nano-banana-2.1`) whenever `GEMINI_API_KEY`, `GOOGLE_API_KEY`, or `OPENAI_API_KEY` is set in the shell. When no API key is configured and you delegate to Antigravity's built-in `image-generator` subagent instead, **do not ad-lib a new style prompt** — run `generate_assets.mjs` with `--dry-run` first (for `--mode pixel-art` or `--mode bg-plate`) and pass its exact printed prompt to `image-generator` so the 16-bit SNES-inspired palette, shading, and clean sel-out edge style stay identical across both paths.
 
 Style requirements:
-- Exact aspect ratio & framing matching the photo (`3:2`, `2:3`, or `1:1`); zero borders, frames, watermarks, or text; crisp square pixel clusters (~256-color painterly indie-game feel).
-- **Clean composition choices:** omit distracting foreground clutter (such as loose hanging electrical cords) when it cleans up the scene without changing the subject. Paint silhouettes as flat, unblended clusters with a hard edge and a subject palette that does not repeat the backdrop, so the background plate can cut them out.
+- Exact aspect ratio & framing matching the photo (`3:2`, `2:3`, `4:3`, `3:4`, or `1:1`); zero borders, frames, watermarks, or text; crisp square pixel clusters (~256-color 16-bit SNES-era RPG pixel-art feel with cohesive hue-shifted ramps and subtle dithering).
+- **Clean composition choices:** omit distracting foreground clutter (such as loose hanging electrical cords) when it cleans up the scene without changing the subject. Keep subject edges clean and natural with subtle hue-shifted pixel shading (sel-out) that integrates with the lighting — avoid harsh black outlines, jarring sticker-like hard cutouts, or blurry halo fringes (ML masks handle cutout separation).
 
 Inspect `<target-dir>/sources/pixel_art.jpg` side-by-side against `<target-dir>/sources/reference.jpg`. If likeness, pose, small details, or pixel crispness drift, run a refinement pass before continuing.
 
@@ -117,7 +117,7 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
 ```
 
 - Keep the exact same pixel-art style, camera framing, palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern. Unoccluded pixels must be copied 1:1, not redrawn.
-- **Completely remove foreground hero subjects AND edge-occluding foreground frames/props** (people, pets, foreground furniture/tables, sculptures, vertical pillars, or sliding doorway frames). Fill the occluded walls, railings, houses, foliage, and floors with a hard edge on the old silhouette — no feathered fringe. The builder treats art-versus-plate color distance as the cutout matte.
+- **Completely remove foreground hero subjects AND edge-occluding foreground frames/props** (people, pets, foreground furniture/tables, sculptures, vertical pillars, or sliding doorway frames). Fill the occluded walls, railings, houses, foliage, and floors seamlessly using matching pixel clusters and lighting — no leftover subject outlines, shadows, or ghosting.
 - The `--bg-image` plate is used for Step 5a cutout matting and for layer-classified behind-subject/behind-removed-frame fill (`plateRemoved` layers), **never** copied behind unremoved midground layers (which use eroded-interior Chamfer continuation so trees, railings, or passersby never clone onto deeper walls).
 - Verify sky/background alignment against `pixel_art.jpg` (`--bg-image` is strongly recommended for clean 3D tilts; if no image generator is available, the builder synthesizes clean occluded continuation from each deeper layer's eroded interior plus `bgFill.regions` fallback).
 
