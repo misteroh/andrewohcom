@@ -96,7 +96,28 @@
     footer a {
       color: inherit;
     }
+    html:not(.authorized) .page {
+      display: none;
+    }
   </style>
+  <script>
+    (() => {
+      const falsy = new Set(['', '0', 'false', 'no', 'off', 'null', 'undefined', 'nan']);
+      const cookies = document.cookie ? document.cookie.split('; ') : [];
+      for (const entry of cookies) {
+        const eq = entry.indexOf('=');
+        if (eq === -1) continue;
+        const name = entry.slice(0, eq).trim();
+        if (name !== 'isAndrew') continue;
+        let val = entry.slice(eq + 1).trim();
+        try { val = decodeURIComponent(val); } catch {}
+        if (!falsy.has(val.trim().toLowerCase())) {
+          document.documentElement.classList.add('authorized');
+        }
+        break;
+      }
+    })();
+  </script>
 </head>
 <body>
   <main class="page">
@@ -214,6 +235,7 @@
   </main>
   <script>
     (() => {
+      if (!document.documentElement.classList.contains('authorized')) return;
       const SCROLL_KEY = 'pixels_gallery_scrollY';
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
