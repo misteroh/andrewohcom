@@ -1,0 +1,113 @@
+{
+  "title": "Beach at Dusk v2",
+  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.65,
+    "zNear": 0.28,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32,
+    "heroFlatten": 0.52
+  },
+  "cutout": {
+    "enabled": false
+  },
+  "layers": [
+    {
+      "id": "shore",
+      "isHero": false,
+      "z": -2.5,
+      "depth": 0.5,
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "family",
+      "isHero": true,
+      "plateRemoved": true,
+      "z": 0.1,
+      "depth": 0.26,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128
+    }
+  ],
+  "bgFill": {
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 1,
+        "layerId": "shore",
+        "mode": "nearest",
+        "maxSearchPx": 48
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1
+    }
+  },
+  "ui": {
+    "frontLabel": "Scene",
+    "bgColor": "#0d0b10",
+    "fogColor": "#120f18"
+  },
+  "lighting": {
+    "ambientColor": "#fff9f0",
+    "ambientIntensity": 2.35,
+    "keyColor": "#ffedd4",
+    "keyIntensity": 0.68
+  },
+  "presets": {
+    "portrait": {
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "tilt": {
+      "pos": [
+        0.85,
+        0.16,
+        9.6
+      ],
+      "target": [
+        0.04,
+        -0.01,
+        -0.45
+      ]
+    },
+    "wide": {
+      "pos": [
+        -1.25,
+        0.36,
+        11.8
+      ],
+      "target": [
+        0.22,
+        0,
+        -0.85
+      ]
+    }
+  }
+}
