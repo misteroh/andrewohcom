@@ -108,7 +108,7 @@ if (provider === 'auto') {
 const model =
   args.model ||
   process.env.PIXEL_DIORAMA_IMAGE_MODEL ||
-  (provider === 'gemini' ? 'gemini-2.5-flash-image' : 'gpt-image-1');
+  (provider === 'gemini' ? 'gemini-3-pro-image' : 'gpt-image-1');
 
 if (dryRun) {
   console.log(JSON.stringify({
@@ -166,15 +166,19 @@ async function runGemini() {
     throw new Error(`Gemini API error (${res.status}): ${JSON.stringify(body)}`);
   }
   const parts = body?.candidates?.[0]?.content?.parts || [];
-  for (const part of parts) {
+  let fallback = null;
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const part = parts[i];
     const inline = part.inlineData || part.inline_data;
-    if (inline?.data) {
-      return {
-        buffer: Buffer.from(inline.data, 'base64'),
-        outMime: inline.mimeType || inline.mime_type || 'image/png',
-      };
-    }
+    if (!inline?.data) continue;
+    const result = {
+      buffer: Buffer.from(inline.data, 'base64'),
+      outMime: inline.mimeType || inline.mime_type || 'image/png',
+    };
+    if (!part.thought) return result;
+    if (!fallback) fallback = result;
   }
+  if (fallback) return fallback;
   throw new Error(`Gemini response contained no image part: ${JSON.stringify(body)}`);
 }
 
