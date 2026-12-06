@@ -87,6 +87,7 @@
       left: 16px;
       width: var(--glass-size);
       padding: 0;
+      transition: opacity 0.2s ease;
     }
     #back-link svg { display: block; }
     #ref-toggle {
@@ -418,7 +419,7 @@
     <span id="ui-subtitle"></span>
   </div>
 
-  <a id="back-link" class="glass-btn" href="../" aria-label="Back to gallery" title="Back to gallery"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a id="back-link" class="glass-btn hidden" href="../" aria-label="Back to gallery" title="Back to gallery"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
 
   <div id="hud" class="hidden" role="toolbar" aria-label="Scene Controls">
     <button class="hud-btn active" id="btn-front" data-preset="portrait">Portrait</button>
@@ -2359,10 +2360,17 @@
       if (activePointers.size === 0) multiTouch = false;
     });
 
+    const backLink = document.getElementById('back-link');
     window.addEventListener('keydown', (e) => {
       if (e.key === 'h' || e.key === 'H') setUiHidden(!uiHidden);
       else if (e.key === 'r' || e.key === 'R') setRefVisible(!refVisible);
       else if (e.key === 'Escape' && refVisible) setRefVisible(false);
+      else if (e.key === 'Backspace') {
+        const tag = e.target?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+        e.preventDefault();
+        backLink?.classList.remove('hidden');
+      }
     });
 
     // =========================================================================

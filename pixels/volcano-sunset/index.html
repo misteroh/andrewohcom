@@ -87,6 +87,7 @@
       left: 16px;
       width: var(--glass-size);
       padding: 0;
+      transition: opacity 0.2s ease;
     }
     #back-link svg { display: block; }
     #ref-toggle {
@@ -418,7 +419,7 @@
     <span id="ui-subtitle"></span>
   </div>
 
-  <a id="back-link" class="glass-btn" href="../" aria-label="Back to gallery" title="Back to gallery"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a id="back-link" class="glass-btn hidden" href="../" aria-label="Back to gallery" title="Back to gallery"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
 
   <div id="hud" class="hidden" role="toolbar" aria-label="Scene Controls">
     <button class="hud-btn active" id="btn-front" data-preset="portrait">Portrait</button>
@@ -848,6 +849,8 @@
     const driftLayerIdx = cloudDriftCfg
       ? metaList.findIndex((m) => m.id === cloudDriftCfg.layerId)
       : -1;
+    const driftSkyMask = cloudDriftCfg?.skyMaskRle ? decodeRle(cloudDriftCfg.skyMaskRle, W * H) : null;
+    const isDriftSkyAt = (layerIdx, i) => layerIdx === driftLayerIdx && (!driftSkyMask || !!driftSkyMask[i]);
     const driftGridHex = driftLayerIdx >= 0 ? new Array(W * H).fill(null) : null;
     let minVoxelZ = Infinity;
     let maxVoxelZ = -Infinity;
@@ -914,6 +917,7 @@
             const fov = hasDepthMap
               ? continuousOverlap(bgDepthGrid, null, x, y, fz, fBaseDepth)
               : slopedOverlap(fillMeta, x, y, fz, fBaseDepth);
+            const skyHit = isDriftSkyAt(fillLayerIdx, i);
             pushVoxel(bgVoxels, {
               x: wx * fpScale,
               y: wy * fpScale,
@@ -922,12 +926,14 @@
               depth: fov.depth,
               hex: VOXEL_DATA.paletteHex[fillIdx],
               layerIdx: fillLayerIdx,
+              isDriftSky: skyHit,
             });
-            if (driftGridHex && fillLayerIdx === driftLayerIdx) {
+            if (driftGridHex && skyHit) {
               driftGridHex[i] = VOXEL_DATA.paletteHex[fillIdx];
             }
           }
         } else if (!meta.isHero) {
+          const skyHit = isDriftSkyAt(lIdx, i);
           pushVoxel(bgVoxels, {
             x: wx * pScale,
             y: wy * pScale,
@@ -936,8 +942,9 @@
             depth,
             hex,
             layerIdx: lIdx,
+            isDriftSky: skyHit,
           });
-          if (driftGridHex && lIdx === driftLayerIdx) {
+          if (driftGridHex && skyHit) {
             driftGridHex[i] = hex;
           }
         } else {
@@ -954,6 +961,7 @@
               ? continuousOverlap(bgDepthGrid, null, x, y, fz, fBaseDepth)
               : slopedOverlap(fillMeta, x, y, fz, fBaseDepth);
             const fDepth = fov.depth;
+            const skyHit = isDriftSkyAt(fillLayerIdx, i);
             pushVoxel(bgVoxels, {
               x: wx * fpScale,
               y: wy * fpScale,
@@ -962,8 +970,9 @@
               depth: fDepth,
               hex: VOXEL_DATA.paletteHex[fillIdx],
               layerIdx: fillLayerIdx,
+              isDriftSky: skyHit,
             });
-            if (driftGridHex && fillLayerIdx === driftLayerIdx) {
+            if (driftGridHex && skyHit) {
               driftGridHex[i] = VOXEL_DATA.paletteHex[fillIdx];
             }
           }
@@ -1047,6 +1056,7 @@
             eov = slopedOverlap(eMeta, x, y, wz, eBaseDepth);
           }
           const pScale = (CAM_Z0 - wz) / CAM_Z0;
+          const skyHit = isDriftSkyAt(entry.layerIdx, i);
           pushVoxel(bgVoxels, {
             x: toWorldX(x) * pScale,
             y: toWorldY(y) * pScale,
@@ -1055,8 +1065,9 @@
             depth: eov.depth,
             hex: VOXEL_DATA.paletteHex[idx],
             layerIdx: entry.layerIdx,
+            isDriftSky: skyHit,
           });
-          if (driftGridHex && entry.layerIdx === driftLayerIdx) {
+          if (driftGridHex && skyHit) {
             driftGridHex[i] = VOXEL_DATA.paletteHex[idx];
           }
         }
@@ -1126,8 +1137,8 @@
     {
       const byLayer = new Map();
       for (const v of bgVoxels) {
+        if (v.isDriftSky) continue;
         const key = v.layerIdx ?? 0;
-        if (key === driftLayerIdx) continue;
         if (!byLayer.has(key)) byLayer.set(key, []);
         byLayer.get(key).push(v);
       }
@@ -1679,6 +1690,8 @@
           uSpeed: { value: cloudDriftCfg.speed ?? 0.0065 },
           uLowMult: { value: cloudDriftCfg.lowMult ?? 0.40 },
           uHorizonV: { value: cloudDriftCfg.horizonV ?? 0.65 },
+          uTopFade0: { value: Array.isArray(cloudDriftCfg.topFadeV) ? cloudDriftCfg.topFadeV[0] : -1.0 },
+          uTopFade1: { value: Array.isArray(cloudDriftCfg.topFadeV) ? cloudDriftCfg.topFadeV[1] : -0.5 },
           uTint: { value: tint },
         },
         vertexShader: `
@@ -1696,6 +1709,8 @@
           uniform float uSpeed;
           uniform float uLowMult;
           uniform float uHorizonV;
+          uniform float uTopFade0;
+          uniform float uTopFade1;
           uniform vec3 uTint;
           varying vec2 vUv;
           void main() {
@@ -1703,6 +1718,7 @@
             float baseU = centered.x * 0.5;
             float v = clamp(centered.y, 0.0, 0.9999);
             float rowFactor = mix(uLowMult, 1.0, smoothstep(uHorizonV, 0.0, 1.0 - v));
+            rowFactor *= smoothstep(uTopFade0, uTopFade1, 1.0 - v);
             float u = fract(baseU - uTime * uSpeed * rowFactor);
             vec2 snapped = (floor(vec2(u, v) * uTexSize) + 0.5) / uTexSize;
             vec4 tex = texture2D(uMap, snapped);
@@ -2344,10 +2360,17 @@
       if (activePointers.size === 0) multiTouch = false;
     });
 
+    const backLink = document.getElementById('back-link');
     window.addEventListener('keydown', (e) => {
       if (e.key === 'h' || e.key === 'H') setUiHidden(!uiHidden);
       else if (e.key === 'r' || e.key === 'R') setRefVisible(!refVisible);
       else if (e.key === 'Escape' && refVisible) setRefVisible(false);
+      else if (e.key === 'Backspace') {
+        const tag = e.target?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+        e.preventDefault();
+        backLink?.classList.remove('hidden');
+      }
     });
 
     // =========================================================================
