@@ -48,13 +48,15 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal) {
   let base;
   if (modeVal === 'pixel-art') {
     base =
-      `Convert this reference photo into a cozy, high-resolution indie-game pixel-art illustration ` +
+      `Convert this reference photo into a vibrant, richly colored, hand-crafted indie-game pixel-art illustration ` +
       `(${aspectHint}, zero borders, zero frames, zero text or watermarks, crisp square pixel clusters, ` +
-      `atmospheric ~256-color palette). Faithfully preserve the layout, lighting, pose, expression, and likeness. ` +
-      `Omit loose distracting clutter (such as stray cables) if present. Paint subject silhouettes as flat, ` +
-      `unblended square clusters with a hard edge: no anti-aliased fringe, no shared colors between the subject ` +
-      `and the backdrop. Keep rims (hair, rim-lights, ears, paws/feet, crystal glassware) crisp and high-contrast ` +
-      `so a background plate can cut them out cleanly.`;
+      `rich ~256-color palette). Re-illustrate the scene rather than applying a flat pixelated-photo filter. ` +
+      `Faithfully preserve the layout, lighting, natural skin tones, pose, expression, and likeness, rendering ` +
+      `foreground subject details as crisp pixel art while keeping the background's natural depth-of-field softness ` +
+      `and atmosphere. Omit loose distracting clutter (such as stray cables) if present. Paint subject silhouettes ` +
+      `as flat, unblended square clusters with a hard edge: no anti-aliased fringe, no shared colors between the ` +
+      `subject and the backdrop. Keep rims (hair, rim-lights, ears, paws/feet, crystal glassware) crisp and ` +
+      `high-contrast so a background plate can cut them out cleanly.`;
   } else if (modeVal === 'bg-plate') {
     base =
       `Generate an aligned pixel-art background plate (${aspectHint}) matching the exact same pixel-art style, ` +
