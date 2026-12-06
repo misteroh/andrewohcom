@@ -59,6 +59,15 @@
     "breathing": {
       "amplitude": 0,
       "speed": 1
+    },
+    "waveMotion": {
+      "maskImage": "mask_water.png",
+      "maskThreshold": 128,
+      "featherPx": 5,
+      "speed": 1.0,
+      "ampY": 0.024,
+      "ampZ": 0.065,
+      "shimmer": 0.14
     }
   },
   "ui": {

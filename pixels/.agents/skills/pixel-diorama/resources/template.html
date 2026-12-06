@@ -852,6 +852,41 @@
     const driftSkyMask = cloudDriftCfg?.skyMaskRle ? decodeRle(cloudDriftCfg.skyMaskRle, W * H) : null;
     const isDriftSkyAt = (layerIdx, i) => layerIdx === driftLayerIdx && (!driftSkyMask || !!driftSkyMask[i]);
     const driftGridHex = driftLayerIdx >= 0 ? new Array(W * H).fill(null) : null;
+    const waveMotionCfg = VOXEL_DATA.effects?.waveMotion || null;
+    let waveWeight = null;
+    if (waveMotionCfg?.maskRle) {
+      const waveMask = decodeRle(waveMotionCfg.maskRle, W * H);
+      const featherPx = Math.max(1, waveMotionCfg.featherPx ?? 5);
+      const dist = new Uint16Array(W * H);
+      const INF = 65000;
+      for (let i = 0; i < W * H; i++) dist[i] = waveMask[i] ? INF : 0;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          if (!dist[i]) continue;
+          let d = dist[i];
+          if (x > 0 && dist[i - 1] + 1 < d) d = dist[i - 1] + 1;
+          if (y > 0 && dist[i - W] + 1 < d) d = dist[i - W] + 1;
+          dist[i] = d;
+        }
+      }
+      for (let y = H - 1; y >= 0; y--) {
+        for (let x = W - 1; x >= 0; x--) {
+          const i = y * W + x;
+          if (!dist[i]) continue;
+          let d = dist[i];
+          if (x + 1 < W && dist[i + 1] + 1 < d) d = dist[i + 1] + 1;
+          if (y + 1 < H && dist[i + W] + 1 < d) d = dist[i + W] + 1;
+          dist[i] = d;
+        }
+      }
+      waveWeight = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) {
+        if (!waveMask[i]) continue;
+        const t = Math.min(dist[i], featherPx) / featherPx;
+        waveWeight[i] = t * t * (3 - 2 * t);
+      }
+    }
     let minVoxelZ = Infinity;
     let maxVoxelZ = -Infinity;
 
@@ -927,6 +962,7 @@
               hex: VOXEL_DATA.paletteHex[fillIdx],
               layerIdx: fillLayerIdx,
               isDriftSky: skyHit,
+              waveWeight: waveWeight ? waveWeight[i] : 0,
             });
             if (driftGridHex && skyHit) {
               driftGridHex[i] = VOXEL_DATA.paletteHex[fillIdx];
@@ -943,6 +979,7 @@
             hex,
             layerIdx: lIdx,
             isDriftSky: skyHit,
+            waveWeight: waveWeight ? waveWeight[i] : 0,
           });
           if (driftGridHex && skyHit) {
             driftGridHex[i] = hex;
@@ -971,6 +1008,7 @@
               hex: VOXEL_DATA.paletteHex[fillIdx],
               layerIdx: fillLayerIdx,
               isDriftSky: skyHit,
+              waveWeight: waveWeight ? waveWeight[i] : 0,
             });
             if (driftGridHex && skyHit) {
               driftGridHex[i] = VOXEL_DATA.paletteHex[fillIdx];
@@ -1066,6 +1104,7 @@
             hex: VOXEL_DATA.paletteHex[idx],
             layerIdx: entry.layerIdx,
             isDriftSky: skyHit,
+            waveWeight: waveWeight ? waveWeight[i] : 0,
           });
           if (driftGridHex && skyHit) {
             driftGridHex[i] = VOXEL_DATA.paletteHex[idx];
@@ -1134,10 +1173,16 @@
       return im;
     }
 
+    let waterMatUniforms = null;
     {
       const byLayer = new Map();
+      const waterVoxels = [];
       for (const v of bgVoxels) {
         if (v.isDriftSky) continue;
+        if (v.waveWeight > 0) {
+          waterVoxels.push(v);
+          continue;
+        }
         const key = v.layerIdx ?? 0;
         if (!byLayer.has(key)) byLayer.set(key, []);
         byLayer.get(key).push(v);
@@ -1146,6 +1191,91 @@
         const group = new THREE.Group();
         buildInstancedBatch(list, matteMat, group);
         bgRoot.add(group);
+      }
+      if (waterVoxels.length > 0) {
+        const waterGeo = boxGeo.clone();
+        const weights = new Float32Array(waterVoxels.length);
+        const scaledWater = waterVoxels.map((v, idx) => {
+          weights[idx] = v.waveWeight;
+          return { ...v, s: v.s * 1.02 };
+        });
+        waterGeo.setAttribute('aWaveWeight', new THREE.InstancedBufferAttribute(weights, 1));
+        waterMatUniforms = {
+          uTime: { value: 0 },
+          uSpeed: { value: waveMotionCfg?.speed ?? 1.0 },
+          uAmpY: { value: waveMotionCfg?.ampY ?? 0.024 },
+          uAmpZ: { value: waveMotionCfg?.ampZ ?? 0.065 },
+          uShimmer: { value: waveMotionCfg?.shimmer ?? 0.14 },
+        };
+        const waterMat = matteMat.clone();
+        waterMat.onBeforeCompile = (shader) => {
+          Object.assign(shader.uniforms, waterMatUniforms);
+          shader.vertexShader = shader.vertexShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+              uniform float uTime;
+              uniform float uSpeed;
+              uniform float uAmpY;
+              uniform float uAmpZ;
+              attribute float aWaveWeight;
+              varying float vWaveCrest;
+              varying float vWaveWeight;`
+            )
+            .replace(
+              '#include <project_vertex>',
+              `vec4 mvPosition = vec4( transformed, 1.0 );
+              #ifdef USE_INSTANCING
+                mvPosition = instanceMatrix * mvPosition;
+                vec3 instPos = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+                float wt = uTime * uSpeed;
+                float w1 = sin(instPos.y * 5.4 + instPos.x * 0.85 + wt * 1.65);
+                float w2 = sin(instPos.y * 9.8 - instPos.x * 1.35 + wt * 2.25 + 1.1);
+                float w3 = cos(instPos.x * 3.1 + instPos.y * 2.7 - wt * 1.15);
+                float wave = w1 * 0.56 + w2 * 0.29 + w3 * 0.15;
+                mvPosition.y += wave * uAmpY * aWaveWeight;
+                mvPosition.z += (w1 * 0.65 + w2 * 0.35) * uAmpZ * aWaveWeight;
+                vWaveCrest = wave;
+                vWaveWeight = aWaveWeight;
+              #else
+                vWaveCrest = 0.0;
+                vWaveWeight = 0.0;
+              #endif
+              mvPosition = modelViewMatrix * mvPosition;
+              gl_Position = projectionMatrix * mvPosition;`
+            );
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+              uniform float uShimmer;
+              varying float vWaveCrest;
+              varying float vWaveWeight;`
+            )
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+              diffuseColor.rgb *= (1.0 + vWaveCrest * uShimmer * vWaveWeight);
+              diffuseColor.rgb += vec3(0.08, 0.11, 0.12) * smoothstep(0.42, 0.96, vWaveCrest) * uShimmer * 0.55 * vWaveWeight;`
+            );
+        };
+        const waterGroup = new THREE.Group();
+        const im = new THREE.InstancedMesh(waterGeo, waterMat, scaledWater.length);
+        const dummy = new THREE.Object3D();
+        const col = new THREE.Color();
+        for (let i = 0; i < scaledWater.length; i++) {
+          const v = scaledWater[i];
+          dummy.position.set(v.x, v.y, v.z);
+          dummy.scale.set(v.s, v.s, v.depth);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          col.set(v.hex);
+          im.setColorAt(i, col);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        waterGroup.add(im);
+        bgRoot.add(waterGroup);
       }
     }
     buildInstancedBatch(heroMatteVoxels, matteMat, portraitRoot);
@@ -2402,6 +2532,9 @@
 
       if (cloudDriftMat) {
         cloudDriftMat.uniforms.uTime.value = t;
+      }
+      if (waterMatUniforms) {
+        waterMatUniforms.uTime.value = t;
       }
 
       for (let i = 0; i < blinkControllers.length; i++) {

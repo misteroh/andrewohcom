@@ -1863,6 +1863,18 @@ const effectsOut = {
     delete out.maskImage;
     return out;
   })(),
+  waveMotion: (() => {
+    const wm = spec.effects?.waveMotion;
+    if (!wm) return null;
+    if (!wm.maskImage) return wm;
+    const gray = decodeMaskGray(wm.maskImage, W, H);
+    const bin = new Uint8Array(W * H);
+    const thr = wm.maskThreshold ?? 128;
+    for (let i = 0; i < W * H; i++) bin[i] = gray[i] >= thr ? 1 : 0;
+    const out = { ...wm, maskRle: rleEncode(bin) };
+    delete out.maskImage;
+    return out;
+  })(),
 };
 
 // Resolve bokehLights (auto-detect + explicit points)
