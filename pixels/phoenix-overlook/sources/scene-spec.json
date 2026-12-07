@@ -1,11 +1,19 @@
 {
   "title": "Phoenix Overlook",
-  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
   },
   "palette": {
-    "count": 255
+    "count": 255,
+    "pinnedAccents": [
+      "#fffaea",
+      "#fffdea",
+      "#f9d380",
+      "#f7c360",
+      "#f9e3d5",
+      "#5f7a8d"
+    ]
   },
   "depthMap": {
     "image": "depth.png",
@@ -16,7 +24,7 @@
     "rimRepairPx": 3,
     "smoothRadius": 2,
     "colorSigma": 32,
-    "heroFlatten": 0.5
+    "heroFlatten": 0
   },
   "cutout": {
     "enabled": false
@@ -61,19 +69,161 @@
       "speed": 1
     },
     "bokehLights": {
-      "autoDetectRect": [
-        0.1,
-        0.02,
-        0.9,
-        0.35
+      "points": [
+        [
+          0.466,
+          0.4693
+        ],
+        [
+          0.4723,
+          0.408
+        ],
+        [
+          0.5767,
+          0.3491
+        ],
+        [
+          0.8473,
+          0.5189
+        ],
+        [
+          0.6685,
+          0.4882
+        ],
+        [
+          0.7302,
+          0.4269
+        ],
+        [
+          0.3647,
+          0.5024
+        ],
+        [
+          0.7492,
+          0.4741
+        ],
+        [
+          0.6005,
+          0.4788
+        ],
+        [
+          0.1147,
+          0.408
+        ],
+        [
+          0.7049,
+          0.3703
+        ],
+        [
+          0.5483,
+          0.4835
+        ],
+        [
+          0.9391,
+          0.4575
+        ],
+        [
+          0.4597,
+          0.5637
+        ],
+        [
+          0.3869,
+          0.3986
+        ],
+        [
+          0.2492,
+          0.3467
+        ],
+        [
+          0.9185,
+          0.3844
+        ],
+        [
+          0.2824,
+          0.4811
+        ],
+        [
+          0.7508,
+          0.3679
+        ],
+        [
+          0.5134,
+          0.3703
+        ],
+        [
+          0.3679,
+          0.5991
+        ],
+        [
+          0.4454,
+          0.3467
+        ],
+        [
+          0.5293,
+          0.6392
+        ],
+        [
+          0.5245,
+          0.5708
+        ],
+        [
+          0.2745,
+          0.3892
+        ],
+        [
+          0.303,
+          0.4363
+        ],
+        [
+          0.6084,
+          0.3939
+        ],
+        [
+          0.784,
+          0.5259
+        ]
       ],
-      "minLum": 200,
-      "minSpacingPx": 14,
       "layerId": "desert",
-      "color": "#ffd7b0",
+      "color": "#ffd99c",
       "baseScale": 0.3,
-      "opacity": 0.35
-    }
+      "opacity": 0.36
+    },
+    "motes": {
+      "count": 14,
+      "colorA": "#ffcf8c",
+      "colorB": "#ffe9c4",
+      "zMin": -2,
+      "zMax": -0.2
+    },
+    "sparkles": [
+      {
+        "pos": [
+          0.245,
+          0.289
+        ],
+        "z": 0.14,
+        "color": "#fffaea",
+        "phase": 1.2
+      },
+      {
+        "pos": [
+          0.252,
+          0.288
+        ],
+        "z": 0.14,
+        "color": "#fff6d8",
+        "phase": 3.1
+      },
+      {
+        "pos": [
+          0.246,
+          0.314
+        ],
+        "z": 0.14,
+        "color": "#e6ecf5",
+        "phase": 4.8
+      }
+    ]
   },
   "ui": {
     "frontLabel": "Scene",
