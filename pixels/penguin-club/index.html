@@ -439,7 +439,6 @@
     <button class="hud-btn" data-preset="wide">Wide</button>
     <button class="hud-btn" id="btn-sway" aria-pressed="false">Auto-Sway</button>
     <button class="hud-btn" id="btn-motion" aria-pressed="false" title="Move diorama by tilting your phone" hidden>Motion</button>
-    <button class="hud-btn active" id="btn-scanlines" aria-pressed="true" title="Toggle the pixel scanline screen">Scanlines</button>
     <div class="hud-divider"></div>
     <button class="hud-btn" id="btn-hide-ui">Hide UI</button>
   </div>
@@ -1406,18 +1405,19 @@
       backGroup.add(makeQuadMesh([-backDim.w, -backDim.h, zBack], [backDim.w, -backDim.h, zBack], [backDim.w, backDim.h, zBack], [-backDim.w, backDim.h, zBack], rabbetMat, '#120d12', '#120d12'));
 
       renderFrameAndScene = function renderFrameAndScene() {
-        const frameViewD = Math.max(0.5, PRESETS.portrait.pos.distanceTo(PRESETS.portrait.target));
+        const orbitDist = Math.max(0.5, camera.position.distanceTo(controls.target));
         backGroup.position.copy(controls.target);
         bezelGroup.position.copy(controls.target);
-        frameCamera.fov = camera.fov;
+        const baseHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+        frameCamera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(baseHalf * (orbitDist / viewD)));
         frameCamera.aspect = camera.aspect;
         frameCamera.near = camera.near;
         frameCamera.far = camera.far;
-        frameCamera.position.set(controls.target.x, controls.target.y, controls.target.z + frameViewD);
+        frameCamera.position.set(controls.target.x, controls.target.y, controls.target.z + viewD);
         frameCamera.up.set(0, 1, 0);
         frameCamera.lookAt(controls.target);
         frameCamera.updateProjectionMatrix();
-        frameScene.fog.density = FOG_DENSITY_AT_CAM0 * (CAM_Z0 / frameViewD);
+        frameScene.fog.density = FOG_DENSITY_AT_CAM0 * (CAM_Z0 / orbitDist);
         frameScene.fog.color.copy(scene.fog.color);
 
         backGroup.visible = true;
@@ -1842,7 +1842,6 @@
     const btnMotion = document.getElementById('btn-motion');
     const motionToast = document.getElementById('motion-toast');
     const btnHideUi = document.getElementById('btn-hide-ui');
-    const btnScanlines = document.getElementById('btn-scanlines');
     const crtOverlay = document.getElementById('crt-overlay');
 
     // =========================================================================
@@ -2232,13 +2231,17 @@
     }
     btnHideUi.addEventListener('click', () => setUiHidden(true));
 
-    function setScanlines(on) {
+    function applyScanlineSetting() {
+      let on = true;
+      try { on = localStorage.getItem('pixels-scanlines') !== '0'; } catch (err) { /* private mode */ }
       crtOverlay.hidden = !on;
       crtOverlay.setAttribute('aria-hidden', String(!on));
-      btnScanlines.classList.toggle('active', on);
-      btnScanlines.setAttribute('aria-pressed', String(on));
     }
-    btnScanlines.addEventListener('click', () => setScanlines(crtOverlay.hidden));
+    applyScanlineSetting();
+    window.addEventListener('pageshow', applyScanlineSetting);
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'pixels-scanlines') applyScanlineSetting();
+    });
 
     function dismissMotionToast() {
       clearTimeout(motionToastTimer);

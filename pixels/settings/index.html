@@ -138,6 +138,17 @@
       </label>
     </div>
 
+    <div class="card">
+      <div class="label-group">
+        <label class="label-title" for="scanlines-toggle">Scanlines</label>
+        <span class="label-status" id="scanlines-status">Enabled</span>
+      </div>
+      <label class="switch" aria-label="Toggle pixel scanline screen">
+        <input type="checkbox" role="switch" id="scanlines-toggle" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
     <a class="back-link" href="../">&larr; Back to gallery</a>
   </main>
 
@@ -175,6 +186,25 @@
           document.cookie = 'isAndrew=; path=/pixels; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
         }
         syncUi(hasTruthyCookie());
+      });
+
+      const scanlinesToggle = document.getElementById('scanlines-toggle');
+      const scanlinesStatus = document.getElementById('scanlines-status');
+      const scanlinesKey = 'pixels-scanlines';
+
+      function scanlinesOn() {
+        try { return localStorage.getItem(scanlinesKey) !== '0'; } catch (err) { return true; }
+      }
+
+      function syncScanlines(enabled) {
+        scanlinesToggle.checked = enabled;
+        scanlinesStatus.textContent = enabled ? 'Enabled' : 'Disabled';
+      }
+
+      syncScanlines(scanlinesOn());
+      scanlinesToggle.addEventListener('change', () => {
+        try { localStorage.setItem(scanlinesKey, scanlinesToggle.checked ? '1' : '0'); } catch (err) { /* private mode */ }
+        syncScanlines(scanlinesOn());
       });
     })();
   </script>
