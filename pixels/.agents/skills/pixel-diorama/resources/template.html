@@ -773,11 +773,12 @@
       const vFov = THREE.MathUtils.degToRad(camera.fov);
       const halfV = Math.tan(vFov / 2);
       const halfH = halfV * Math.max(0.2, aspect);
-      const worldW = W * PIXEL_SIZE + BOX_LIP * 2;
-      const worldH = H * PIXEL_SIZE + BOX_LIP * 2;
+      const framePad = BOX_LIP + 0.08;
+      const worldW = W * PIXEL_SIZE + framePad * 2;
+      const worldH = H * PIXEL_SIZE + framePad * 2;
       const distX = Math.max((targetX + worldW / 2) / halfH, (worldW / 2 - targetX) / halfH);
       const distY = Math.max((targetY + worldH / 2) / halfV, (worldH / 2 - targetY) / halfV);
-      return Math.max(distX, distY, CAM_Z0 * 0.9) * 1.08;
+      return Math.max(distX, distY) * 1.08;
     }
 
     function distanceForSceneHeight(viewportFraction) {
@@ -805,22 +806,22 @@
       const narrow = isNarrowPortrait(w, h);
       if (narrow) {
         const fitAll = distanceToFitScene(camera.aspect, viewOrigin.x, viewOrigin.y);
-        const dist75 = distanceForSceneHeight(0.75);
-        const dist = Math.min(fitAll, dist75);
+        const dist = fitAll;
         controls.minDistance = Math.min(DESKTOP_MIN_DIST, dist * 0.45);
-        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, fitAll * 1.2);
+        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, dist);
         PRESETS.portrait.target.set(viewOrigin.x, viewOrigin.y, viewOrigin.z);
         PRESETS.portrait.pos.set(viewOrigin.x, viewOrigin.y, viewOrigin.z + dist);
       } else {
         controls.minDistance = DESKTOP_MIN_DIST;
-        controls.maxDistance = DESKTOP_MAX_DIST;
         const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
         const halfHfov = halfV * Math.max(0.2, camera.aspect);
+        const framePad = BOX_LIP + 0.08;
         const fitBox = Math.max(
-          (W * PIXEL_SIZE * 0.5 + BOX_LIP) / halfHfov,
-          (H * PIXEL_SIZE * 0.5 + BOX_LIP) / halfV
-        ) * 1.09;
-        const dist = THREE.MathUtils.clamp(fitBox, CAM_Z0, DESKTOP_MAX_DIST);
+          (W * PIXEL_SIZE * 0.5 + framePad) / halfHfov,
+          (H * PIXEL_SIZE * 0.5 + framePad) / halfV
+        ) * 1.08;
+        const dist = Math.max(fitBox, CAM_Z0);
+        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, dist);
         PRESETS.portrait.target.set(viewOrigin.x, viewOrigin.y, viewOrigin.z);
         PRESETS.portrait.pos.set(viewOrigin.x, viewOrigin.y, viewOrigin.z + dist);
       }
