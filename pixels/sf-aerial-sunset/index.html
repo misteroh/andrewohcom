@@ -52,6 +52,9 @@
           rgba(0, 0, 0, 0.18) 3px
         );
     }
+    #crt-overlay[hidden] {
+      display: none;
+    }
     .glass-btn {
       --glass-size: 44px;
       position: fixed;
@@ -436,6 +439,7 @@
     <button class="hud-btn" data-preset="wide">Wide</button>
     <button class="hud-btn" id="btn-sway" aria-pressed="false">Auto-Sway</button>
     <button class="hud-btn" id="btn-motion" aria-pressed="false" title="Move diorama by tilting your phone" hidden>Motion</button>
+    <button class="hud-btn active" id="btn-scanlines" aria-pressed="true" title="Toggle the pixel scanline screen">Scanlines</button>
     <div class="hud-divider"></div>
     <button class="hud-btn" id="btn-hide-ui">Hide UI</button>
   </div>
@@ -1421,20 +1425,20 @@
         renderer.render(frameScene, frameCamera);
         renderer.autoClear = false;
         renderer.clearDepth();
-        const drawSize = renderFrameAndScene._drawSize || (renderFrameAndScene._drawSize = new THREE.Vector2());
-        renderer.getDrawingBufferSize(drawSize);
+        const viewSize = renderFrameAndScene._viewSize || (renderFrameAndScene._viewSize = new THREE.Vector2());
+        renderer.getSize(viewSize);
         const halfV = Math.tan(THREE.MathUtils.degToRad(frameCamera.fov) / 2);
         const halfHf = halfV * Math.max(0.2, frameCamera.aspect);
         const ndcX = (halfW + 0.02) / (viewD * halfHf);
         const ndcY = (halfH + 0.02) / (viewD * halfV);
-        const sx = Math.floor(drawSize.x * 0.5 * (1 - ndcX));
-        const sy = Math.floor(drawSize.y * 0.5 * (1 - ndcY));
-        const sw = Math.ceil(drawSize.x * ndcX);
-        const sh = Math.ceil(drawSize.y * ndcY);
+        const sx = Math.floor(viewSize.x * 0.5 * (1 - ndcX));
+        const sy = Math.floor(viewSize.y * 0.5 * (1 - ndcY));
+        const sw = Math.ceil(viewSize.x * ndcX);
+        const sh = Math.ceil(viewSize.y * ndcY);
         const x0 = Math.max(0, sx);
         const y0 = Math.max(0, sy);
-        const x1 = Math.min(drawSize.x, sx + sw);
-        const y1 = Math.min(drawSize.y, sy + sh);
+        const x1 = Math.min(viewSize.x, sx + sw);
+        const y1 = Math.min(viewSize.y, sy + sh);
         renderer.setScissorTest(true);
         renderer.setScissor(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
         renderer.render(scene, camera);
@@ -1838,6 +1842,8 @@
     const btnMotion = document.getElementById('btn-motion');
     const motionToast = document.getElementById('motion-toast');
     const btnHideUi = document.getElementById('btn-hide-ui');
+    const btnScanlines = document.getElementById('btn-scanlines');
+    const crtOverlay = document.getElementById('crt-overlay');
 
     // =========================================================================
     // Phone Motion / Accelerometer Controls
@@ -2225,6 +2231,14 @@
       titleBadge.classList.toggle('hidden', hidden);
     }
     btnHideUi.addEventListener('click', () => setUiHidden(true));
+
+    function setScanlines(on) {
+      crtOverlay.hidden = !on;
+      crtOverlay.setAttribute('aria-hidden', String(!on));
+      btnScanlines.classList.toggle('active', on);
+      btnScanlines.setAttribute('aria-pressed', String(on));
+    }
+    btnScanlines.addEventListener('click', () => setScanlines(crtOverlay.hidden));
 
     function dismissMotionToast() {
       clearTimeout(motionToastTimer);
