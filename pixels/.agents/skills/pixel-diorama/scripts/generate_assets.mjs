@@ -48,23 +48,22 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal) {
   let base;
   if (modeVal === 'pixel-art') {
     base =
-      `Re-illustrate this entire reference photo as a rich, lineless painterly pixel-art diorama scene ` +
-      `(${aspectHint}, zero borders, zero frames, zero text or watermarks). Render the scene on a visible, ` +
-      `chunky square pixel grid (~320–400 art-pixels wide, upscaled cleanly with crisp square blocks and a ` +
-      `cohesive ~256-color palette). Render in-focus foreground subjects and their fine details (eyes, hair ` +
-      `strands, jewelry, paws/feet, foreground props) with crisp, detailed pixel clusters, while faithfully ` +
-      `preserving the reference photo's natural optical depth-of-field — keeping everything that is out of ` +
-      `focus in the background (walls, crowds, tables, drinks, foliage, and lights) consistently and gently ` +
-      `blurred into soft, atmospheric pixel-art bokeh and simplified low-detail color clusters so focus stays ` +
-      `natural. Faithfully preserve the subject's likeness, pose, expression, layout, and natural proportions, ` +
-      `with just a very subtle hint of refined Japanese indie-RPG portrait charm (gently simplified, flattering ` +
-      `facial planes, luminous expressive eyes, and clean flowing hair clusters — never cartoonish, chibi, or ` +
-      `overly anime). Use lineless painterly pixel art: define all forms purely through warm light, rich ` +
-      `multi-tone color planes, deep twilight shadows, and soft shaded transitions, with zero dark linework ` +
-      `traced around faces, hair, fingers, or shoulders, and keep in-focus details delicate and natural.`;
+    base =
+      `Create a cute, charming, cozy high-resolution indie-game pixel-art illustration ` +
+      `(similar to Coffee Talk / A Space for the Unbound) based faithfully on this reference photo ` +
+      `(${aspectHint}, zero borders, zero frames, zero text or watermarks, crisp square pixel blocks, ` +
+      `clean intentional pixel clusters, cohesive ~256-color palette, warm harmonious shading, and subtle ` +
+      `cute stylization). Re-illustrate the scene cleanly on a pixel grid rather than applying a flat ` +
+      `pixelated-photo filter. Faithfully preserve the layout, lighting, natural skin tones, pose, expression, ` +
+      `and likeness, rendering foreground subjects with crisp pixel detail while keeping the background's ` +
+      `atmospheric depth-of-field softness. Omit loose distracting clutter (such as stray cables) if present. ` +
+      `Keep subject edges clean, natural, and well-defined using subtle hue-shifted pixel shading ` +
+      `(selective outlining / sel-out) that integrates harmonically with the scene lighting — avoid harsh black ` +
+      `outlines, jarring sticker-like hard cutouts, or blurry photographic halo fringes. Render fine details ` +
+      `(hair, rim-lights, ears, paws/feet, crystal glassware) cleanly and delicately.`;
   } else if (modeVal === 'bg-plate') {
     base =
-      `Generate an aligned painterly pixel-art background plate (${aspectHint}) matching the exact same ` +
+      `Generate an aligned 16-bit SNES-era pixel-art background plate (${aspectHint}) matching the exact same ` +
       `pixel-art style, palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern as the input image ` +
       `with 1:1 pixel alignment on all unoccluded areas: pixels that stay must be copied, not redrawn. Completely ` +
       `remove every foreground subject, furniture, sculpture, and edge-occluding frame or pillar. Fill what they ` +
