@@ -299,7 +299,7 @@
     #look-stick {
       position: fixed;
       right: 14px;
-      bottom: calc(88px + env(safe-area-inset-bottom));
+      bottom: calc(14px + env(safe-area-inset-bottom));
       width: 92px;
       height: 92px;
       border-radius: 50%;
@@ -369,12 +369,6 @@
         0 7px 10px rgba(0, 0, 0, 0.45),
         inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
-    @media (max-height: 520px) {
-      #look-stick {
-        bottom: calc(68px + env(safe-area-inset-bottom));
-      }
-    }
-
     #error-overlay {
       position: fixed;
       inset: 0;
