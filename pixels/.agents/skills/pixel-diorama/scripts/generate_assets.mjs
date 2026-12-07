@@ -48,14 +48,16 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal) {
   let base;
   if (modeVal === 'pixel-art') {
     base =
-      `Convert this reference photo into a vibrant, richly colored, hand-crafted 16-bit SNES-era pixel-art ` +
-      `illustration inspired by classic late-era SNES RPGs (${aspectHint}, zero borders, zero frames, zero text or ` +
-      `watermarks, crisp square pixel clusters, cohesive hue-shifted ~256-color palette with subtle 16-bit shading ` +
-      `and intentional dithering). Re-illustrate the scene cleanly on a pixel grid rather than applying a flat ` +
-      `pixelated-photo filter. Faithfully preserve the layout, lighting, natural skin tones, pose, expression, and ` +
-      `likeness, rendering foreground subjects with charming, expressive 16-bit pixel detail while keeping the ` +
-      `background's atmospheric depth and painterly softness. Omit loose distracting clutter (such as stray cables) ` +
-      `if present. Keep subject edges clean, natural, and well-defined using subtle hue-shifted pixel shading ` +
+    base =
+      `Create a cute, charming, cozy high-resolution indie-game pixel-art illustration ` +
+      `(similar to Coffee Talk / A Space for the Unbound) based faithfully on this reference photo ` +
+      `(${aspectHint}, zero borders, zero frames, zero text or watermarks, crisp square pixel blocks, ` +
+      `clean intentional pixel clusters, cohesive ~256-color palette, warm harmonious shading, and subtle ` +
+      `cute stylization). Re-illustrate the scene cleanly on a pixel grid rather than applying a flat ` +
+      `pixelated-photo filter. Faithfully preserve the layout, lighting, natural skin tones, pose, expression, ` +
+      `and likeness, rendering foreground subjects with crisp pixel detail while keeping the background's ` +
+      `atmospheric depth-of-field softness. Omit loose distracting clutter (such as stray cables) if present. ` +
+      `Keep subject edges clean, natural, and well-defined using subtle hue-shifted pixel shading ` +
       `(selective outlining / sel-out) that integrates harmonically with the scene lighting — avoid harsh black ` +
       `outlines, jarring sticker-like hard cutouts, or blurry photographic halo fringes. Render fine details ` +
       `(hair, rim-lights, ears, paws/feet, crystal glassware) cleanly and delicately.`;
