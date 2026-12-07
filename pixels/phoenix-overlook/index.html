@@ -750,6 +750,7 @@
     const viewOrigin = new THREE.Vector3(0, 0, desktopPortrait.target.z);
     let lastNarrowPortrait = null;
     let originDrag = null;
+    const slidePx = { x: 0, y: 0 };
     let motionHookReady = false;
 
     function readViewport() {
@@ -1551,21 +1552,26 @@
         frameScene.fog.density = FOG_DENSITY_AT_CAM0 * (CAM_Z0 / orbitDist);
         frameScene.fog.color.copy(scene.fog.color);
 
-        backGroup.visible = true;
-        renderer.autoClear = true;
-        renderer.render(frameScene, frameCamera);
-        renderer.autoClear = false;
-        renderer.clearDepth();
         const viewSize = renderFrameAndScene._viewSize || (renderFrameAndScene._viewSize = new THREE.Vector2());
         const openingCenter = renderFrameAndScene._openingCenter || (renderFrameAndScene._openingCenter = new THREE.Vector3());
         renderer.getSize(viewSize);
+        const slideX = Math.round(THREE.MathUtils.clamp(slidePx.x, -viewSize.x * 0.46, viewSize.x * 0.46));
+        const slideY = Math.round(THREE.MathUtils.clamp(slidePx.y, -viewSize.y * 0.46, viewSize.y * 0.46));
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, viewSize.x, viewSize.y);
+        renderer.clear(true, true, true);
+        renderer.setViewport(slideX, slideY, viewSize.x, viewSize.y);
+        renderer.autoClear = false;
+        backGroup.visible = true;
+        renderer.render(frameScene, frameCamera);
+        renderer.clearDepth();
         const halfV = Math.tan(THREE.MathUtils.degToRad(frameCamera.fov) / 2);
         const halfHf = halfV * Math.max(0.2, frameCamera.aspect);
         const ndcX = (halfW + 0.02) / (viewD * halfHf);
         const ndcY = (halfH + 0.02) / (viewD * halfV);
         openingCenter.set(0, 0, 0).project(frameCamera);
-        const cx = (openingCenter.x * 0.5 + 0.5) * viewSize.x;
-        const cy = (openingCenter.y * 0.5 + 0.5) * viewSize.y;
+        const cx = (openingCenter.x * 0.5 + 0.5) * viewSize.x + slideX;
+        const cy = (openingCenter.y * 0.5 + 0.5) * viewSize.y + slideY;
         const sx = Math.floor(cx - ndcX * viewSize.x * 0.5);
         const sy = Math.floor(cy - ndcY * viewSize.y * 0.5);
         const sw = Math.ceil(viewSize.x * ndcX);
@@ -1582,6 +1588,7 @@
         backGroup.visible = false;
         renderer.render(frameScene, frameCamera);
         backGroup.visible = true;
+        renderer.setViewport(0, 0, viewSize.x, viewSize.y);
         renderer.autoClear = true;
       }
     }
@@ -2558,16 +2565,14 @@
     window.addEventListener('pointermove', (e) => {
       if (originDrag && e.pointerId === originDrag.id) {
         if (downStart && downStart.id === e.pointerId) downStart.moved = true;
-        const from = originHit.clone();
-        const to = new THREE.Vector3();
-        if (!worldOnOriginPlane(originDrag.x, originDrag.y, from)) return;
-        if (!worldOnOriginPlane(e.clientX, e.clientY, to)) return;
-        const before = controls.target.clone();
-        controls.target.add(from.sub(to));
-        clampOrigin(controls.target);
-        camera.position.add(controls.target.clone().sub(before));
+        slidePx.x += e.clientX - originDrag.x;
+        slidePx.y -= e.clientY - originDrag.y;
         originDrag.x = e.clientX;
         originDrag.y = e.clientY;
+        const maxX = canvas.clientWidth * 0.46;
+        const maxY = canvas.clientHeight * 0.46;
+        slidePx.x = THREE.MathUtils.clamp(slidePx.x, -maxX, maxX);
+        slidePx.y = THREE.MathUtils.clamp(slidePx.y, -maxY, maxY);
         return;
       }
       if (downStart && e.pointerId === downStart.id && !downStart.moved) {
