@@ -1,0 +1,6 @@
+# Volcano Sunset v2 (`volcano-sunset-v2`) — Build Notes
+
+- **Art style**: 16-bit SNES RPG pixel art with cohesive hue-shifted dithering and soft selective outlining (sel-out), generated from full-resolution `reference.jpg` via `gemini-nano-banana-2.1` (1:1, `1024×1024`).
+- **Hero segmentation & plate**: `Xenova/slimsam-77-uniform` covering the silhouetted woman, ponytail, hand, and crystal wine glass (`mask_hero.png`), inpainted cleanly via pure local LaMa ONNX (`--dilate 24 --shadow-pad 0 --absorb-outline false`, zero external bg API call).
+- **3-layer depth & ridge**: `mask_volcano_ridge.png` isolates the dark volcano cone, lower foreground foliage, and top-right hanging tree canopy in front of the drifting `sunset_sky` clouds (`cloudDrift` `horizonV: 0.65`). Applied a smooth feathered lower-left foreground fern ramp (`y >= 805, x < 295`, `220–228`, matching the bottom-right foreground bush) consistently across `bg_depth.png` and unmasked ferns in `depth.png`, keeping `heroFlatten: 0.82` for cohesive silhouette relief.
+- **Effects & QA**: Omitted eye blinks on the dark backlit profile silhouette; added 4 crystal wine glass rim/stem/base sparkles (`[0.265, 0.515]`, `[0.293, 0.525]`, `[0.326, 0.555]`, `[0.348, 0.566]`). Grid `392×392`, `noSubjectHoles: 0`, `floatingWarning: false`, verified across `orbit_std`, `orbit_zoom`, and `orbit_bg`.

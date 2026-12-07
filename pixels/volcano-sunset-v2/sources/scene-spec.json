@@ -1,0 +1,212 @@
+{
+  "title": "Volcano Sunset v2",
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255,
+    "pinnedAccents": [
+      "#120c14",
+      "#f49c36",
+      "#ffbe5c",
+      "#fcf4ec",
+      "#2e486c"
+    ]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.55,
+    "zNear": 0.28,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32,
+    "heroFlatten": 0.82
+  },
+  "cutout": {
+    "enabled": false,
+    "growPx": 3,
+    "closePx": 1,
+    "fgDistSq": 220,
+    "bgDistSq": 80
+  },
+  "layers": [
+    {
+      "id": "sunset_sky",
+      "isHero": false,
+      "z": -2.6,
+      "depth": 0.52,
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "volcano_ridge",
+      "isHero": false,
+      "plateRemoved": false,
+      "z": -1.65,
+      "depth": 0.38,
+      "maskImage": "mask_volcano_ridge.png",
+      "maskThreshold": 128
+    },
+    {
+      "id": "woman_wine",
+      "isHero": true,
+      "plateRemoved": true,
+      "z": -0.2,
+      "depth": 0.3,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128,
+      "metallicZones": [
+        {
+          "rect": [
+            0.22,
+            0.42,
+            0.4,
+            0.58
+          ],
+          "colorFilter": {
+            "minLum": 90
+          }
+        }
+      ],
+      "cutout": false
+    }
+  ],
+  "bgFill": {
+    "extraLayers": [
+      {
+        "layerId": "sunset_sky",
+        "rect": [
+          0,
+          0,
+          1,
+          0.72
+        ],
+        "fullRect": true
+      }
+    ],
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 1,
+        "layerId": "sunset_sky",
+        "mode": "nearest",
+        "maxSearchPx": 40
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1.1
+    },
+    "cloudDrift": {
+      "layerId": "sunset_sky",
+      "speed": 0.011,
+      "lowMult": 0.4,
+      "horizonV": 0.65,
+      "z": -2.55
+    },
+    "motes": {
+      "count": 18,
+      "colorA": "#ffc470",
+      "colorB": "#ffe8ba",
+      "zMin": -2.2,
+      "zMax": -0.3
+    },
+    "blinks": [],
+    "sparkles": [
+      {
+        "pos": [
+          0.265,
+          0.515
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 0
+      },
+      {
+        "pos": [
+          0.293,
+          0.525
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 1.7
+      },
+      {
+        "pos": [
+          0.326,
+          0.555
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 3.4
+      },
+      {
+        "pos": [
+          0.348,
+          0.566
+        ],
+        "z": 0.08,
+        "color": "#fff6d8",
+        "phase": 5.1
+      }
+    ]
+  },
+  "ui": {
+    "frontLabel": "Portrait",
+    "bgColor": "#0d0a12",
+    "fogColor": "#140e1a"
+  },
+  "lighting": {
+    "ambientColor": "#fff2e6",
+    "ambientIntensity": 2.35,
+    "keyColor": "#ffbe78",
+    "keyIntensity": 0.7
+  },
+  "presets": {
+    "portrait": {
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "tilt": {
+      "pos": [
+        0.85,
+        0.16,
+        9.6
+      ],
+      "target": [
+        0.04,
+        -0.01,
+        -0.45
+      ]
+    },
+    "wide": {
+      "pos": [
+        -1.25,
+        0.36,
+        11.8
+      ],
+      "target": [
+        0.22,
+        0,
+        -0.85
+      ]
+    }
+  }
+}

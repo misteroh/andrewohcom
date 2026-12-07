@@ -17,7 +17,7 @@ function parseArgs(argv) {
 function usage() {
   console.error(
     'Usage: generate_assets.mjs --mode <pixel-art|bg-plate|bg-patch> --input <path> --out <path> ' +
-    '[--provider auto|gemini|openai] [--model <model>] [--aspect <3:2|2:3|1:1|4:3|3:4>] ' +
+    '[--provider auto|gemini|vertex|openai] [--project <gcp-project>] [--model <model>] [--aspect <3:2|2:3|1:1|4:3|3:4>] ' +
     '[--rect <u0,v0,u1,v1>] [--prompt "<custom prompt>"] [--extra "<additional scene notes>"] [--dry-run]'
   );
 }
@@ -86,21 +86,26 @@ const prompt = args.prompt || defaultPrompt(mode, aspect, args.extra, rect);
 const mimeType = detectMimeType(inputPath);
 const dryRun = args['dry-run'] === 'true';
 
-const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+const vertexKey = process.env.VERTEX_API_KEY || process.env.GOOGLE_CLOUD_API_KEY || '';
+const geminiKey = process.env.GOOGLE_GENAI_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
 const openaiKey = process.env.OPENAI_API_KEY || '';
+const gcpProject = args.project || process.env.GOOGLE_CLOUD_PROJECT || process.env.VERTEX_PROJECT || '';
 
 let provider = (args.provider || 'auto').toLowerCase();
-if (!['auto', 'gemini', 'openai'].includes(provider)) {
-  console.error(`Unsupported --provider "${provider}". Use auto, gemini, or openai.`);
+if (!['auto', 'gemini', 'vertex', 'openai'].includes(provider)) {
+  console.error(`Unsupported --provider "${provider}". Use auto, gemini, vertex, or openai.`);
   process.exit(1);
 }
 if (provider === 'auto') {
-  if (geminiKey) provider = 'gemini';
+  if (process.env.GOOGLE_GENAI_API_KEY) provider = 'gemini';
+  else if (vertexKey) provider = 'vertex';
+  else if (geminiKey) provider = 'gemini';
   else if (openaiKey) provider = 'openai';
   else if (dryRun) provider = 'gemini';
   else {
     console.error(
-      'Missing API key for image generation. Set GEMINI_API_KEY (or GOOGLE_API_KEY) for Gemini, ' +
+      'Missing API key for image generation. Set VERTEX_API_KEY (or GOOGLE_CLOUD_API_KEY) for Vertex AI, ' +
+      'GEMINI_API_KEY (or GOOGLE_API_KEY) for Gemini AI Studio, ' +
       'or OPENAI_API_KEY for OpenAI (or re-run with --dry-run to inspect the request configuration).'
     );
     process.exit(1);
@@ -110,7 +115,7 @@ if (provider === 'auto') {
 const model =
   args.model ||
   process.env.PIXEL_DIORAMA_IMAGE_MODEL ||
-  (provider === 'gemini' ? 'gemini-nano-banana-2.1' : 'gpt-image-1');
+  ((provider === 'gemini' || provider === 'vertex') ? 'gemini-nano-banana-2.1' : 'gpt-image-1');
 
 if (dryRun) {
   console.log(JSON.stringify({
@@ -119,6 +124,7 @@ if (dryRun) {
     mode,
     provider,
     model,
+    project: gcpProject || null,
     aspect: aspect || 'preserve-input',
     rect,
     input: inputPath,
@@ -129,6 +135,11 @@ if (dryRun) {
   process.exit(0);
 }
 
+const activeVertexKey = vertexKey || geminiKey;
+if (provider === 'vertex' && !activeVertexKey) {
+  console.error('VERTEX_API_KEY (or GOOGLE_CLOUD_API_KEY / GEMINI_API_KEY) is required when using --provider vertex.');
+  process.exit(1);
+}
 if (provider === 'gemini' && !geminiKey) {
   console.error('GEMINI_API_KEY (or GOOGLE_API_KEY) is required when using --provider gemini.');
   process.exit(1);
@@ -140,35 +151,66 @@ if (provider === 'openai' && !openaiKey) {
 
 const inputBuf = fs.readFileSync(inputPath);
 
-async function runGemini() {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+async function runGemini(isVertex = false) {
   const generationConfig = {
-    responseModalities: ['IMAGE', 'TEXT'],
+    responseModalities: ['TEXT', 'IMAGE'],
   };
   if (aspect) {
     generationConfig.imageConfig = { aspectRatio: aspect };
   }
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': geminiKey,
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [
-            { text: prompt },
-            { inlineData: { mimeType, data: inputBuf.toString('base64') } },
-          ],
-        },
-      ],
-      generationConfig,
-    }),
-  });
-  const body = await res.json();
+  const payload = {
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          { text: prompt },
+          { inlineData: { mimeType, data: inputBuf.toString('base64') } },
+        ],
+      },
+    ],
+    generationConfig,
+  };
+
+  async function postGenerate(endpoint, apiKey) {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify(payload),
+    });
+    const text = await res.text();
+    let body;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = { raw: text };
+    }
+    return { res, body };
+  }
+
+  let res;
+  let body;
+  if (isVertex) {
+    const initialEndpoint = gcpProject
+      ? `https://aiplatform.googleapis.com/v1/projects/${encodeURIComponent(gcpProject)}/locations/global/publishers/google/models/${encodeURIComponent(model)}:generateContent`
+      : `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent`;
+    ({ res, body } = await postGenerate(initialEndpoint, activeVertexKey));
+    if (!res.ok && res.status === 404 && !gcpProject) {
+      const m = JSON.stringify(body).match(/projects\/([a-zA-Z0-9_-]+)\/locations\//);
+      if (m) {
+        const globalEndpoint = `https://aiplatform.googleapis.com/v1/projects/${encodeURIComponent(m[1])}/locations/global/publishers/google/models/${encodeURIComponent(model)}:generateContent`;
+        ({ res, body } = await postGenerate(globalEndpoint, activeVertexKey));
+      }
+    }
+  } else {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    ({ res, body } = await postGenerate(endpoint, geminiKey));
+  }
+
   if (!res.ok) {
-    throw new Error(`Gemini API error (${res.status}): ${JSON.stringify(body)}`);
+    throw new Error(`${isVertex ? 'Vertex AI' : 'Gemini'} API error (${res.status}): ${JSON.stringify(body)}`);
   }
   const parts = body?.candidates?.[0]?.content?.parts || [];
   let fallback = null;
@@ -179,12 +221,13 @@ async function runGemini() {
     const result = {
       buffer: Buffer.from(inline.data, 'base64'),
       outMime: inline.mimeType || inline.mime_type || 'image/png',
+      usageMetadata: body?.usageMetadata ?? null,
     };
     if (!part.thought) return result;
     if (!fallback) fallback = result;
   }
   if (fallback) return fallback;
-  throw new Error(`Gemini response contained no image part: ${JSON.stringify(body)}`);
+  throw new Error(`${isVertex ? 'Vertex AI' : 'Gemini'} response contained no image part: ${JSON.stringify(body)}`);
 }
 
 async function runOpenAI() {
@@ -223,7 +266,7 @@ async function runOpenAI() {
   throw new Error(`OpenAI response contained no image data: ${JSON.stringify(body)}`);
 }
 
-const result = provider === 'gemini' ? await runGemini() : await runOpenAI();
+const result = provider === 'openai' ? await runOpenAI() : await runGemini(provider === 'vertex');
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, result.buffer);
 console.log(JSON.stringify({
@@ -233,4 +276,5 @@ console.log(JSON.stringify({
   out: outPath,
   bytes: result.buffer.length,
   mimeType: result.outMime,
+  usageMetadata: result.usageMetadata ?? null,
 }));

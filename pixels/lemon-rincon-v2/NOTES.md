@@ -1,0 +1,7 @@
+# Rincon Park Frenchie v2 (`lemon-rincon-v2`) — Build Notes
+
+- **Art style**: 16-bit SNES RPG pixel art with cohesive hue-shifted dithering and soft selective outlining (sel-out), generated from full-resolution `reference.jpg` via `gemini-nano-banana-2.1` (2:3, `848×1264`, overhead cable wires omitted).
+- **Hero segmentation**: `briaai/RMBG-1.4` Lemon component combined with `Xenova/slimsam-77-uniform` head prompts to punch out the Cupid's Span arrow shaft between his ears cleanly while filling internal harness-loop holes.
+- **Background & sky**: Seeded `bg_plate_raw.jpg` from `gemini-nano-banana-2.1` blended via local LaMa ONNX (`--dilate 18 --absorb-outline false`), plus tightened `mask_sky.png` cropped strictly above the building skyline (`cloudDrift`, `horizonV: 0.46`, `topFadeV: [0.09, 0.14]`).
+- **Depth & effects**: `onnx-community/depth-anything-v2-small` on `pixel_art.jpg` and aligned `bg_depth.png` (`scale=0.9824, offset=2.63`), arrow-shaft depth clamped back to `bg_depth.png` outside `mask_hero.png`, outer ear rim depth lifted toward interior ear depth, and bottom paw edges smoothly anchored to `bg_depth.png + 2` with `heroFlatten: 0.45` (`p20ContactDz: 0.206`, `floatingWarning: false`). Updated `bgFill.shadowZones` (`[0.07, 0.80, 0.56, 0.95]`), 2 eye blinks sampling shaded eyelid fur above each eye, and eye/harness sparkles.
+- **QA**: Grid `320×480`, `noSubjectHoles: 0`, `floatingWarning: false`, verified across `orbit_std`, `orbit_zoom`, and `orbit_bg`.
