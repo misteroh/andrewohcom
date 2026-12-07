@@ -782,6 +782,7 @@
     }
 
     let syncShadowBox = () => {};
+    let renderFrameAndScene = () => renderer.render(scene, camera);
 
     function updateRendererSize() {
       const box = readViewport();
@@ -1459,15 +1460,27 @@
         return new THREE.Mesh(geo, mat);
       }
 
-      const shadowBoxGroup = new THREE.Group();
+      // The frame is drawn with its own camera, locked to the straight-on portrait
+      // axis, so orbit, tilt, and zoom move the diorama inside the opening only.
+      const frameScene = new THREE.Scene();
+      frameScene.fog = new THREE.FogExp2(scene.fog.color.clone(), scene.fog.density);
+      for (const child of scene.children) {
+        if (child.isLight) frameScene.add(child.clone());
+      }
+      const frameCamera = new THREE.PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far);
+      const backGroup = new THREE.Group();
+      const bezelGroup = new THREE.Group();
+      frameScene.add(backGroup);
+      frameScene.add(bezelGroup);
+
       function addMiterRing(extraA, zA, extraB, zB, mat, tints) {
         const a = dimAt(zA, extraA);
         const b = dimAt(zB, extraB);
         // Top, Bottom, Left, Right rails with subtle directional shading per rail
-        shadowBoxGroup.add(makeQuadMesh([-a.w, a.h, zA], [a.w, a.h, zA], [b.w, b.h, zB], [-b.w, b.h, zB], mat, tints.topA, tints.topB ?? tints.topA));
-        shadowBoxGroup.add(makeQuadMesh([a.w, -a.h, zA], [-a.w, -a.h, zA], [-b.w, -b.h, zB], [b.w, -b.h, zB], mat, tints.botA, tints.botB ?? tints.botA));
-        shadowBoxGroup.add(makeQuadMesh([-a.w, -a.h, zA], [-a.w, a.h, zA], [-b.w, b.h, zB], [-b.w, -b.h, zB], mat, tints.leftA, tints.leftB ?? tints.leftA));
-        shadowBoxGroup.add(makeQuadMesh([a.w, a.h, zA], [a.w, -a.h, zA], [b.w, -b.h, zB], [b.w, b.h, zB], mat, tints.rightA, tints.rightB ?? tints.rightA));
+        bezelGroup.add(makeQuadMesh([-a.w, a.h, zA], [a.w, a.h, zA], [b.w, b.h, zB], [-b.w, b.h, zB], mat, tints.topA, tints.topB ?? tints.topA));
+        bezelGroup.add(makeQuadMesh([a.w, -a.h, zA], [-a.w, -a.h, zA], [-b.w, -b.h, zB], [b.w, -b.h, zB], mat, tints.botA, tints.botB ?? tints.botA));
+        bezelGroup.add(makeQuadMesh([-a.w, -a.h, zA], [-a.w, a.h, zA], [-b.w, b.h, zB], [-b.w, -b.h, zB], mat, tints.leftA, tints.leftB ?? tints.leftA));
+        bezelGroup.add(makeQuadMesh([a.w, a.h, zA], [a.w, -a.h, zA], [b.w, -b.h, zB], [b.w, b.h, zB], mat, tints.rightA, tints.rightB ?? tints.rightA));
       }
 
       // 1. Recessed shadow-box interior walls (smooth AO gradient from front to back)
@@ -1517,8 +1530,52 @@
       });
 
       const backDim = dimAt(zBack, BOX_LIP);
-      shadowBoxGroup.add(makeQuadMesh([-backDim.w, -backDim.h, zBack], [backDim.w, -backDim.h, zBack], [backDim.w, backDim.h, zBack], [-backDim.w, backDim.h, zBack], rabbetMat, '#120d12', '#120d12'));
-      scene.add(shadowBoxGroup);
+      backGroup.add(makeQuadMesh([-backDim.w, -backDim.h, zBack], [backDim.w, -backDim.h, zBack], [backDim.w, backDim.h, zBack], [-backDim.w, backDim.h, zBack], rabbetMat, '#120d12', '#120d12'));
+
+      renderFrameAndScene = function renderFrameAndScene() {
+        const frameViewD = Math.max(0.5, PRESETS.portrait.pos.distanceTo(PRESETS.portrait.target));
+        backGroup.position.copy(controls.target);
+        bezelGroup.position.copy(controls.target);
+        frameCamera.fov = camera.fov;
+        frameCamera.aspect = camera.aspect;
+        frameCamera.near = camera.near;
+        frameCamera.far = camera.far;
+        frameCamera.position.set(controls.target.x, controls.target.y, controls.target.z + frameViewD);
+        frameCamera.up.set(0, 1, 0);
+        frameCamera.lookAt(controls.target);
+        frameCamera.updateProjectionMatrix();
+        frameScene.fog.density = FOG_DENSITY_AT_CAM0 * (CAM_Z0 / frameViewD);
+        frameScene.fog.color.copy(scene.fog.color);
+
+        backGroup.visible = true;
+        renderer.autoClear = true;
+        renderer.render(frameScene, frameCamera);
+        renderer.autoClear = false;
+        renderer.clearDepth();
+        const drawSize = renderFrameAndScene._drawSize || (renderFrameAndScene._drawSize = new THREE.Vector2());
+        renderer.getDrawingBufferSize(drawSize);
+        const halfV = Math.tan(THREE.MathUtils.degToRad(frameCamera.fov) / 2);
+        const halfHf = halfV * Math.max(0.2, frameCamera.aspect);
+        const ndcX = (halfW + 0.02) / (viewD * halfHf);
+        const ndcY = (halfH + 0.02) / (viewD * halfV);
+        const sx = Math.floor(drawSize.x * 0.5 * (1 - ndcX));
+        const sy = Math.floor(drawSize.y * 0.5 * (1 - ndcY));
+        const sw = Math.ceil(drawSize.x * ndcX);
+        const sh = Math.ceil(drawSize.y * ndcY);
+        const x0 = Math.max(0, sx);
+        const y0 = Math.max(0, sy);
+        const x1 = Math.min(drawSize.x, sx + sw);
+        const y1 = Math.min(drawSize.y, sy + sh);
+        renderer.setScissorTest(true);
+        renderer.setScissor(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
+        renderer.render(scene, camera);
+        renderer.setScissorTest(false);
+        renderer.clearDepth();
+        backGroup.visible = false;
+        renderer.render(frameScene, frameCamera);
+        backGroup.visible = true;
+        renderer.autoClear = true;
+      }
     }
 
     // =========================================================================
@@ -2680,7 +2737,7 @@
       scene.fog.density = FOG_DENSITY_AT_CAM0 * (CAM_Z0 / fogDist);
 
       controls.update();
-      renderer.render(scene, camera);
+      renderFrameAndScene();
     }
 
     animate();
