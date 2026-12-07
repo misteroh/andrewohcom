@@ -420,7 +420,7 @@
 </head>
 <body>
   <canvas id="scene-canvas"></canvas>
-  <div id="crt-overlay" aria-hidden="true"></div>
+  <div id="crt-overlay" hidden aria-hidden="true"></div>
   <button id="ref-toggle" class="glass-btn" type="button" aria-pressed="false">Tap to show original photo</button>
   <div id="ref-overlay" aria-hidden="true">
     <img id="ref-photo" alt="Original reference photo" draggable="false" />
@@ -2244,7 +2244,7 @@
 
     function applyScanlineSetting() {
       let on = true;
-      try { on = localStorage.getItem('pixels-scanlines') !== '0'; } catch (err) { /* private mode */ }
+      try { on = localStorage.getItem('pixels-scanlines') === '1'; } catch (err) { /* private mode */ }
       crtOverlay.hidden = !on;
       crtOverlay.setAttribute('aria-hidden', String(!on));
     }

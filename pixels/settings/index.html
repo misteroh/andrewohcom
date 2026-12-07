@@ -141,7 +141,7 @@
     <div class="card">
       <div class="label-group">
         <label class="label-title" for="scanlines-toggle">Scanlines</label>
-        <span class="label-status" id="scanlines-status">Enabled</span>
+        <span class="label-status" id="scanlines-status">Disabled</span>
       </div>
       <label class="switch" aria-label="Toggle pixel scanline screen">
         <input type="checkbox" role="switch" id="scanlines-toggle" />
@@ -193,7 +193,7 @@
       const scanlinesKey = 'pixels-scanlines';
 
       function scanlinesOn() {
-        try { return localStorage.getItem(scanlinesKey) !== '0'; } catch (err) { return true; }
+        try { return localStorage.getItem(scanlinesKey) === '1'; } catch (err) { return false; }
       }
 
       function syncScanlines(enabled) {
