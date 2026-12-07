@@ -2594,23 +2594,26 @@
     });
 
     const backLink = document.getElementById('back-link');
-    let lastBackspaceAt = 0;
+    function hasAndrewCookie() {
+      const falsy = new Set(['', '0', 'false', 'no', 'off', 'null', 'undefined', 'nan']);
+      const cookies = document.cookie ? document.cookie.split('; ') : [];
+      for (const entry of cookies) {
+        const eq = entry.indexOf('=');
+        if (eq === -1) continue;
+        if (entry.slice(0, eq).trim() !== 'isAndrew') continue;
+        let val = entry.slice(eq + 1).trim();
+        try { val = decodeURIComponent(val); } catch (err) { /* keep raw */ }
+        return !falsy.has(val.trim().toLowerCase());
+      }
+      return false;
+    }
+    if (hasAndrewCookie()) backLink.classList.remove('hidden');
+    else backLink.remove();
+
     window.addEventListener('keydown', (e) => {
       if (e.key === 'h' || e.key === 'H') setUiHidden(!uiHidden);
       else if (e.key === 'r' || e.key === 'R') setRefVisible(!refVisible);
       else if (e.key === 'Escape' && refVisible) setRefVisible(false);
-      else if (e.key === 'Backspace') {
-        const tag = e.target?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable || e.repeat) return;
-        e.preventDefault();
-        const now = performance.now();
-        if (now - lastBackspaceAt <= 400) {
-          backLink?.classList.remove('hidden');
-          lastBackspaceAt = 0;
-        } else {
-          lastBackspaceAt = now;
-        }
-      }
     });
 
     // =========================================================================
