@@ -9,6 +9,7 @@
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #0c0f14;
       color: #f6eadc;
@@ -16,9 +17,12 @@
       user-select: none;
     }
     #scene-canvas {
+      position: fixed;
+      inset: 0;
       display: block;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
       cursor: grab;
       filter: contrast(1.07) saturate(1.10);
     }
@@ -667,7 +671,7 @@
 
     const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 80);
 
-    const BOX_LIP = 0.40;
+    const BOX_LIP = 0.30;
     const DESKTOP_MIN_DIST = CAM_Z0 * 0.88;
     const DESKTOP_MAX_DIST = CAM_Z0 * 1.45;
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -742,11 +746,20 @@
     };
     const viewOrigin = new THREE.Vector3(0, 0, desktopPortrait.target.z);
     let lastNarrowPortrait = null;
+    let originDrag = null;
     let motionHookReady = false;
 
-    function isNarrowPortrait() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+    function readViewport() {
+      const vv = window.visualViewport;
+      return {
+        w: Math.max(1, Math.round(vv?.width || window.innerWidth)),
+        h: Math.max(1, Math.round(vv?.height || window.innerHeight)),
+        x: vv?.offsetLeft || 0,
+        y: vv?.offsetTop || 0,
+      };
+    }
+
+    function isNarrowPortrait(w, h) {
       if (h <= w * 1.02) return false;
       const coarse = window.matchMedia?.('(pointer: coarse)')?.matches;
       return coarse || w <= 820;
@@ -768,18 +781,23 @@
       return (H * PIXEL_SIZE) / (Math.max(0.2, viewportFraction) * 2 * halfV);
     }
 
+    let syncShadowBox = () => {};
+
     function updateRendererSize() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      camera.aspect = w / Math.max(1, h);
+      const box = readViewport();
+      const w = box.w;
+      const h = box.h;
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
 
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false);
-      canvas.style.width = '100vw';
-      canvas.style.height = '100vh';
+      canvas.style.left = `${box.x}px`;
+      canvas.style.top = `${box.y}px`;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
 
-      const narrow = isNarrowPortrait();
+      const narrow = isNarrowPortrait(w, h);
       if (narrow) {
         const fitAll = distanceToFitScene(camera.aspect, viewOrigin.x, viewOrigin.y);
         const dist75 = distanceForSceneHeight(0.75);
@@ -802,14 +820,26 @@
         PRESETS.portrait.pos.set(viewOrigin.x, viewOrigin.y, viewOrigin.z + dist);
       }
 
-      if (narrow !== lastNarrowPortrait && activePreset === 'portrait' && !isDragging) {
-        camera.position.copy(PRESETS.portrait.pos);
-        controls.target.copy(PRESETS.portrait.target);
-        if (motionHookReady && motionEnabled) motionAnchorDirty = true;
+      if (activePreset === 'portrait' && !isDragging && !originDrag) {
+        const nextPos = PRESETS.portrait.pos;
+        const nextTarget = PRESETS.portrait.target;
+        if (
+          narrow !== lastNarrowPortrait
+          || camera.position.distanceTo(nextPos) > 0.02
+          || controls.target.distanceTo(nextTarget) > 0.02
+        ) {
+          camera.position.copy(nextPos);
+          controls.target.copy(nextTarget);
+          controls.update();
+          if (motionHookReady && motionEnabled) motionAnchorDirty = true;
+        }
       }
       lastNarrowPortrait = narrow;
+      syncShadowBox();
     }
     window.addEventListener('resize', updateRendererSize);
+    window.visualViewport?.addEventListener('resize', updateRendererSize);
+    window.visualViewport?.addEventListener('scroll', updateRendererSize);
     updateRendererSize();
 
     // =========================================================================
@@ -1312,13 +1342,7 @@
 
       const halfW = (W * PIXEL_SIZE) * 0.5;
       const halfH = (H * PIXEL_SIZE) * 0.5;
-      const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-      const halfHfov = halfV * Math.max(0.2, camera.aspect);
-      const viewD = THREE.MathUtils.clamp(
-        Math.max((halfW + BOX_LIP) / halfHfov, (halfH + BOX_LIP) / halfV) * 1.09,
-        CAM_Z0,
-        DESKTOP_MAX_DIST
-      );
+      const viewD = Math.max(0.5, PRESETS.portrait.pos.distanceTo(PRESETS.portrait.target));
       const pAt = (z) => (viewD - z) / viewD;
       const dimAt = (z, extra) => ({
         w: (halfW + 0.02 + extra) * pAt(z),
@@ -1457,29 +1481,29 @@
       addMiterRing(0.0, zFront, 0.0, zRabbet, rabbetMat, {
         topA: '#1c1310', botA: '#2a1d16', leftA: '#221712', rightA: '#1e1410',
       });
-      addMiterRing(0.0, zRabbet, 0.034, zBrass, rabbetMat, {
+      addMiterRing(0.0, zRabbet, 0.026, zBrass, rabbetMat, {
         topA: '#1e1511', botA: '#36261d', leftA: '#2b1e17', rightA: '#241913',
       });
       // 3. Brushed antique-brass inner gallery fillet
-      addMiterRing(0.034, zBrass, 0.070, zBrass + 0.008, brassMat, {
+      addMiterRing(0.026, zBrass, 0.053, zBrass + 0.008, brassMat, {
         topA: '#edd096', botA: '#9e7c48', leftA: '#d6b376', rightA: '#b48f56',
       });
       // 4. Inner walnut step rising to sculpted crown ridge
-      addMiterRing(0.070, zBrass + 0.008, 0.132, zCrown, walnutMat, {
+      addMiterRing(0.053, zBrass + 0.008, 0.099, zCrown, walnutMat, {
         topA: '#b88c66', topB: '#ffe2c6',
         botA: '#9e7450', botB: '#d8ad84',
         leftA: '#a87e5a', leftB: '#f0ccaa',
         rightA: '#8e6746', rightB: '#c89b72',
       });
       // 5. Main walnut crown face sloping gently toward outer chamfer
-      addMiterRing(0.132, zCrown, 0.332, zOuterEdge, walnutMat, {
+      addMiterRing(0.099, zCrown, 0.249, zOuterEdge, walnutMat, {
         topA: '#ffe5cc', topB: '#e8c4a0',
         botA: '#c4966c', botB: '#9e734e',
         leftA: '#f2d0ae', leftB: '#cfa57e',
         rightA: '#cfa57e', rightB: '#a87c56',
       });
       // 6. Outer dark-walnut chamfer & box casing back to zBack
-      addMiterRing(0.332, zOuterEdge, BOX_LIP, zOuterBack, walnutMat, {
+      addMiterRing(0.249, zOuterEdge, BOX_LIP, zOuterBack, walnutMat, {
         topA: '#d6ad86', topB: '#8c6444',
         botA: '#8c6444', botB: '#523826',
         leftA: '#ba906a', leftB: '#704e34',
@@ -2308,7 +2332,6 @@
     window.__toggleReference = (visible) => setRefVisible(visible === undefined ? !refVisible : !!visible);
     refToggle.addEventListener('click', () => setRefVisible(!refVisible));
 
-    let originDrag = null;
     const originPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
     const originRay = new THREE.Raycaster();
     const originNdc = new THREE.Vector2();
