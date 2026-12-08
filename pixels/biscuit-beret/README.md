@@ -1,4 +1,4 @@
-# Biscuit in a Starry Hat
+# Biscuit in a Beret
 
 An interactive Three.js `336 × 456` (153,216-pixel) 3D pixel-voxel diorama.
 
