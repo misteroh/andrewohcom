@@ -1,6 +1,6 @@
 {
-  "title": "Kitchen Bulldog",
-  "description": "An English bulldog sitting squarely on a sunlit kitchen floor with one hind leg stretched out to the side.",
+  "title": "Duke in the Kitchen",
+  "description": "Duke the English bulldog sitting squarely on a sunlit kitchen floor with one hind leg stretched out to the side.",
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
@@ -41,7 +41,7 @@
       "rect": [0, 0, 1, 1]
     },
     {
-      "id": "bulldog",
+      "id": "duke",
       "isHero": true,
       "plateRemoved": true,
       "z": 0.1,
@@ -91,7 +91,7 @@
         "lidHex": "#814626",
         "lashHex": "#18100c",
         "lashRowOffset": 2,
-        "layerId": "bulldog",
+        "layerId": "duke",
         "intervalMin": 3.0,
         "intervalMax": 5.5,
         "duration": 0.12
@@ -103,7 +103,7 @@
         "lidHex": "#a05e3b",
         "lashHex": "#18100c",
         "lashRowOffset": 2,
-        "layerId": "bulldog",
+        "layerId": "duke",
         "intervalMin": 3.0,
         "intervalMax": 5.5,
         "duration": 0.12

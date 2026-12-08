@@ -1,4 +1,4 @@
-# Kitchen Bulldog
+# Duke in the Kitchen
 
 An interactive Three.js `320 × 480` (153,600-pixel) 3D pixel-voxel diorama.
 
