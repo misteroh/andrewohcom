@@ -1,0 +1,125 @@
+{
+  "title": "Biscuit in a Starry Hat",
+  "description": "Biscuit sitting on the living room rug wearing a tiny starry witch hat.",
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255,
+    "pinnedAccents": [
+      "#ffffff",
+      "#ff4c2e",
+      "#d48a4c",
+      "#c9bfb2",
+      "#181414",
+      "#e8d4b8"
+    ]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.55,
+    "zNear": 0.30,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32,
+    "heroFlatten": 0
+  },
+  "cutout": {
+    "enabled": false
+  },
+  "layers": [
+    {
+      "id": "living_room",
+      "isHero": false,
+      "z": -2.5,
+      "depth": 0.5,
+      "rect": [0, 0, 1, 1]
+    },
+    {
+      "id": "biscuit",
+      "isHero": true,
+      "plateRemoved": true,
+      "z": 0.1,
+      "depth": 0.30,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128
+    }
+  ],
+  "bgFill": {
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 1,
+        "layerId": "living_room",
+        "mode": "nearest",
+        "maxSearchPx": 48
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1
+    },
+    "motes": {
+      "count": 0
+    },
+    "blinks": [
+      {
+        "rect": [0.412, 0.292, 0.456, 0.326],
+        "lidSample": [0.435, 0.285],
+        "shadowSample": [0.505, 0.300],
+        "lashHex": "#0d0906",
+        "lashRowOffset": 2,
+        "layerId": "biscuit",
+        "intervalMin": 3.0,
+        "intervalMax": 5.5,
+        "duration": 0.18
+      },
+      {
+        "rect": [0.532, 0.328, 0.592, 0.362],
+        "lidSample": [0.435, 0.285],
+        "shadowSample": [0.505, 0.300],
+        "lashHex": "#0d0906",
+        "lashRowOffset": 2,
+        "layerId": "biscuit",
+        "intervalMin": 3.0,
+        "intervalMax": 5.5,
+        "duration": 0.18
+      }
+    ],
+    "sparkles": [
+      { "pos": [0.653, 0.164], "z": 0.14, "color": "#fff8e8", "phase": 0.0 },
+      { "pos": [0.597, 0.206], "z": 0.14, "color": "#fff8e8", "phase": 1.3 },
+      { "pos": [0.629, 0.215], "z": 0.14, "color": "#fff8e8", "phase": 2.6 }
+    ]
+  },
+  "ui": {
+    "frontLabel": "Portrait",
+    "bgColor": "#0d0b10",
+    "fogColor": "#120f18"
+  },
+  "lighting": {
+    "ambientColor": "#fff9f2",
+    "ambientIntensity": 2.35,
+    "keyColor": "#ffefe0",
+    "keyIntensity": 0.68
+  },
+  "presets": {
+    "portrait": {
+      "pos": [0, 0, 9.85],
+      "target": [0, 0, 0]
+    },
+    "tilt": {
+      "pos": [0.85, 0.16, 9.6],
+      "target": [0.04, -0.01, -0.45]
+    },
+    "wide": {
+      "pos": [-0.95, 0.24, 11.4],
+      "target": [0, -0.02, -0.45]
+    }
+  }
+}
