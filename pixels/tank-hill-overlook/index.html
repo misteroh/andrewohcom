@@ -821,7 +821,7 @@
       const denom = Math.max(1e-4, PIXEL_SIZE * ((CAM_Z0 - wz) / CAM_Z0));
       return {
         depth: Math.max(baseDepth, Math.min(maxDepthCap, maxDz + 0.048)),
-        sMult: 1 + Math.min(0.22, maxRadialSep / denom),
+        sMult: 1 + Math.min(0.85, (2.1 * maxRadialSep) / denom),
       };
     }
 

@@ -821,13 +821,17 @@
       if (x + step < W) checkNbr(x + step, y);
       if (y >= step) checkNbr(x, y - step);
       if (y + step < H) checkNbr(x, y + step);
+      if (x >= step && y >= step) checkNbr(x - step, y - step);
+      if (x + step < W && y >= step) checkNbr(x + step, y - step);
+      if (x >= step && y + step < H) checkNbr(x - step, y + step);
+      if (x + step < W && y + step < H) checkNbr(x + step, y + step);
       const flat = !onEdge && maxDz <= 0.0005;
       if (maxDz <= 0.0005) return { depth: baseDepth, sMult: 1, flat };
       const maxRadialSep = Math.max(Math.abs(toWorldX(x)), Math.abs(toWorldY(y))) * maxDz / CAM_Z0;
       const denom = Math.max(1e-4, PIXEL_SIZE * step * ((CAM_Z0 - wz) / CAM_Z0));
       return {
         depth: Math.max(baseDepth, Math.min(maxDepthCap, maxDz + 0.048)),
-        sMult: 1 + Math.min(0.22, maxRadialSep / denom),
+        sMult: 1 + Math.min(0.85, (2.1 * maxRadialSep) / denom),
         flat,
       };
     }
