@@ -316,6 +316,25 @@ for (let i = 0; i < W * H; i++) {
 }
 
 const bgAntialias = spec.bgFill?.antialias !== false;
+let artAaIdxGrid = null;
+let artAaRgb = null;
+if (bgAntialias) {
+  const artAaRaw = execFileSync('ffmpeg', [
+    '-v', 'error',
+    '-i', args.image,
+    '-vf', `scale=${W}:${H}:flags=area`,
+    '-f', 'rawvideo',
+    '-pix_fmt', 'rgb24',
+    'pipe:1',
+  ], { maxBuffer: 20 * 1024 * 1024 });
+  if (artAaRaw.length === W * H * 3) {
+    artAaRgb = new Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      artAaRgb[i] = [artAaRaw[i * 3], artAaRaw[i * 3 + 1], artAaRaw[i * 3 + 2]];
+    }
+    artAaIdxGrid = quantizeRgbBuffer(artAaRaw);
+  }
+}
 let genBgIdxGrid = null;
 let genBgRgb = null;
 if (args['bg-image']) {
@@ -1230,16 +1249,30 @@ if (usePlateFill) {
   }
 }
 
-// Apply area-averaged anti-aliasing to non-hero background pixels from the subject-free bg_plate
-// so background diagonals/lines stay smooth without ever blurring hero edges onto the background.
-if (bgAntialias && genBgIdxGrid && genBgRgb) {
+// Apply area-averaged anti-aliasing from pixel_art.jpg strictly >= 2px outside the hero mask
+// so background lines stay smooth, visible cast shadows stay 100% intact (no bright halo from bg_plate),
+// and zero hero pixels bleed across the silhouette boundary.
+if (bgAntialias && artAaIdxGrid && artAaRgb) {
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (plateRemovedFlag[layerGrid[i]] || attachGrid[i] || inShadowZone(x, y)) continue;
-      if (genBgIdxGrid[i] === 255) continue;
-      idxGrid[i] = genBgIdxGrid[i];
-      allPixels[i] = genBgRgb[i];
+      if (plateRemovedFlag[layerGrid[i]] || attachGrid[i]) continue;
+      let nearHero = false;
+      for (let dy = -2; dy <= 2 && !nearHero; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= H) continue;
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= W) continue;
+          if (plateRemovedFlag[layerGrid[ny * W + nx]]) {
+            nearHero = true;
+            break;
+          }
+        }
+      }
+      if (nearHero) continue;
+      idxGrid[i] = artAaIdxGrid[i];
+      allPixels[i] = artAaRgb[i];
     }
   }
 }
