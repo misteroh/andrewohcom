@@ -11,4 +11,4 @@
 - **Depth (`sources/depth.png`, `sources/bg_depth.png`)**:
   - Depth Anything V2 Small with `bg_depth.png` linear-aligned on unmasked pixels (`scale: 0.9979, offset: -16.62`, `exclude-mask: mask_bg_exclude.png`), `1,347` rim-bleed pixels outside masks clamped back to `bg_depth.png`, and localized `GaussianBlur(5)` applied strictly inside the narrow `L0` kitchen-island left/top edge cliffs so `L0` stays watertight (`grounding.floatingWarning: false`, `medianContactDz: 0`).
 - **Blinks**:
-  - Tight eyeball rects `[0.4387, 0.4030, 0.4772, 0.4223]` (left, `lidSample: [0.4579, 0.3982]` -> `#814626`) and `[0.5673, 0.3990, 0.6118, 0.4207]` (right, `lidSample: [0.5889, 0.3966]` -> `#a05e3b`), `lashHex: "#18100c"`.
+  - Tight eyeball rects `[0.4387, 0.4030, 0.4772, 0.4223]` (left, `lidSample: [0.4579, 0.3982]` -> `#814626`) and `[0.5673, 0.3990, 0.6118, 0.4207]` (right, `lidSample: [0.5889, 0.3966]` -> `#a05e3b`), `lashHex: "#18100c"`, `duration: 0.12`.

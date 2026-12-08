@@ -94,7 +94,7 @@
         "layerId": "bulldog",
         "intervalMin": 3.0,
         "intervalMax": 5.5,
-        "duration": 0.18
+        "duration": 0.12
       },
       {
         "rect": [0.5673, 0.3990, 0.6118, 0.4207],
@@ -106,7 +106,7 @@
         "layerId": "bulldog",
         "intervalMin": 3.0,
         "intervalMax": 5.5,
-        "duration": 0.18
+        "duration": 0.12
       }
     ],
     "sparkles": []
