@@ -1639,78 +1639,66 @@
       const backDim = dimAt(zBack, BOX_LIP);
       backGroup.add(makeQuadMesh([-backDim.w, -backDim.h, zBack], [backDim.w, -backDim.h, zBack], [backDim.w, backDim.h, zBack], [-backDim.w, backDim.h, zBack], rabbetMat, '#120d12', '#120d12'));
 
-      // Physical 3D shadow-box interior walls inside `scene` so orbiting reveals a warm
-      // matte gallery-box lining tinted by each edge's bounced color instead of a black void.
+      // Heavily Gaussian-blurred enlarged backdrop behind the diorama ("Ambilight" bleed)
+      // generated at runtime from VOXEL_DATA (zero extra bytes) so orbiting never hits a black void.
       {
-        const sampleEdgeColor = (x0, x1, y0, y1) => {
-          let r = 0, g = 0, b = 0, n = 0;
-          const c = new THREE.Color();
-          const stepX = Math.max(1, Math.floor((x1 - x0) / 48));
-          const stepY = Math.max(1, Math.floor((y1 - y0) / 48));
-          for (let y = y0; y < y1; y += stepY) {
-            for (let x = x0; x < x1; x += stepX) {
-              const hex = VOXEL_DATA.paletteHex[idxGrid[y * W + x]];
-              if (!hex) continue;
-              c.set(hex);
-              r += c.r; g += c.g; b += c.b; n++;
-            }
-          }
-          if (!n) return new THREE.Color('#2a201b');
-          return new THREE.Color(r / n, g / n, b / n);
-        };
-        const strip = Math.max(4, Math.min(10, Math.round(Math.min(W, H) * 0.02)));
-        const topEdge = sampleEdgeColor(0, W, 0, strip);
-        const botEdge = sampleEdgeColor(0, W, H - strip, H);
-        const leftEdge = sampleEdgeColor(0, strip, 0, H);
-        const rightEdge = sampleEdgeColor(W - strip, W, 0, H);
-        const avgEdge = topEdge.clone().add(botEdge).add(leftEdge).add(rightEdge).multiplyScalar(0.25);
-
-        const bounceTint = (edgeCol, baseHex, mixAmt, lumScale) => {
-          const out = new THREE.Color(baseHex).lerp(edgeCol, mixAmt);
-          out.multiplyScalar(lumScale);
-          return '#' + out.getHexString();
-        };
-
-        const innerWallMat = new THREE.MeshStandardMaterial({
-          map: woodTex,
-          roughness: 0.92,
-          metalness: 0.02,
-          vertexColors: true,
-          side: THREE.FrontSide,
+        const sw = Math.max(32, Math.round(W / 6));
+        const sh = Math.max(32, Math.round(H / 6));
+        const srcCanvas = document.createElement('canvas');
+        srcCanvas.width = sw;
+        srcCanvas.height = sh;
+        const sctx = srcCanvas.getContext('2d');
+        const simg = sctx.createImageData(sw, sh);
+        const palRgb = VOXEL_DATA.paletteHex.map((h) => {
+          const v = parseInt(h.slice(1), 16);
+          return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
         });
-        const zWallFront = Math.max(zFront, maxVoxelZ + 0.06);
-        const zWallBack = Math.min(zBack, minVoxelZ - 0.12);
-        const sceneDimAt = (z) => {
-          const s = (CAM_Z0 - z) / CAM_Z0;
-          return { w: (halfW + 0.015) * s, h: (halfH + 0.015) * s };
-        };
-        const wf = sceneDimAt(zWallFront);
-        const wb = sceneDimAt(zWallBack);
-        const innerBoxGroup = new THREE.Group();
-        innerBoxGroup.add(makeQuadMesh(
-          [wf.w, wf.h, zWallFront], [-wf.w, wf.h, zWallFront], [-wb.w, wb.h, zWallBack], [wb.w, wb.h, zWallBack],
-          innerWallMat, bounceTint(topEdge, '#3e2d24', 0.50, 0.92), bounceTint(topEdge, '#181216', 0.24, 0.65)
-        ));
-        innerBoxGroup.add(makeQuadMesh(
-          [-wf.w, -wf.h, zWallFront], [wf.w, -wf.h, zWallFront], [wb.w, -wb.h, zWallBack], [-wb.w, -wb.h, zWallBack],
-          innerWallMat, bounceTint(botEdge, '#4a3528', 0.50, 0.96), bounceTint(botEdge, '#1a1418', 0.24, 0.68)
-        ));
-        innerBoxGroup.add(makeQuadMesh(
-          [-wf.w, wf.h, zWallFront], [-wf.w, -wf.h, zWallFront], [-wb.w, -wb.h, zWallBack], [-wb.w, wb.h, zWallBack],
-          innerWallMat, bounceTint(leftEdge, '#423025', 0.50, 0.94), bounceTint(leftEdge, '#181216', 0.24, 0.66)
-        ));
-        innerBoxGroup.add(makeQuadMesh(
-          [wf.w, -wf.h, zWallFront], [wf.w, wf.h, zWallFront], [wb.w, wb.h, zWallBack], [wb.w, -wb.h, zWallBack],
-          innerWallMat, bounceTint(rightEdge, '#3d2c23', 0.50, 0.90), bounceTint(rightEdge, '#181216', 0.24, 0.64)
-        ));
-        const backTint = bounceTint(avgEdge, '#161116', 0.20, 0.72);
-        innerBoxGroup.add(makeQuadMesh(
-          [-wb.w, -wb.h, zWallBack], [wb.w, -wb.h, zWallBack], [wb.w, wb.h, zWallBack], [-wb.w, wb.h, zWallBack],
-          innerWallMat, backTint, backTint
-        ));
-        scene.add(innerBoxGroup);
-      }
+        for (let y = 0; y < sh; y++) {
+          const sy = Math.min(H - 1, Math.floor((y + 0.5) * H / sh));
+          for (let x = 0; x < sw; x++) {
+            const sx = Math.min(W - 1, Math.floor((x + 0.5) * W / sw));
+            const rgb = palRgb[idxGrid[sy * W + sx]] || [18, 13, 18];
+            const o = (y * sw + x) * 4;
+            simg.data[o] = rgb[0];
+            simg.data[o + 1] = rgb[1];
+            simg.data[o + 2] = rgb[2];
+            simg.data[o + 3] = 255;
+          }
+        }
+        sctx.putImageData(simg, 0, 0);
 
+        const bw = 256;
+        const bh = Math.max(128, Math.round(256 * (H / W)));
+        const blurCanvas = document.createElement('canvas');
+        blurCanvas.width = bw;
+        blurCanvas.height = bh;
+        const bctx = blurCanvas.getContext('2d');
+        // Draw unblurred stretched base first so blur edges never fade to transparent black
+        bctx.drawImage(srcCanvas, -bw * 0.12, -bh * 0.12, bw * 1.24, bh * 1.24);
+        bctx.filter = 'blur(22px) saturate(1.12) brightness(0.68)';
+        bctx.drawImage(srcCanvas, -bw * 0.08, -bh * 0.08, bw * 1.16, bh * 1.16);
+        bctx.filter = 'none';
+        const vig = bctx.createRadialGradient(bw * 0.5, bh * 0.5, Math.min(bw, bh) * 0.25, bw * 0.5, bh * 0.5, Math.max(bw, bh) * 0.72);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(8, 6, 12, 0.38)');
+        bctx.fillStyle = vig;
+        bctx.fillRect(0, 0, bw, bh);
+
+        const blurTex = new THREE.CanvasTexture(blurCanvas);
+        blurTex.colorSpace = THREE.SRGBColorSpace;
+        const zBackdrop = Math.min(zBack, minVoxelZ - 0.28);
+        const sBack = (CAM_Z0 - zBackdrop) / CAM_Z0;
+        const backGeo = new THREE.PlaneGeometry(halfW * 2 * sBack * 1.55, halfH * 2 * sBack * 1.55);
+        const backMat = new THREE.MeshBasicMaterial({
+          map: blurTex,
+          fog: false,
+          depthWrite: false,
+        });
+        const backMesh = new THREE.Mesh(backGeo, backMat);
+        backMesh.position.set(0, 0, zBackdrop);
+        backMesh.renderOrder = -10;
+        scene.add(backMesh);
+      }
 
       const sceneCam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far);
       const sceneOrbitOffset = new THREE.Vector3();
