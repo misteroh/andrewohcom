@@ -1718,8 +1718,12 @@
       const backDim = dimAt(zBack, BOX_LIP);
       backGroup.add(makeQuadMesh([-backDim.w, -backDim.h, zBack], [backDim.w, -backDim.h, zBack], [backDim.w, backDim.h, zBack], [-backDim.w, backDim.h, zBack], rabbetMat, '#120d12', '#120d12'));
 
+      const sceneCam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far);
+      const sceneOrbitOffset = new THREE.Vector3();
+
       renderFrameAndScene = function renderFrameAndScene() {
-        const orbitDist = Math.max(0.5, camera.position.distanceTo(controls.target));
+        sceneOrbitOffset.copy(camera.position).sub(controls.target);
+        const orbitDist = Math.max(0.5, sceneOrbitOffset.length());
         backGroup.position.set(0, 0, 0);
         bezelGroup.position.set(0, 0, 0);
         const viewSize = renderFrameAndScene._viewSize || (renderFrameAndScene._viewSize = new THREE.Vector2());
@@ -1737,14 +1741,27 @@
         frameCamera.position.set(controls.target.x, controls.target.y, controls.target.z + viewD);
         frameCamera.up.set(0, 1, 0);
         frameCamera.lookAt(controls.target);
+
+        // Keep scene camera at the exact perspective-compensation distance (CAM_Z0) along the
+        // current orbit direction and apply zoom optically via FOV so foreground elements never
+        // shift relative to the background when zooming in or out.
+        sceneCam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(baseHalf * (orbitDist / CAM_Z0)));
+        sceneCam.aspect = camera.aspect;
+        sceneCam.near = camera.near;
+        sceneCam.far = camera.far;
+        sceneCam.position.copy(sceneOrbitOffset).multiplyScalar(CAM_Z0 / orbitDist).add(controls.target);
+        sceneCam.up.copy(camera.up);
+        sceneCam.lookAt(controls.target);
+
         if (hasSlide) {
           frameCamera.setViewOffset(viewSize.x, viewSize.y, -slideX, slideY, viewSize.x, viewSize.y);
-          camera.setViewOffset(viewSize.x, viewSize.y, -slideX, slideY, viewSize.x, viewSize.y);
+          sceneCam.setViewOffset(viewSize.x, viewSize.y, -slideX, slideY, viewSize.x, viewSize.y);
         } else {
           frameCamera.clearViewOffset();
-          camera.clearViewOffset();
+          sceneCam.clearViewOffset();
         }
-        frameScene.fog.density = FOG_DENSITY_AT_CAM0 * (CAM_Z0 / orbitDist);
+        scene.fog.density = FOG_DENSITY_AT_CAM0;
+        frameScene.fog.density = FOG_DENSITY_AT_CAM0 * (CAM_Z0 / viewD);
         frameScene.fog.color.copy(scene.fog.color);
 
         renderer.setScissorTest(false);
@@ -1771,9 +1788,8 @@
         const y1 = Math.min(viewSize.y, sy + sh);
         renderer.setScissorTest(true);
         renderer.setScissor(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
-        renderer.render(scene, camera);
+        renderer.render(scene, sceneCam);
         renderer.setScissorTest(false);
-        if (hasSlide) camera.clearViewOffset();
         renderer.clearDepth();
         backGroup.visible = false;
         renderer.render(frameScene, frameCamera);
