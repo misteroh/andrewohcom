@@ -1912,7 +1912,21 @@ if (bokehSpec) {
   };
 }
 
-// Resolve blinks
+// Resolve blinks (use 3x3 median-luminance sampling so a single stray highlight/dither pixel never washes out an eyelid)
+function sampleMedianHex(cx, cy) {
+  const samples = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    const yy = Math.max(0, Math.min(H - 1, cy + dy));
+    for (let dx = -1; dx <= 1; dx++) {
+      const xx = Math.max(0, Math.min(W - 1, cx + dx));
+      const rgb = palette[idxGrid[yy * W + xx]];
+      const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+      samples.push({ lum, rgb });
+    }
+  }
+  samples.sort((a, b) => a.lum - b.lum);
+  return rgbToHex(samples[Math.floor(samples.length / 2)].rgb);
+}
 for (const bl of (spec.effects?.blinks ?? [])) {
   const lidPt = bl.lidSample ?? [0.49, 0.325];
   const shdPt = bl.shadowSample ?? [0.48, 0.33];
@@ -1926,8 +1940,8 @@ for (const bl of (spec.effects?.blinks ?? [])) {
     y0: Math.round(v0 * H),
     x1: Math.round(u1 * W),
     y1: Math.round(v1 * H),
-    lidHex: rgbToHex(palette[idxGrid[ly * W + lx]]),
-    shadowHex: rgbToHex(palette[idxGrid[sy * W + sx]]),
+    lidHex: bl.lidHex ?? sampleMedianHex(lx, ly),
+    shadowHex: bl.shadowHex ?? sampleMedianHex(sx, sy),
     lashHex: bl.lashHex ?? '#18121a',
     lashRowOffset: bl.lashRowOffset ?? 4,
     layerIdx: bl.layerId && layerIndexById[bl.layerId] !== undefined

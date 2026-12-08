@@ -18,7 +18,7 @@ function usage() {
   console.error(
     'Usage: generate_assets.mjs --mode <pixel-art|bg-plate|bg-patch> --input <path> --out <path> ' +
     '[--provider auto|gemini|vertex|openai] [--project <gcp-project>] [--model <model>] [--aspect <3:2|2:3|1:1|4:3|3:4>] ' +
-    '[--rect <u0,v0,u1,v1>] [--prompt "<custom prompt>"] [--extra "<additional scene notes>"] [--dry-run]'
+    '[--extend <auto|top|bottom|both>] [--rect <u0,v0,u1,v1>] [--prompt "<custom prompt>"] [--extra "<additional scene notes>"] [--dry-run]'
   );
 }
 
@@ -43,17 +43,28 @@ function detectMimeType(filePath) {
   return 'image/jpeg';
 }
 
-function defaultPrompt(modeVal, aspectVal, extraVal, rectVal) {
+function defaultPrompt(modeVal, aspectVal, extraVal, rectVal, extendVal) {
   const aspectHint = aspectVal ? `exact ${aspectVal} framing` : 'the exact same aspect ratio and framing';
+  let extendHint = '';
+  if (modeVal === 'pixel-art' && extendVal) {
+    const dirDesc =
+      extendVal === 'top' ? 'the top edge' :
+      extendVal === 'bottom' ? 'the bottom edge' :
+      extendVal === 'both' ? 'both the top and bottom edges' :
+      'the top and/or bottom edges (whichever looks most natural and balanced for the composition)';
+    extendHint =
+      ` Do NOT crop the left/right sides or stretch/squash the subject to reach ${aspectVal || 'the target'} aspect ratio; ` +
+      `preserve 100% of the reference photo's composition and seamlessly outpaint/extend ${dirDesc} ` +
+      `with matching scene environment, lighting, and pixel clusters so the framing feels completely natural.`;
+  }
   let base;
   if (modeVal === 'pixel-art') {
-    base =
     base =
       `Create a cute, charming, cozy high-resolution indie-game pixel-art illustration ` +
       `(similar to Coffee Talk / A Space for the Unbound) based faithfully on this reference photo ` +
       `(${aspectHint}, zero borders, zero frames, zero text or watermarks, crisp square pixel blocks, ` +
       `clean intentional pixel clusters, cohesive ~256-color palette, warm harmonious shading, and subtle ` +
-      `cute stylization). Re-illustrate the scene cleanly on a pixel grid rather than applying a flat ` +
+      `cute stylization).${extendHint} Re-illustrate the scene cleanly on a pixel grid rather than applying a flat ` +
       `pixelated-photo filter. Faithfully preserve the layout, lighting, natural skin tones, pose, expression, ` +
       `and likeness, rendering foreground subjects with crisp pixel detail while keeping the background's ` +
       `atmospheric depth-of-field softness. Omit loose distracting clutter (such as stray cables) if present. ` +
@@ -83,8 +94,9 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal) {
 }
 
 const aspect = args.aspect && ['3:2', '2:3', '1:1', '4:3', '3:4'].includes(args.aspect) ? args.aspect : null;
+const extend = args.extend && ['auto', 'top', 'bottom', 'both'].includes(args.extend) ? args.extend : null;
 const rect = args.rect || null;
-const prompt = args.prompt || defaultPrompt(mode, aspect, args.extra, rect);
+const prompt = args.prompt || defaultPrompt(mode, aspect, args.extra, rect, extend);
 const mimeType = detectMimeType(inputPath);
 const dryRun = args['dry-run'] === 'true';
 

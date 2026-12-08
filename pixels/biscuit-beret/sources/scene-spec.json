@@ -69,10 +69,10 @@
     },
     "blinks": [
       {
-        "rect": [0.412, 0.292, 0.456, 0.326],
-        "lidSample": [0.435, 0.285],
-        "shadowSample": [0.505, 0.300],
-        "lashHex": "#0d0906",
+        "rect": [0.415, 0.295, 0.454, 0.324],
+        "lidSample": [0.425, 0.290],
+        "shadowSample": [0.405, 0.305],
+        "lashHex": "#090707",
         "lashRowOffset": 2,
         "layerId": "biscuit",
         "intervalMin": 3.0,
@@ -80,10 +80,10 @@
         "duration": 0.18
       },
       {
-        "rect": [0.532, 0.328, 0.592, 0.362],
-        "lidSample": [0.435, 0.285],
-        "shadowSample": [0.505, 0.300],
-        "lashHex": "#0d0906",
+        "rect": [0.542, 0.330, 0.590, 0.358],
+        "lidSample": [0.555, 0.323],
+        "shadowSample": [0.575, 0.365],
+        "lashHex": "#090707",
         "lashRowOffset": 2,
         "layerId": "biscuit",
         "intervalMin": 3.0,

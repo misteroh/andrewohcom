@@ -39,7 +39,7 @@ Keep scene folder slugs and thumbnail filenames concise by omitting the word `di
 If `<target-dir>/NOTES.md` already exists, read it first before making any changes. When creating a new diorama (or after solving a scene-specific issue), write/update `<target-dir>/NOTES.md` with any scene-specific rules (crowded backgrounds, open-frame furniture, porous railings, grounded paws, or special blink/effect sampling).
 
 Inspect the uploaded/target photo with your image-viewing tool and note:
-- **Aspect ratio & framing** (3:2 landscape, 2:3 portrait, 1:1 square — `build_diorama_data.mjs` auto-picks multiples of 8 near ~153,600 pixels, e.g. `480 × 320`, `320 × 480`, or `384 × 384`, if `grid.width`/`grid.height` are omitted).
+- **Aspect ratio & framing** (`3:2` landscape, `2:3` portrait, `1:1` square — `build_diorama_data.mjs` auto-picks multiples of 8 near ~153,600 pixels, e.g. `480 × 320`, `320 × 480`, or `384 × 384`, if `grid.width`/`grid.height` are omitted). **Portrait default (`2:3` / 3:2 vertical):** for portrait photos (`H > W`, e.g. `3:4` or `4:5` phone shots), default to `2:3` by **AI-extending the top and/or bottom** via `generate_assets.mjs --aspect 2:3 --extend auto` (or `top`/`bottom`/`both` depending on what looks most natural) rather than cropping the sides.
 - **Subject & depth layers (3–4 layers max — SNES Shadow-Box Rule):** Design every diorama around **3 or at most 4 depth layers** (enforced by `build_diorama_data.mjs`):
   - `L0` **Far Backdrop**: one full-bleed plane uniting sky, clouds, and distant hills/buildings.
   - `L1` **Midground** *(and optional `L2` second midground)*: cleanly separable midground architecture/foliage/railings, using a continuous `slope` Z for receding floors, grass, or water.
@@ -51,7 +51,7 @@ Inspect the uploaded/target photo with your image-viewing tool and note:
 - **Keep every depth layer locked in place.** Do not slide a layer, including the whole backdrop, out from behind the subject. A positional offset opens a dark seam around every foreground silhouette. Occluded fill must come from background that is actually different from the foreground art, never a flat copy of the tree, person, or railing pasted onto the layer behind it.
 
 ### 2. Generate & Verify Stylized Pixel Art
-Save the cropped full-resolution reference photo to `<target-dir>/sources/reference.jpg`. Keep that file at the camera's resolution — extra pixels are what later likeness and regeneration passes need, and the crop is the artistic frame. Then write the small overlay thumbnail the scene button actually loads:
+Save the full-resolution reference photo to `<target-dir>/sources/reference.jpg`. Keep that file at the camera's resolution — extra pixels are what later likeness and regeneration passes need. Then write the small overlay thumbnail the scene button actually loads:
 
 ```bash
 ffmpeg -y -v error -i "<target-dir>/sources/reference.jpg" \
@@ -71,15 +71,17 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
   --extra "<scene-specific likeness, colors, pose, and framing notes>"
 ```
 
+For portrait photos (`H > W`, e.g. `3:4` or `4:5`), default to `--aspect 2:3 --extend auto` (or `--extend top` / `--extend bottom` / `--extend both` depending on whether extra sky/ceiling above or floor/ground below looks better) so the AI naturally outpaints the top and/or bottom instead of cropping the sides or squashing the subject.
+
 > **Selection & Canonical Prompt Rule:** Prefer running [generate_assets.mjs](./scripts/generate_assets.mjs) directly (which defaults to `gemini-nano-banana-2.1`) whenever `GEMINI_API_KEY`, `GOOGLE_API_KEY`, or `OPENAI_API_KEY` is set in the shell. When no API key is configured and you delegate to Antigravity's built-in `image-generator` subagent instead, **do not ad-lib a new style prompt** — run `generate_assets.mjs` with `--dry-run` first (for `--mode pixel-art` or `--mode bg-plate`) and pass its exact printed prompt to `image-generator` so the cozy indie-game palette, warm harmonious shading, and clean sel-out edge style stay identical across both paths.
 >
-> **Structured `--extra` Scene Breakdown:** After inspecting `reference.jpg` in Step 1, write `--extra` as a rich, structured breakdown rather than a one-sentence summary: (1) **Subject & Pose** (likeness, expression, gaze, hands/paws), (2) **Hair, Clothing & Small Accents** (jewelry, glasses, patterns, textures to keep crisp), and (3) **Background Zones** (left/right/sky/foreground elements, lighting mood, and natural bokeh/atmosphere).
+> **Structured `--extra` Scene Breakdown:** After inspecting `reference.jpg` in Step 1, write `--extra` as a rich, structured breakdown rather than a one-sentence summary: (1) **Subject & Pose** (likeness, expression, gaze, hands/paws), (2) **Hair, Clothing & Small Accents** (jewelry, glasses, hats/berets, patterns, textures to keep crisp), and (3) **Background Zones** (left/right/sky/foreground elements, lighting mood, and natural bokeh/atmosphere).
 
 Style requirements:
-- Exact aspect ratio & framing matching the photo (`3:2`, `2:3`, `4:3`, `3:4`, or `1:1`); zero borders, frames, watermarks, or text; crisp square pixel clusters (~256-color 16-bit SNES-era RPG pixel-art feel with cohesive hue-shifted ramps and subtle dithering).
+- Exact aspect ratio & framing (`3:2` landscape, `2:3` portrait via AI top/bottom extension for taller-than-wide photos, or `1:1`); zero borders, frames, watermarks, or text; crisp square pixel clusters (~256-color 16-bit SNES-era RPG pixel-art feel with cohesive hue-shifted ramps and subtle dithering).
 - **Clean composition choices:** omit distracting foreground clutter (such as loose hanging electrical cords) when it cleans up the scene without changing the subject. Keep subject edges clean and natural with subtle hue-shifted pixel shading (sel-out) that integrates with the lighting — avoid harsh black outlines, jarring sticker-like hard cutouts, or blurry halo fringes (ML masks handle cutout separation).
 
-Inspect `<target-dir>/sources/pixel_art.jpg` side-by-side against `<target-dir>/sources/reference.jpg`. If likeness, pose, small details, or pixel crispness drift, run a refinement pass before continuing.
+Inspect `<target-dir>/sources/pixel_art.jpg` side-by-side against `<target-dir>/sources/reference.jpg`. If likeness, pose, small details, outpainted margins, or pixel crispness drift, run a refinement pass before continuing.
 
 ### 2b. Inpaint the subject out, then composite it back
 Segment the hero on the raw pixel art first (step 2d, SlimSAM / RMBG) so `mask_hero.png` exists. Then fill the hole with the local LaMa model and put the original subject pixels back on top. That composited file becomes `pixel_art.jpg`. The filled image, without the subject, is `bg_plate.jpg`. Unmasked pixels stay 1:1, so orbiting reveals the same background the portrait is standing on.
@@ -153,7 +155,12 @@ node "<skill-dir>/scripts/place_effects.mjs" \
   --layer "<hero-layer-id>"
 ```
 
-Blinks cover only the open eye, and `lidSample` is the skin or fur touching it, so the eye closes into the face. A rect that includes the brow, hair, or muzzle paints a block. Sparkles stay off the eye rects. Check the rects against the art before building: a blink that covers a cheek, or a sparkle in the sky, gets deleted. `place_effects.mjs` also sets `cutout.enabled` to `false`.
+Blink hygiene rules (mandatory — prevents mismatched or boxy closed eyes):
+- **Tight eye rects:** Each `rect` covers only the open eyeball and its catchlights — never the brow, cheek, nose bridge, or surrounding markings.
+- **Per-eye `lidSample` on adjacent matte skin/fur:** Give each eye its own `lidSample` directly on the matte skin or fur touching that eye's lid (never reuse one eye's point for the other eye or sample across a nose-bridge highlight or tan brow spot). `build_diorama_data.mjs` takes a 3×3 median-luminance sample around `lidSample` (and supports an explicit `lidHex` override if needed).
+- **Dark lash crease:** Set `lashHex` to a tone equal to or darker than the eyelid fur/lashes (e.g. `#090707`–`#18121a`).
+- **Verify compiled `lidHex` after building:** Inspect `"blinks":[...]` in the generated `index.html` and confirm every `lidHex` matches the actual surrounding skin/fur luminance (e.g. `#141212`–`#241d1c` on a dark-furred dog, never a washed-out light grey like `#494845`). If any eye's `lidHex` looks too bright or off-tone, move `lidSample` (or set `lidHex` explicitly) and rebuild.
+- Sparkles stay off the eye rects. Check the rects against the art before building: a blink that covers a cheek, or a sparkle in the sky, gets deleted. `place_effects.mjs` also sets `cutout.enabled` to `false`.
 
 ### 3. Author `scene-spec.json` & Build Voxel Payload
 Sample the exact normalized `(u, v)` bounds and RGB ranges of key subjects/accents (e.g. with `ffmpeg` raw RGB output in a short Python/Node scratch helper if needed), then write `<target-dir>/sources/scene-spec.json` following [the spec guide](./references/spec-guide.md) (and [the Bistro Twilight example](./examples/bistro-spec.json)).
