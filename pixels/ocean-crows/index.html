@@ -1808,16 +1808,16 @@
       const cy = (bl.y0 + bl.y1) * 0.5;
       const rx = Math.max(1, cols * 0.52);
       const ry = Math.max(1, rows * 0.52);
-      const hasCrease = rows >= 6 && cols >= 8;
-      const lowerLidHex = darkenHex(bl.lidHex, 0.84);
+      const hasCrease = rows >= 4 && cols >= 4;
       for (let y = bl.y0; y <= bl.y1; y++) {
         for (let x = bl.x0; x <= bl.x1; x++) {
           const nx = (x - cx) / rx;
           const ny = (y - cy) / ry;
           if (nx * nx + ny * ny > 1.05) continue;
-          const arcY = Math.round(cy + rows * 0.10 * (1 - nx * nx));
-          const isCrease = hasCrease && y === arcY && Math.abs(nx) < 0.78;
-          const hex = isCrease ? bl.lashHex : (y > arcY ? lowerLidHex : bl.lidHex);
+          const t = (y - bl.y0) / Math.max(1, rows);
+          const creaseY = Math.round(bl.y1 - 0.6 * nx * nx);
+          const isCrease = hasCrease && y >= creaseY;
+          const hex = isCrease ? bl.lashHex : darkenHex(bl.lidHex, 1.0 - 0.16 * t);
           const wz = sampleEffectZ(meta, x, y) + 0.015;
           const pScale = (CAM_Z0 - wz) / CAM_Z0;
           const depth = 0.07;
