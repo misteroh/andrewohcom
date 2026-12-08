@@ -982,11 +982,14 @@
       canvas.style.height = `${h}px`;
 
       const narrow = isNarrowPortrait(w, h);
+      const isPortraitPhoto = H > W;
+      const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const fitPortraitHeight = (H * PIXEL_SIZE * 0.5 + 0.02 + BOX_LIP) / halfV;
       if (narrow) {
         const fitAll = distanceToFitScene(camera.aspect, viewOrigin.x, viewOrigin.y);
-        const dist = fitAll;
+        const dist = isPortraitPhoto ? fitPortraitHeight : fitAll;
         controls.minDistance = Math.min(DESKTOP_MIN_DIST, dist * 0.45);
-        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, dist);
+        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, fitAll, dist);
         PRESETS.portrait.target.set(viewOrigin.x, viewOrigin.y, viewOrigin.z);
         PRESETS.portrait.pos.set(viewOrigin.x, viewOrigin.y, viewOrigin.z + dist);
       } else {

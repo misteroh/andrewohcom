@@ -982,24 +982,26 @@
       canvas.style.height = `${h}px`;
 
       const narrow = isNarrowPortrait(w, h);
+      const isPortraitPhoto = H > W;
+      const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const fitPortraitHeight = (H * PIXEL_SIZE * 0.5 + 0.02 + BOX_LIP) / halfV;
       if (narrow) {
         const fitAll = distanceToFitScene(camera.aspect, viewOrigin.x, viewOrigin.y);
-        const dist = fitAll;
+        const dist = isPortraitPhoto ? fitPortraitHeight : fitAll;
         controls.minDistance = Math.min(DESKTOP_MIN_DIST, dist * 0.45);
-        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, dist);
+        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, fitAll, dist);
         PRESETS.portrait.target.set(viewOrigin.x, viewOrigin.y, viewOrigin.z);
         PRESETS.portrait.pos.set(viewOrigin.x, viewOrigin.y, viewOrigin.z + dist);
       } else {
-        controls.minDistance = DESKTOP_MIN_DIST;
-        const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
         const halfHfov = halfV * Math.max(0.2, camera.aspect);
         const framePad = BOX_LIP + 0.08;
         const fitBox = Math.max(
           (W * PIXEL_SIZE * 0.5 + framePad) / halfHfov,
           (H * PIXEL_SIZE * 0.5 + framePad) / halfV
         ) * 1.08;
-        const dist = Math.max(fitBox, CAM_Z0);
-        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, dist);
+        const dist = isPortraitPhoto ? fitPortraitHeight : Math.max(fitBox, CAM_Z0);
+        controls.minDistance = isPortraitPhoto ? Math.min(DESKTOP_MIN_DIST, dist * 0.45) : DESKTOP_MIN_DIST;
+        controls.maxDistance = Math.max(DESKTOP_MAX_DIST, fitBox, dist);
         PRESETS.portrait.target.set(viewOrigin.x, viewOrigin.y, viewOrigin.z);
         PRESETS.portrait.pos.set(viewOrigin.x, viewOrigin.y, viewOrigin.z + dist);
       }
