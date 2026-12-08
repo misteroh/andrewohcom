@@ -485,6 +485,34 @@
       touch-action: none;
     }
     #look-stick[hidden] { display: none; }
+    #look-stick.motion-disabled {
+      opacity: 0.32;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    #tilt-toggle {
+      position: fixed;
+      right: 118px;
+      bottom: calc(38px + env(safe-area-inset-bottom));
+      top: auto;
+      z-index: 21;
+      gap: 6px;
+      height: 44px;
+      padding: 0 13px;
+      transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+    }
+    #tilt-toggle.motion-active {
+      background: linear-gradient(180deg, rgba(112, 224, 178, 0.42), rgba(70, 178, 134, 0.24));
+      border-color: rgba(140, 230, 192, 0.85);
+      color: #eafff5;
+      box-shadow:
+        0 0 16px rgba(112, 224, 178, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+    #tilt-toggle svg {
+      display: block;
+      flex-shrink: 0;
+    }
     #look-stick::before {
       content: "";
       position: absolute;
@@ -635,6 +663,7 @@
     <span class="tick w"></span>
     <div class="nub"></div>
   </div>
+  <button id="tilt-toggle" class="glass-btn" type="button" hidden aria-pressed="false" aria-label="Orbit via phone accelerometer" title="Orbit by tilting your phone"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-14 12 12)"/><path d="M3.5 9.5a8.5 8.5 0 0 0 0 5M20.5 9.5a8.5 8.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Tilt</span></button>
 
   <div id="motion-toast" role="status" aria-live="polite"></div>
 
@@ -2248,6 +2277,7 @@
     const presetButtons = Array.from(document.querySelectorAll('[data-preset]'));
     const btnSway = document.getElementById('btn-sway');
     const btnMotion = document.getElementById('btn-motion');
+    const tiltToggle = document.getElementById('tilt-toggle');
     const motionToast = document.getElementById('motion-toast');
     const btnHideUi = document.getElementById('btn-hide-ui');
     const crtOverlay = document.getElementById('crt-overlay');
@@ -2502,6 +2532,12 @@
       motionEnabled = enabled;
       btnMotion.classList.toggle('motion-active', enabled);
       btnMotion.setAttribute('aria-pressed', String(enabled));
+      if (tiltToggle) {
+        tiltToggle.classList.toggle('motion-active', enabled);
+        tiltToggle.setAttribute('aria-pressed', String(enabled));
+      }
+      const stickEl = document.getElementById('look-stick');
+      if (stickEl) stickEl.classList.toggle('motion-disabled', enabled);
 
       clearTimeout(motionDetectTimer);
 
@@ -2520,7 +2556,7 @@
         const usingSensor = startOrientationSensor();
         if (!usingSensor) attachLegacyMotion();
         if (!silent) {
-          showMotionToast('Tilt phone to move');
+          showMotionToast('Tilt phone to orbit');
         }
         motionDetectTimer = window.setTimeout(() => {
           if (motionEnabled && !motionReceivedAnyData) {
@@ -2539,10 +2575,10 @@
       }
     }
 
-    btnMotion.addEventListener('click', async () => {
+    async function handleMotionToggleClick() {
       if (motionEnabled) {
         setMotionEnabled(false);
-        showMotionToast('Motion off');
+        showMotionToast('Joystick orbit');
         return;
       }
       if (!window.isSecureContext) {
@@ -2568,7 +2604,9 @@
         }
       }
       setMotionEnabled(true);
-    });
+    }
+    btnMotion.addEventListener('click', handleMotionToggleClick);
+    if (tiltToggle) tiltToggle.addEventListener('click', handleMotionToggleClick);
 
     if (!requiresMotionPermission && (hasOrientationApi || hasMotionApi)) {
       const cleanupProbe = () => {
@@ -2578,9 +2616,6 @@
       const onSensorDetected = () => {
         cleanupProbe();
         btnMotion.hidden = false;
-        if (isTouchDevice && !autoSway && !motionEnabled) {
-          setMotionEnabled(true, { silent: true });
-        }
       };
       function probeOrientation(e) {
         if (e.beta != null && e.gamma != null) onSensorDetected();
@@ -2758,6 +2793,10 @@
       const mobile = isMobileViewport();
       lookStickEl.hidden = !mobile;
       lookStickEl.setAttribute('aria-hidden', String(!mobile));
+      if (tiltToggle) {
+        const showTilt = mobile && (hasOrientationApi || hasMotionApi);
+        tiltToggle.hidden = !showTilt;
+      }
       if (!mobile) {
         lookStick.active = false;
         lookStick.pointerId = null;
@@ -2852,7 +2891,7 @@
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       activePointers.add(e.pointerId);
-      if (isMobileViewport() && e.pointerType === 'touch' && !e.target.closest?.('#hud, #back-link, #title-badge, #top-actions, #ref-toggle, #ref-overlay, #look-stick') && activePointers.size === 1) {
+      if (isMobileViewport() && e.pointerType === 'touch' && !e.target.closest?.('#hud, #back-link, #title-badge, #top-actions, #ref-toggle, #ref-overlay, #look-stick, #tilt-toggle') && activePointers.size === 1) {
         if (worldOnOriginPlane(e.clientX, e.clientY, originHit)) {
           originDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
           camLerpActive = false;
@@ -2871,7 +2910,7 @@
         y: e.clientY,
         t: performance.now(),
         moved: false,
-        ignore: !!e.target.closest?.('#hud, #back-link, #title-badge, #top-actions, #ref-toggle, #look-stick'),
+        ignore: !!e.target.closest?.('#hud, #back-link, #title-badge, #top-actions, #ref-toggle, #look-stick, #tilt-toggle'),
       };
     });
 
