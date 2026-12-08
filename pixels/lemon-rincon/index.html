@@ -883,6 +883,8 @@
     let activePreset = 'portrait';
     let autoSway = false;
     let isDragging = false;
+    let mouseOrbiting = false;
+    let dragSnapBack = false;
     let camLerpActive = false;
     const camGoalPos = PRESETS.portrait.pos.clone();
     const camGoalTarget = PRESETS.portrait.target.clone();
@@ -891,9 +893,16 @@
     controls.target.copy(PRESETS.portrait.target);
     controls.update();
 
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button === 0) {
+        mouseOrbiting = true;
+        dragSnapBack = false;
+      }
+    });
     controls.addEventListener('start', () => {
       isDragging = true;
       camLerpActive = false;
+      dragSnapBack = false;
       motionAnchorDirty = false;
       if (activePreset !== null) {
         activePreset = null;
@@ -902,6 +911,10 @@
     });
     controls.addEventListener('end', () => {
       isDragging = false;
+      if (mouseOrbiting) {
+        mouseOrbiting = false;
+        dragSnapBack = true;
+      }
       if (motionEnabled) {
         motionAnchorDirty = true;
         motionSettleUntil = lastElapsed + 0.25;
@@ -2910,6 +2923,20 @@
         lookSpherical.theta = THREE.MathUtils.clamp(lookSpherical.theta, controls.minAzimuthAngle, controls.maxAzimuthAngle);
         lookSpherical.phi = THREE.MathUtils.clamp(lookSpherical.phi, controls.minPolarAngle, controls.maxPolarAngle);
         lookSpherical.radius = Math.max(controls.minDistance, lookOffset.length());
+        camera.position.setFromSpherical(lookSpherical).add(controls.target);
+      } else if (dragSnapBack && !isDragging && !originDrag) {
+        const ease = 1 - Math.exp(-14 * dt);
+        lookOffset.copy(camera.position).sub(controls.target);
+        lookSpherical.setFromVector3(lookOffset);
+        lookSpherical.theta += (0 - lookSpherical.theta) * ease;
+        lookSpherical.phi += (Math.PI / 2 - lookSpherical.phi) * ease;
+        lookSpherical.radius = Math.max(controls.minDistance, lookOffset.length());
+        if (Math.abs(lookSpherical.theta) < 0.0015 && Math.abs(lookSpherical.phi - Math.PI / 2) < 0.0015) {
+          lookSpherical.theta = 0;
+          lookSpherical.phi = Math.PI / 2;
+          dragSnapBack = false;
+          activePreset = 'portrait';
+        }
         camera.position.setFromSpherical(lookSpherical).add(controls.target);
       } else if (autoSway && !isDragging) {
         const swayX = Math.sin(t * 0.36) * 0.75;
