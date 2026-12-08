@@ -1080,7 +1080,13 @@
       const featherPx = Math.max(1, waveMotionCfg.featherPx ?? 5);
       const dist = new Uint16Array(W * H);
       const INF = 65000;
-      for (let i = 0; i < W * H; i++) dist[i] = waveMask[i] ? INF : 0;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const isEdge = x === 0 || x === W - 1 || y === 0 || y === H - 1;
+          dist[i] = (!isEdge && waveMask[i]) ? INF : 0;
+        }
+      }
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const i = y * W + x;
