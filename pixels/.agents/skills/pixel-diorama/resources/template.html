@@ -821,7 +821,7 @@
       if (x + step < W) checkNbr(x + step, y);
       if (y >= step) checkNbr(x, y - step);
       if (y + step < H) checkNbr(x, y + step);
-      const flat = !onEdge && maxDz <= 0.02;
+      const flat = !onEdge && maxDz <= 0.0005;
       if (maxDz <= 0.0005) return { depth: baseDepth, sMult: 1, flat };
       const maxRadialSep = Math.max(Math.abs(toWorldX(x)), Math.abs(toWorldY(y))) * maxDz / CAM_Z0;
       const denom = Math.max(1e-4, PIXEL_SIZE * step * ((CAM_Z0 - wz) / CAM_Z0));
