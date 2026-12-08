@@ -2379,9 +2379,61 @@ const extraBgLayers = extraBgRaw.map((e) => ({
 }));
 const extraBgVoxels = extraBgRaw.reduce((acc, e) => acc + e.count, 0);
 
+const bgStride = Math.max(1, Math.round(spec.grid?.bgStride ?? 1));
+if (bgStride > 1) {
+  const isHeroLayerArr = layerMeta.map((m) => !!m.isHero);
+  for (let by = 0; by < H; by += bgStride) {
+    const cy = Math.min(H - 1, by + Math.floor(bgStride / 2));
+    for (let bx = 0; bx < W; bx += bgStride) {
+      const cx = Math.min(W - 1, bx + Math.floor(bgStride / 2));
+      // Pick representative non-hero pixel (prefer center, else first non-hero in block)
+      let repI = cy * W + cx;
+      if (isHeroLayerArr[layerGrid[repI]]) {
+        for (let dy = 0; dy < bgStride && by + dy < H; dy++) {
+          for (let dx = 0; dx < bgStride && bx + dx < W; dx++) {
+            const ni = (by + dy) * W + (bx + dx);
+            if (!isHeroLayerArr[layerGrid[ni]]) { repI = ni; break; }
+          }
+        }
+      }
+      const repIdx = idxGrid[repI];
+      const repDepth = depthGrid ? depthGrid[repI] : 0;
+      const repBgDepth = bgDepthGrid ? bgDepthGrid[repI] : 0;
+      // Also pick representative bgFill if any hero pixel exists in this block
+      let repFill = 255;
+      let repFillLayer = 0;
+      for (let dy = 0; dy < bgStride && by + dy < H && repFill === 255; dy++) {
+        for (let dx = 0; dx < bgStride && bx + dx < W; dx++) {
+          const ni = (by + dy) * W + (bx + dx);
+          if (bgFillGrid[ni] !== 255) {
+            repFill = bgFillGrid[ni];
+            repFillLayer = bgFillLayerGrid[ni];
+            break;
+          }
+        }
+      }
+      for (let dy = 0; dy < bgStride && by + dy < H; dy++) {
+        for (let dx = 0; dx < bgStride && bx + dx < W; dx++) {
+          const ni = (by + dy) * W + (bx + dx);
+          if (!isHeroLayerArr[layerGrid[ni]]) {
+            idxGrid[ni] = repIdx;
+            if (depthGrid) depthGrid[ni] = repDepth;
+          }
+          if (bgDepthGrid) bgDepthGrid[ni] = repBgDepth;
+          if (repFill !== 255 && bgFillGrid[ni] !== 255) {
+            bgFillGrid[ni] = repFill;
+            bgFillLayerGrid[ni] = repFillLayer;
+          }
+        }
+      }
+    }
+  }
+}
+
 const payload = {
   w: W,
   h: H,
+  bgStride: bgStride > 1 ? bgStride : undefined,
   paletteHex: palette.map(rgbToHex),
   idxRle: rleEncode(idxGrid),
   layerRle: rleEncode(layerGrid),

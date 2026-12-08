@@ -750,7 +750,7 @@
       };
     }
 
-    function continuousOverlap(grid, layerMatch, x, y, wz, baseDepth) {
+    function continuousOverlap(grid, layerMatch, x, y, wz, baseDepth, step = 1) {
       let maxDz = 0;
       let onEdge = false;
       const isHeroLayer = layerMatch !== null && !!metaList[layerMatch]?.isHero;
@@ -766,14 +766,14 @@
         if (dz > 0 && dz <= maxBridgeDz && dz > maxDz) maxDz = dz;
         else if (dz > maxBridgeDz) onEdge = true;
       };
-      if (x > 0) checkNbr(x - 1, y);
-      if (x + 1 < W) checkNbr(x + 1, y);
-      if (y > 0) checkNbr(x, y - 1);
-      if (y + 1 < H) checkNbr(x, y + 1);
+      if (x >= step) checkNbr(x - step, y);
+      if (x + step < W) checkNbr(x + step, y);
+      if (y >= step) checkNbr(x, y - step);
+      if (y + step < H) checkNbr(x, y + step);
       const flat = !onEdge && maxDz <= 0.02;
       if (maxDz <= 0.0005) return { depth: baseDepth, sMult: 1, flat };
       const maxRadialSep = Math.max(Math.abs(toWorldX(x)), Math.abs(toWorldY(y))) * maxDz / CAM_Z0;
-      const denom = Math.max(1e-4, PIXEL_SIZE * ((CAM_Z0 - wz) / CAM_Z0));
+      const denom = Math.max(1e-4, PIXEL_SIZE * step * ((CAM_Z0 - wz) / CAM_Z0));
       return {
         depth: Math.max(baseDepth, Math.min(maxDepthCap, maxDz + 0.048)),
         sMult: 1 + Math.min(0.22, maxRadialSep / denom),
@@ -1149,11 +1149,91 @@
       }
     }
 
+    const bgStride = Math.max(1, VOXEL_DATA.bgStride || 1);
+    if (bgStride > 1) {
+      const halfStep = (bgStride - 1) * 0.5;
+      for (let by = 0; by < H; by += bgStride) {
+        const cy = Math.min(H - 1, by + Math.floor(bgStride / 2));
+        const wy = toWorldY(by + halfStep);
+        for (let bx = 0; bx < W; bx += bgStride) {
+          const cx = Math.min(W - 1, bx + Math.floor(bgStride / 2));
+          const wx = toWorldX(bx + halfStep);
+          const ci = cy * W + cx;
+          const cMeta = metaList[layerGrid[ci]] || metaList[0];
+          let bIdx = idxGrid[ci];
+          let bLayerIdx = layerGrid[ci];
+          let bz = bgDepthGrid ? bgDepthGrid[ci] : zGrid[ci];
+          let bWave = waveWeight ? waveWeight[ci] : 0;
+          if (cMeta.isHero) {
+            // Block center is hero: prefer bgFill if present, else any non-hero pixel in block
+            let found = false;
+            for (let dy = 0; dy < bgStride && by + dy < H && !found; dy++) {
+              for (let dx = 0; dx < bgStride && bx + dx < W; dx++) {
+                const ni = (by + dy) * W + (bx + dx);
+                if (bgFillGrid[ni] !== 255) {
+                  bIdx = bgFillGrid[ni];
+                  bLayerIdx = bgFillLayerGrid[ni];
+                  bz = hasDepthMap ? bgDepthGrid[ni] : Math.min(evalScaledZ((metaList[bLayerIdx] || metaList[0]).z, cx, cy), zGrid[ni] - 0.004);
+                  bWave = waveWeight ? waveWeight[ni] : 0;
+                  found = true;
+                  break;
+                }
+              }
+            }
+            if (!found) {
+              for (let dy = 0; dy < bgStride && by + dy < H && !found; dy++) {
+                for (let dx = 0; dx < bgStride && bx + dx < W; dx++) {
+                  const ni = (by + dy) * W + (bx + dx);
+                  if (!metaList[layerGrid[ni]]?.isHero) {
+                    bIdx = idxGrid[ni];
+                    bLayerIdx = layerGrid[ni];
+                    bz = bgDepthGrid ? bgDepthGrid[ni] : zGrid[ni];
+                    bWave = waveWeight ? waveWeight[ni] : 0;
+                    found = true;
+                    break;
+                  }
+                }
+              }
+            }
+            if (!found) continue;
+          }
+          const bMeta = metaList[bLayerIdx] || metaList[0];
+          const bpScale = (CAM_Z0 - bz) / CAM_Z0;
+          const bBaseDepth = Math.max(getVoxelDepth(bMeta), 0.08 * (PIXEL_SIZE * bgStride / 0.04));
+          const bov = hasDepthMap && bgDepthGrid
+            ? continuousOverlap(bgDepthGrid, null, cx, cy, bz, bBaseDepth, bgStride)
+            : slopedOverlap(bMeta, cx, cy, bz, bBaseDepth);
+          const bHex = VOXEL_DATA.paletteHex[bIdx];
+          const skyHit = isDriftSkyAt(bLayerIdx, ci);
+          pushVoxel(bgVoxels, {
+            x: wx * bpScale,
+            y: wy * bpScale,
+            z: bz - bov.depth * 0.5,
+            s: bpScale * bov.sMult * bgStride,
+            depth: bov.depth,
+            flat: !!bov.flat,
+            hex: bHex,
+            layerIdx: bLayerIdx,
+            isDriftSky: skyHit,
+            waveWeight: bWave,
+          });
+          if (driftGridHex && skyHit) {
+            for (let dy = 0; dy < bgStride && by + dy < H; dy++) {
+              for (let dx = 0; dx < bgStride && bx + dx < W; dx++) {
+                driftGridHex[(by + dy) * W + (bx + dx)] = bHex;
+              }
+            }
+          }
+        }
+      }
+    }
+
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
         const lIdx = layerGrid[i];
         const meta = metaList[lIdx] || metaList[0];
+        if (bgStride > 1 && !meta.isHero && !(attachGrid && attachGrid[i])) continue;
         const hex = VOXEL_DATA.paletteHex[idxGrid[i]];
         const wx = toWorldX(x);
         const wy = toWorldY(y);
@@ -1176,7 +1256,7 @@
             hex,
             layerIdx: lIdx,
           });
-          const fillIdx = bgFillGrid[i];
+          const fillIdx = bgStride === 1 ? bgFillGrid[i] : 255;
           if (fillIdx !== 255) {
             const fillLayerIdx = bgFillLayerGrid[i];
             const fillMeta = metaList[fillLayerIdx] || metaList[0];
@@ -1221,7 +1301,7 @@
             driftGridHex[i] = hex;
           }
         } else {
-          const fillIdx = bgFillGrid[i];
+          const fillIdx = bgStride === 1 ? bgFillGrid[i] : 255;
           if (fillIdx !== 255) {
             const fillLayerIdx = bgFillLayerGrid[i];
             const fillMeta = metaList[fillLayerIdx] || metaList[0];
