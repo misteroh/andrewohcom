@@ -273,12 +273,15 @@
     <figure class="diagram-card" aria-label="PIXELS system architecture diagram">
       <div class="diagram-header">
         <span>System Architecture</span>
-        <span>Photo → ONNX Pipeline → Single-File WebGL2</span>
+        <span>Photo → ONNX Pipeline → Automated QA → Single-File WebGL</span>
       </div>
-      <svg class="diagram-svg" viewBox="0 0 740 320" role="img" aria-label="End-to-end pipeline from camera photo through pixel art illustration, local ONNX segmentation and depth estimation, voxel compiler, to two-pass Three.js WebGL2 runtime">
+      <svg class="diagram-svg" viewBox="0 0 740 380" role="img" aria-label="End-to-end pipeline from camera photo through pixel art illustration, local ONNX segmentation and depth estimation, voxel compiler, automated 9-angle visual QA loop, to two-pass Three.js WebGL runtime">
         <defs>
           <marker id="arrow-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c89f68" />
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f2b880" />
           </marker>
           <marker id="arrow-mint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#8ce6c0" />
@@ -286,7 +289,7 @@
         </defs>
 
         <!-- Offline Build Pipeline Group -->
-        <rect x="8" y="8" width="724" height="170" rx="12" fill="rgba(255, 224, 186, 0.025)" stroke="rgba(231, 200, 155, 0.24)" stroke-dasharray="4 4" />
+        <rect x="8" y="8" width="724" height="166" rx="12" fill="rgba(255, 224, 186, 0.025)" stroke="rgba(231, 200, 155, 0.24)" stroke-dasharray="4 4" />
         <text x="22" y="27" fill="#c89f68" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" letter-spacing="1.2">OFFLINE BUILD PIPELINE · NODE + ONNX</text>
 
         <!-- Node 1: Camera Photo -->
@@ -325,45 +328,57 @@
         <text x="621" y="76" text-anchor="middle" fill="#e7c89b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600">Voxel Compiler</text>
         <text x="621" y="95" text-anchor="middle" fill="#b7aba0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">255-color · bilateral depth</text>
         <text x="621" y="111" text-anchor="middle" fill="#b7aba0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">rim repair · bgStride LOD</text>
-        <text x="621" y="128" text-anchor="middle" fill="#8ce6c0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">RLE pack → index.html</text>
+        <text x="621" y="128" text-anchor="middle" fill="#f2b880" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">RLE pack → index.html</text>
 
-        <!-- Handoff Connector: Build -> Browser -->
-        <path d="M 621 143 L 621 197 L 97 197 L 97 240" fill="none" stroke="#8ce6c0" stroke-width="1.5" marker-end="url(#arrow-mint)" />
-        <rect x="278" y="186" width="184" height="22" rx="11" fill="#141118" stroke="rgba(140, 230, 192, 0.36)" />
-        <text x="370" y="200.5" text-anchor="middle" fill="#8ce6c0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">single self-contained .html</text>
+        <!-- Arrow: Compiler -> Automated QA -->
+        <path d="M 621 143 L 621 190" fill="none" stroke="#f2b880" stroke-width="1.5" marker-end="url(#arrow-amber)" />
+
+        <!-- Node QA: Automated Visual QA Gate -->
+        <rect x="316" y="194" width="346" height="56" rx="10" fill="#181214" stroke="rgba(242, 184, 128, 0.52)" />
+        <text x="489" y="217" text-anchor="middle" fill="#f2b880" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600">Automated Visual QA Gate</text>
+        <text x="489" y="235" text-anchor="middle" fill="#b7aba0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">9-angle orbit · hide-subject · grounding · blinks</text>
+
+        <!-- Feedback Loop: QA -> ML / Depth / Masks -->
+        <path d="M 403 194 L 403 165" fill="none" stroke="#f2b880" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrow-amber)" />
+        <text x="412" y="184" fill="#f2b880" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">refine if needed</text>
+
+        <!-- Handoff Connector: QA Pass -> Browser -->
+        <path d="M 316 222 L 97 222 L 97 300" fill="none" stroke="#8ce6c0" stroke-width="1.5" marker-end="url(#arrow-mint)" />
+        <rect x="130" y="211" width="152" height="22" rx="11" fill="#141118" stroke="rgba(140, 230, 192, 0.36)" />
+        <text x="206" y="225.5" text-anchor="middle" fill="#8ce6c0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">pass → single .html</text>
 
         <!-- Browser Runtime Group -->
-        <rect x="8" y="216" width="724" height="96" rx="12" fill="rgba(140, 230, 192, 0.025)" stroke="rgba(140, 230, 192, 0.26)" stroke-dasharray="4 4" />
-        <text x="22" y="234" fill="#8ce6c0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" letter-spacing="1.2">BROWSER RUNTIME · THREE.JS / WEBGL2</text>
+        <rect x="8" y="276" width="724" height="96" rx="12" fill="rgba(140, 230, 192, 0.025)" stroke="rgba(140, 230, 192, 0.26)" stroke-dasharray="4 4" />
+        <text x="22" y="294" fill="#8ce6c0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" letter-spacing="1.2">BROWSER RUNTIME · THREE.JS / WEBGL</text>
 
         <!-- Node 5: Decode -->
-        <rect x="22" y="244" width="150" height="54" rx="9" fill="#0d0b10" stroke="rgba(140, 230, 192, 0.28)" />
-        <text x="97" y="267" text-anchor="middle" fill="#fff8ef" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">Decode RLE</text>
-        <text x="97" y="284" text-anchor="middle" fill="#9c9288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">InstancedMesh buffers</text>
+        <rect x="22" y="304" width="150" height="54" rx="9" fill="#0d0b10" stroke="rgba(140, 230, 192, 0.28)" />
+        <text x="97" y="327" text-anchor="middle" fill="#fff8ef" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">Decode RLE</text>
+        <text x="97" y="344" text-anchor="middle" fill="#9c9288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">InstancedMesh buffers</text>
 
         <!-- Arrow 5 -> 6 -->
-        <path d="M 172 271 L 196 271" fill="none" stroke="#8ce6c0" stroke-width="1.5" marker-end="url(#arrow-mint)" />
+        <path d="M 172 331 L 196 331" fill="none" stroke="#8ce6c0" stroke-width="1.5" marker-end="url(#arrow-mint)" />
 
         <!-- Node 6: Pass 1 Stencil Frame -->
-        <rect x="200" y="244" width="166" height="54" rx="9" fill="#0d0b10" stroke="rgba(140, 230, 192, 0.28)" />
-        <text x="283" y="267" text-anchor="middle" fill="#fff8ef" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">Pass 1 · Shadow Box</text>
-        <text x="283" y="284" text-anchor="middle" fill="#9c9288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">Walnut frame + stencil</text>
+        <rect x="200" y="304" width="166" height="54" rx="9" fill="#0d0b10" stroke="rgba(140, 230, 192, 0.28)" />
+        <text x="283" y="327" text-anchor="middle" fill="#fff8ef" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">Pass 1 · Shadow Box</text>
+        <text x="283" y="344" text-anchor="middle" fill="#9c9288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">Walnut frame + stencil</text>
 
         <!-- Arrow 6 -> 7 -->
-        <path d="M 366 271 L 390 271" fill="none" stroke="#8ce6c0" stroke-width="1.5" marker-end="url(#arrow-mint)" />
+        <path d="M 366 331 L 390 331" fill="none" stroke="#8ce6c0" stroke-width="1.5" marker-end="url(#arrow-mint)" />
 
         <!-- Node 7: Pass 2 Voxel Scene -->
-        <rect x="394" y="244" width="166" height="54" rx="9" fill="#0d0b10" stroke="rgba(140, 230, 192, 0.28)" />
-        <text x="477" y="267" text-anchor="middle" fill="#fff8ef" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">Pass 2 · Voxel Scene</text>
-        <text x="477" y="284" text-anchor="middle" fill="#9c9288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">2-tri quads + 3D rims</text>
+        <rect x="394" y="304" width="166" height="54" rx="9" fill="#0d0b10" stroke="rgba(140, 230, 192, 0.28)" />
+        <text x="477" y="327" text-anchor="middle" fill="#fff8ef" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">Pass 2 · Voxel Scene</text>
+        <text x="477" y="344" text-anchor="middle" fill="#9c9288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">2-tri quads + 3D rims</text>
 
         <!-- Arrow 7 -> 8 -->
-        <path d="M 560 271 L 584 271" fill="none" stroke="#8ce6c0" stroke-width="1.5" marker-end="url(#arrow-mint)" />
+        <path d="M 560 331 L 584 331" fill="none" stroke="#8ce6c0" stroke-width="1.5" marker-end="url(#arrow-mint)" />
 
         <!-- Node 8: Optical Camera & FX -->
-        <rect x="588" y="244" width="130" height="54" rx="9" fill="#0d0b10" stroke="rgba(140, 230, 192, 0.28)" />
-        <text x="653" y="267" text-anchor="middle" fill="#fff8ef" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">Camera &amp; FX</text>
-        <text x="653" y="284" text-anchor="middle" fill="#9c9288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">FOV zoom · shaders</text>
+        <rect x="588" y="304" width="130" height="54" rx="9" fill="#0d0b10" stroke="rgba(140, 230, 192, 0.28)" />
+        <text x="653" y="327" text-anchor="middle" fill="#fff8ef" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">Camera &amp; FX</text>
+        <text x="653" y="344" text-anchor="middle" fill="#9c9288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">FOV zoom · shaders</text>
       </svg>
     </figure>
 
@@ -447,6 +462,32 @@
           <div class="spec-tile">
             <strong>Micro-Animations</strong>
             <span>Lightweight per-frame updates drive edge-feathered ocean swells, alpha-masked drifting clouds, natural eye blinks sampled from surrounding skin or fur, bokeh lights, and floating dust motes.</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-kicker">Step 05 · Automated Visual QA</div>
+        <h2>Multi-angle orbit checks before shipping</h2>
+        <p>
+          A diorama can look great straight-on and still hide floating paws, depth-contour cracks, or ghosted subject outlines the moment you drag to orbit. Before publishing, every build passes through an automated headless QA renderer that inspects the compiled HTML from every direction—and loops back to refine masks, depth maps, or effect placements if anything fails.
+        </p>
+        <div class="spec-grid">
+          <div class="spec-tile">
+            <strong>9-Angle Orbit Contact Sheet</strong>
+            <span>Projects the compiled 3D scene from a 3×3 grid of camera angles (left/center/right × up/level/down) into one contact sheet, catching rim halos, contour gaps, and edge leaks without even opening a browser.</span>
+          </div>
+          <div class="spec-tile">
+            <strong>Subject-Removed Plate Check</strong>
+            <span>Renders a second pass with foreground subjects hidden (<code>?hideSubject=1</code>) to verify the background plate is seamless—no dark ghost silhouettes, leftover outlines, or holes behind the subject.</span>
+          </div>
+          <div class="spec-tile">
+            <strong>Grounding &amp; Contact Metrics</strong>
+            <span>Measures depth separation along the bottom contact edge of standing or seated subjects (paws, shoes, chairs) to flag floating subjects and ensure they stay planted flush against the ground while orbiting.</span>
+          </div>
+          <div class="spec-tile">
+            <strong>Blink &amp; Effect Hygiene</strong>
+            <span>Verifies that closed-eye lid colors match the surrounding skin or fur using 3×3 median sampling (avoiding stray highlight pixels) and checks that sparkles and motes stay off eye rects and out of the sky.</span>
           </div>
         </div>
       </article>
