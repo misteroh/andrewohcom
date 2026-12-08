@@ -103,11 +103,11 @@
       "layerId": "park_backdrop",
       "maskImage": "mask_sky.png",
       "speed": 0.011,
-      "lowMult": 0.5,
+      "lowMult": 1,
       "horizonV": 0.46,
       "topFadeV": [
-        0.09,
-        0.14
+        0.118,
+        0.122
       ],
       "z": -2.62
     },
