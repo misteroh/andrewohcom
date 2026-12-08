@@ -1,5 +1,15 @@
 {
   "title": "Calle Linares, La Paz",
+  "description": "Bright hanging umbrellas cast a colorful canopy above the cobblestone stretch of Calle Linares in La Paz, Bolivia.",
+  "exif": {
+    "camera": "Fujifilm X-T30 II",
+    "lens": "Tamron 17-70mm f/2.8 Di III-A VC RXD",
+    "focalLength": "44mm",
+    "aperture": "ƒ/2.8",
+    "shutter": "1/3200s",
+    "iso": "ISO 320",
+    "date": "Sep 12, 2025"
+  },
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
@@ -38,7 +48,12 @@
       "isHero": false,
       "z": -2.6,
       "depth": 0.5,
-      "rect": [0, 0, 1, 1]
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
     },
     {
       "id": "pedestrians",
@@ -67,7 +82,12 @@
       "speed": 1
     },
     "bokehLights": {
-      "autoDetectRect": [0.15, 0.01, 0.72, 0.16],
+      "autoDetectRect": [
+        0.15,
+        0.01,
+        0.72,
+        0.16
+      ],
       "minLum": 235,
       "minSpacingPx": 18,
       "layerId": "street",
@@ -96,16 +116,40 @@
   },
   "presets": {
     "portrait": {
-      "pos": [0, 0, 9.85],
-      "target": [0, 0, 0]
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
     },
     "tilt": {
-      "pos": [1.25, 0.32, 9.25],
-      "target": [0.05, -0.02, -0.55]
+      "pos": [
+        1.25,
+        0.32,
+        9.25
+      ],
+      "target": [
+        0.05,
+        -0.02,
+        -0.55
+      ]
     },
     "wide": {
-      "pos": [-1.2, 0.35, 11.7],
-      "target": [0.18, 0, -0.95]
+      "pos": [
+        -1.2,
+        0.35,
+        11.7
+      ],
+      "target": [
+        0.18,
+        0,
+        -0.95
+      ]
     }
   }
 }

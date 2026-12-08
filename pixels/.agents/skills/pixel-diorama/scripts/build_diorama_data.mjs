@@ -2396,6 +2396,8 @@ const payload = {
   effects: effectsOut,
   ui: {
     title: spec.title ?? '3D Pixel Diorama',
+    description: spec.description ?? '',
+    exif: spec.exif ?? null,
     subtitle: spec.subtitle ?? `${W} × ${H} 3D Pixel Diorama · Drag to orbit · Scroll to zoom · H to toggle UI`,
     frontLabel: spec.ui?.frontLabel ?? 'Portrait',
     bgColor: spec.ui?.bgColor ?? '#0f0b12',

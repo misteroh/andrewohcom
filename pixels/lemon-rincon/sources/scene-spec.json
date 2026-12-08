@@ -1,6 +1,16 @@
 {
   "title": "Rincon Park Frenchie",
-  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
+  "description": "Lemon strikes a pose at Rincon Park along the Embarcadero in bright afternoon sun.",
+  "exif": {
+    "camera": "Fujifilm X-S20",
+    "lens": "Tamron 17-70mm f/2.8 Di III-A VC RXD",
+    "focalLength": "17mm",
+    "aperture": "ƒ/2.8",
+    "shutter": "1/4700s",
+    "iso": "ISO 320",
+    "date": "May 30, 2026"
+  },
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
   },
@@ -59,7 +69,12 @@
   "bgFill": {
     "shadowZones": [
       {
-        "rect": [0.10, 0.76, 0.58, 0.91]
+        "rect": [
+          0.1,
+          0.76,
+          0.58,
+          0.91
+        ]
       }
     ],
     "regions": [
@@ -105,9 +120,20 @@
     },
     "blinks": [
       {
-        "rect": [0.5281, 0.5687, 0.5500, 0.5750],
-        "lidSample": [0.5281, 0.5667],
-        "shadowSample": [0.5344, 0.5771],
+        "rect": [
+          0.5281,
+          0.5687,
+          0.55,
+          0.575
+        ],
+        "lidSample": [
+          0.5281,
+          0.5667
+        ],
+        "shadowSample": [
+          0.5344,
+          0.5771
+        ],
         "lashHex": "#120d10",
         "lashRowOffset": 2,
         "layerId": "frenchie",
@@ -116,9 +142,20 @@
         "duration": 0.18
       },
       {
-        "rect": [0.5781, 0.5708, 0.6031, 0.5771],
-        "lidSample": [0.5875, 0.5792],
-        "shadowSample": [0.5875, 0.5792],
+        "rect": [
+          0.5781,
+          0.5708,
+          0.6031,
+          0.5771
+        ],
+        "lidSample": [
+          0.5875,
+          0.5792
+        ],
+        "shadowSample": [
+          0.5875,
+          0.5792
+        ],
         "lashHex": "#120d10",
         "lashRowOffset": 2,
         "layerId": "frenchie",

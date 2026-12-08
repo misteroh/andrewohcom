@@ -1,6 +1,16 @@
 {
   "title": "Twin Peaks View",
-  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
+  "description": "Leaning against the lookout rail at Twin Peaks as sunset washes over San Francisco below.",
+  "exif": {
+    "camera": "Sony α7 III",
+    "lens": "Sigma 24-70mm f/2.8 DG DN Art",
+    "focalLength": "70mm",
+    "aperture": "ƒ/6.3",
+    "shutter": "1/80s",
+    "iso": "ISO 250",
+    "date": "Mar 23, 2026"
+  },
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
   },

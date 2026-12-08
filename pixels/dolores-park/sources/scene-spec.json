@@ -1,5 +1,15 @@
 {
   "title": "Dolores Park",
+  "description": "Two friends take in the San Francisco skyline from the hillside at Dolores Park as the sky shifts to dusk.",
+  "exif": {
+    "camera": "Fujifilm X-S20",
+    "lens": "Tamron 17-70mm f/2.8 Di III-A VC RXD",
+    "focalLength": "40mm",
+    "aperture": "ƒ/5",
+    "shutter": "1/110s",
+    "iso": "ISO 640",
+    "date": "Mar 8, 2026"
+  },
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
@@ -36,7 +46,12 @@
       "isHero": false,
       "z": -2.5,
       "depth": 0.5,
-      "rect": [0, 0, 1, 1]
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
     },
     {
       "id": "couple",
@@ -65,7 +80,12 @@
       "speed": 1
     },
     "bokehLights": {
-      "autoDetectRect": [0.04, 0.4, 0.98, 0.7],
+      "autoDetectRect": [
+        0.04,
+        0.4,
+        0.98,
+        0.7
+      ],
       "minLum": 205,
       "minSpacingPx": 14,
       "layerId": "park",
@@ -94,16 +114,40 @@
   },
   "presets": {
     "portrait": {
-      "pos": [0, 0, 9.85],
-      "target": [0, 0, 0]
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
     },
     "tilt": {
-      "pos": [1.15, 0.28, 9.4],
-      "target": [0.06, -0.02, -0.5]
+      "pos": [
+        1.15,
+        0.28,
+        9.4
+      ],
+      "target": [
+        0.06,
+        -0.02,
+        -0.5
+      ]
     },
     "wide": {
-      "pos": [-1.35, 0.4, 11.9],
-      "target": [0.2, 0, -0.9]
+      "pos": [
+        -1.35,
+        0.4,
+        11.9
+      ],
+      "target": [
+        0.2,
+        0,
+        -0.9
+      ]
     }
   }
 }

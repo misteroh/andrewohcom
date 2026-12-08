@@ -1,6 +1,16 @@
 {
   "title": "Volcano Sunset",
-  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
+  "description": "A glass of wine at dusk with a volcanic silhouette rising behind the glowing horizon.",
+  "exif": {
+    "camera": "Sony α7 III",
+    "lens": "Sigma 24-70mm f/2.8 DG DN Art",
+    "focalLength": "46mm",
+    "aperture": "ƒ/5",
+    "shutter": "1/50s",
+    "iso": "ISO 2500",
+    "date": "Nov 27, 2025"
+  },
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
   },

@@ -1,5 +1,15 @@
 {
   "title": "Phoenix Overlook",
+  "description": "Two hikers celebrate at the rocky summit above Phoenix as the desert sky fades to indigo and city lights come alive below.",
+  "exif": {
+    "camera": "Sony α7 III",
+    "lens": "Sigma 24-70mm f/2.8 DG DN Art",
+    "focalLength": "24mm",
+    "aperture": "ƒ/3.2",
+    "shutter": "1/30s",
+    "iso": "ISO 200",
+    "date": "Apr 25, 2025"
+  },
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600

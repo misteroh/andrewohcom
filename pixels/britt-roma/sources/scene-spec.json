@@ -1,6 +1,16 @@
 {
   "title": "Bistro Twilight",
-  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
+  "description": "Golden hour at a lively corner bistro in Roma, with an Aperol Spritz on the table and string lights glowing overhead.",
+  "exif": {
+    "camera": "Sony α7 III",
+    "lens": "Samyang AF 35mm f/2.8",
+    "focalLength": "35mm",
+    "aperture": "ƒ/2.8",
+    "shutter": "1/40s",
+    "iso": "ISO 320",
+    "date": "Apr 11, 2026"
+  },
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
   },
@@ -165,7 +175,7 @@
       {
         "pos": [
           0.795,
-          0.630
+          0.63
         ],
         "z": -1.1,
         "color": "#ffcf70",
@@ -173,7 +183,7 @@
       },
       {
         "pos": [
-          0.780,
+          0.78,
           0.575
         ],
         "z": -1.1,

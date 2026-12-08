@@ -1,5 +1,6 @@
 {
   "title": "Golden Gate Pelicans",
+  "description": "A flock of pelicans glides in formation past the Golden Gate Bridge against a warm sunset sky.",
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
@@ -35,7 +36,12 @@
       "isHero": false,
       "z": -2.6,
       "depth": 0.5,
-      "rect": [0, 0, 1, 1]
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
     },
     {
       "id": "pelicans",
@@ -84,16 +90,40 @@
   },
   "presets": {
     "portrait": {
-      "pos": [0, 0, 9.85],
-      "target": [0, 0, 0]
+      "pos": [
+        0,
+        0,
+        9.85
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
     },
     "tilt": {
-      "pos": [1.05, 0.24, 9.2],
-      "target": [0, 0, -0.45]
+      "pos": [
+        1.05,
+        0.24,
+        9.2
+      ],
+      "target": [
+        0,
+        0,
+        -0.45
+      ]
     },
     "wide": {
-      "pos": [-1.15, 0.34, 11.6],
-      "target": [0.1, 0, -0.8]
+      "pos": [
+        -1.15,
+        0.34,
+        11.6
+      ],
+      "target": [
+        0.1,
+        0,
+        -0.8
+      ]
     }
   }
 }

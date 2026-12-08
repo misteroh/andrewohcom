@@ -1,6 +1,16 @@
 {
   "title": "Sutro with Lemon",
-  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
+  "description": "A sunny neighborhood stroll with Lemon on the hillside stairs beneath Sutro Tower.",
+  "exif": {
+    "camera": "Fujifilm X-T30 II",
+    "lens": "Tamron 17-70mm f/2.8 Di III-A VC RXD",
+    "focalLength": "17mm",
+    "aperture": "ƒ/2.8",
+    "shutter": "1/12000s",
+    "iso": "ISO 640",
+    "date": "Mar 15, 2025"
+  },
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
   },

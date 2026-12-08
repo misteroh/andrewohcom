@@ -1,6 +1,16 @@
 {
   "title": "Balcony Lemon",
-  "subtitle": "3D Pixel Diorama \u00b7 Drag to orbit \u00b7 Tap for the original photo",
+  "description": "Lemon the French bulldog takes in the late-afternoon breeze from a balcony overlooking the city.",
+  "exif": {
+    "camera": "Fujifilm X-T30 II",
+    "lens": "Tamron 17-70mm f/2.8 Di III-A VC RXD",
+    "focalLength": "17mm",
+    "aperture": "ƒ/5",
+    "shutter": "1/2400s",
+    "iso": "ISO 640",
+    "date": "Aug 16, 2025"
+  },
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
   },
@@ -124,9 +134,20 @@
     },
     "blinks": [
       {
-        "rect": [0.4639, 0.4402, 0.4784, 0.4484],
-        "lidSample": [0.4712, 0.4348],
-        "shadowSample": [0.4712, 0.4348],
+        "rect": [
+          0.4639,
+          0.4402,
+          0.4784,
+          0.4484
+        ],
+        "lidSample": [
+          0.4712,
+          0.4348
+        ],
+        "shadowSample": [
+          0.4712,
+          0.4348
+        ],
         "lashHex": "#120d10",
         "lashRowOffset": 2,
         "layerId": "lemon_and_chairs",
@@ -135,9 +156,20 @@
         "duration": 0.18
       },
       {
-        "rect": [0.5072, 0.4429, 0.5192, 0.4511],
-        "lidSample": [0.5168, 0.4402],
-        "shadowSample": [0.5168, 0.4402],
+        "rect": [
+          0.5072,
+          0.4429,
+          0.5192,
+          0.4511
+        ],
+        "lidSample": [
+          0.5168,
+          0.4402
+        ],
+        "shadowSample": [
+          0.5168,
+          0.4402
+        ],
         "lashHex": "#120d10",
         "lashRowOffset": 2,
         "layerId": "lemon_and_chairs",

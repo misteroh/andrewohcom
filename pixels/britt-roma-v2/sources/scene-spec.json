@@ -1,5 +1,15 @@
 {
   "title": "Bistro Twilight v2",
+  "description": "Golden hour at a lively corner bistro in Roma, with an Aperol Spritz on the table and string lights glowing overhead.",
+  "exif": {
+    "camera": "Sony α7 III",
+    "lens": "Samyang AF 35mm f/2.8",
+    "focalLength": "35mm",
+    "aperture": "ƒ/2.8",
+    "shutter": "1/40s",
+    "iso": "ISO 320",
+    "date": "Apr 11, 2026"
+  },
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600

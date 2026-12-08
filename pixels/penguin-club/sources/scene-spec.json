@@ -1,5 +1,15 @@
 {
   "title": "Penguin Club",
+  "description": "Spotted in the middle of a packed nightclub dance floor: one unmistakable penguin onesie under the club lights.",
+  "exif": {
+    "camera": "Fujifilm X-T20",
+    "lens": "Fujinon XF 18mm f/2 R",
+    "focalLength": "18mm",
+    "aperture": "ƒ/2",
+    "shutter": "1/60s",
+    "iso": "ISO 3200",
+    "date": "Oct 28, 2023"
+  },
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
