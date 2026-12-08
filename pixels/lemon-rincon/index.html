@@ -97,12 +97,21 @@
       transition: opacity 0.2s ease;
     }
     #back-link svg { display: block; }
-    #ref-toggle {
+    #top-actions {
+      position: fixed;
+      top: 16px;
       right: 16px;
-      gap: 7px;
-      max-width: min(260px, calc(100vw - 88px));
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 80px);
     }
-    #ref-toggle svg {
+    #top-actions .glass-btn {
+      position: static;
+      gap: 7px;
+    }
+    #top-actions .glass-btn svg {
       display: block;
       flex-shrink: 0;
     }
@@ -436,6 +445,14 @@
       #details-title {
         font-size: 16.5px;
       }
+      #top-actions {
+        gap: 6px;
+      }
+      #top-actions .glass-btn {
+        padding: 0 11px;
+        font-size: 12px;
+        gap: 5px;
+      }
       #details-desc {
         font-size: 13px;
       }
@@ -597,7 +614,10 @@
 <body>
   <canvas id="scene-canvas"></canvas>
   <div id="crt-overlay" hidden aria-hidden="true"></div>
-  <button id="ref-toggle" class="glass-btn" type="button" aria-haspopup="dialog" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Details</span></button>
+  <div id="top-actions">
+    <a id="how-link" class="glass-btn" href="../how-its-made/" aria-label="How it's made"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>How it's made</span></a>
+    <button id="ref-toggle" class="glass-btn" type="button" aria-haspopup="dialog" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Details</span></button>
+  </div>
   <div id="ref-overlay" role="dialog" aria-modal="true" aria-labelledby="details-title" aria-hidden="true">
     <div class="details-card">
       <button id="details-close" type="button" aria-label="Close details"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -2849,7 +2869,7 @@
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       activePointers.add(e.pointerId);
-      if (isMobileViewport() && e.pointerType === 'touch' && !e.target.closest?.('#hud, #back-link, #title-badge, #ref-toggle, #ref-overlay, #look-stick') && activePointers.size === 1) {
+      if (isMobileViewport() && e.pointerType === 'touch' && !e.target.closest?.('#hud, #back-link, #title-badge, #top-actions, #ref-toggle, #ref-overlay, #look-stick') && activePointers.size === 1) {
         if (worldOnOriginPlane(e.clientX, e.clientY, originHit)) {
           originDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
           camLerpActive = false;
@@ -2868,7 +2888,7 @@
         y: e.clientY,
         t: performance.now(),
         moved: false,
-        ignore: !!e.target.closest?.('#hud, #back-link, #title-badge, #ref-toggle, #look-stick'),
+        ignore: !!e.target.closest?.('#hud, #back-link, #title-badge, #top-actions, #ref-toggle, #look-stick'),
       };
     });
 
