@@ -1562,11 +1562,11 @@
         bgRoot.add(group);
       }
       if (waterVoxels.length > 0) {
-        const waterGeo = frontQuadGeo.clone();
+        const waterGeo = boxGeo.clone();
         const weights = new Float32Array(waterVoxels.length);
         const scaledWater = waterVoxels.map((v, idx) => {
           weights[idx] = v.waveWeight;
-          return { ...v, s: v.s * 1.04 };
+          return { ...v, s: v.s * 1.02 };
         });
         waterGeo.setAttribute('aWaveWeight', new THREE.InstancedBufferAttribute(weights, 1));
         waterMatUniforms = {
