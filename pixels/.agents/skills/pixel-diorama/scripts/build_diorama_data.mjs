@@ -2476,6 +2476,37 @@ const payload = {
   presets: spec.presets ?? null,
 };
 
+// Measure occluded bgFill vs adjacent visible background luminance jump along hero boundaries
+let bgSeamJumpPixels = 0;
+let bgSeamMaxJump = 0;
+for (let y = 0; y < H; y++) {
+  for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (!plateRemovedFlag[layerGrid[i]]) continue;
+    const fillIdx = bgFillGrid[i];
+    if (fillIdx === 255 || !palette[fillIdx]) continue;
+    const frgb = palette[fillIdx];
+    const flum = 0.299 * frgb[0] + 0.587 * frgb[1] + 0.114 * frgb[2];
+    let maxStep = 0;
+    const nbrs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let k = 0; k < 4; k++) {
+      const nx = x + nbrs[k][0];
+      const ny = y + nbrs[k][1];
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+      const ni = ny * W + nx;
+      if (plateRemovedFlag[layerGrid[ni]] || attachGrid[ni]) continue;
+      const vrgb = palette[idxGrid[ni]];
+      if (!vrgb) continue;
+      const vlum = 0.299 * vrgb[0] + 0.587 * vrgb[1] + 0.114 * vrgb[2];
+      const dl = Math.abs(flum - vlum);
+      if (dl > maxStep) maxStep = dl;
+    }
+    if (maxStep > bgSeamMaxJump) bgSeamMaxJump = maxStep;
+    if (maxStep > 32) bgSeamJumpPixels++;
+  }
+}
+const bgSeamWarning = bgSeamJumpPixels >= 25;
+
 fs.mkdirSync(path.dirname(path.resolve(args.out)), { recursive: true });
 fs.writeFileSync(args.out, JSON.stringify(payload));
 console.log(JSON.stringify({
@@ -2487,6 +2518,9 @@ console.log(JSON.stringify({
   plateRepaired,
   seamCleaned,
   shadowAttached,
+  bgSeamJumpPixels,
+  bgSeamMaxJump: Math.round(bgSeamMaxJump * 10) / 10,
+  bgSeamWarning,
   cutout: cutoutEnabled ? cutoutStats : null,
   bokehDetected: effectsOut.bokehLights.points?.length ?? 0,
   blinks: effectsOut.blinks.length,

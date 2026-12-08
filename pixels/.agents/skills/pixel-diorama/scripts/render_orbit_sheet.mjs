@@ -234,12 +234,16 @@ function buildVoxels(VOXEL_DATA, hideSubject) {
     if (x + 1 < W) checkNbr(x + 1, y);
     if (y > 0) checkNbr(x, y - 1);
     if (y + 1 < H) checkNbr(x, y + 1);
+    if (x > 0 && y > 0) checkNbr(x - 1, y - 1);
+    if (x + 1 < W && y > 0) checkNbr(x + 1, y - 1);
+    if (x > 0 && y + 1 < H) checkNbr(x - 1, y + 1);
+    if (x + 1 < W && y + 1 < H) checkNbr(x + 1, y + 1);
     if (maxDz <= 0.0005) return { depth: baseDepth, sMult: 1 };
     const maxRadialSep = Math.max(Math.abs(toWorldX(x)), Math.abs(toWorldY(y))) * maxDz / CAM_Z0;
     const denom = Math.max(1e-4, PIXEL_SIZE * ((CAM_Z0 - wz) / CAM_Z0));
     return {
       depth: Math.max(baseDepth, Math.min(maxDepthCap, maxDz + 0.048)),
-      sMult: 1 + Math.min(0.22, maxRadialSep / denom),
+      sMult: 1 + Math.min(0.85, (2.1 * maxRadialSep) / denom),
     };
   }
 
@@ -718,7 +722,7 @@ function renderTile(sceneData, az, pol, tileW, tileH, bgRgb, zoomTransform, high
 function main() {
   const args = parseArgs(process.argv);
   if ((!args.html && !args.payload) || !args.out) {
-    console.error('Usage: node render_orbit_sheet.mjs (--html <index.html> | --payload <payload.json>) --out <out.png> [--tile-w 360] [--zoom-hero] [--hide-subject] [--highlight-cracks] [--az 0.135] [--pol 0.1508]');
+    console.error('Usage: node render_orbit_sheet.mjs (--html <index.html> | --payload <payload.json>) --out <out.png> [--tile-w 360] [--zoom-hero] [--hide-subject] [--highlight-cracks] [--hard-orbit] [--az 0.28] [--pol 0.2136]');
     process.exit(1);
   }
 
@@ -728,8 +732,9 @@ function main() {
 
   const hideSubject = !!args['hide-subject'];
   const zoomHero = !!args['zoom-hero'];
-  const azMax = args.az !== undefined ? parseFloat(args.az) : 0.135;
-  const polMax = args.pol !== undefined ? parseFloat(args.pol) : 0.048 * Math.PI;
+  const hardOrbit = !!args['hard-orbit'];
+  const azMax = args.az !== undefined ? parseFloat(args.az) : (hardOrbit ? 0.40 : 0.28);
+  const polMax = args.pol !== undefined ? parseFloat(args.pol) : (hardOrbit ? 0.095 * Math.PI : 0.068 * Math.PI);
 
   const sceneData = buildVoxels(VOXEL_DATA, hideSubject);
   const { W, H, CAM_Z0, heroBounds } = sceneData;
