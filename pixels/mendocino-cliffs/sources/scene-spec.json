@@ -12,7 +12,7 @@
   },
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
-    "targetPixels": 345600
+    "targetPixels": 614400
   },
   "palette": {
     "count": 255
@@ -73,7 +73,7 @@
     "waveMotion": {
       "maskImage": "mask_water.png",
       "maskThreshold": 128,
-      "featherPx": 5,
+      "featherPx": 8,
       "speed": 1.0,
       "ampY": 0.024,
       "ampZ": 0.065,
