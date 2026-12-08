@@ -470,7 +470,7 @@
     #look-stick {
       position: fixed;
       right: 14px;
-      bottom: calc(14px + env(safe-area-inset-bottom));
+      bottom: calc(60px + env(safe-area-inset-bottom));
       width: 92px;
       height: 92px;
       border-radius: 50%;
@@ -492,13 +492,15 @@
     }
     #tilt-toggle {
       position: fixed;
-      right: 118px;
-      bottom: calc(38px + env(safe-area-inset-bottom));
+      right: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
       top: auto;
       z-index: 21;
+      width: 92px;
+      height: 36px;
       gap: 6px;
-      height: 44px;
-      padding: 0 13px;
+      padding: 0 10px;
+      font-size: 12px;
       transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
     }
     #tilt-toggle.motion-active {
