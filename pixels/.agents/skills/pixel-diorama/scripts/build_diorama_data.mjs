@@ -1043,15 +1043,20 @@ if (Array.isArray(spec.bgFill?.patches)) {
 const seamZones = (spec.bgFill?.shadowZones ?? []).map((z) => ({
   rect: z.rect ?? null,
   poly: z.polygon ? expandPolygon(z.polygon) : null,
+  maxPlateToRim: z.maxPlateToRim ?? 1600,
 }));
 
-function inShadowZone(x, y) {
+function matchShadowZone(x, y) {
   for (const z of seamZones) {
     if (z.rect && !inNormRect(x, y, z.rect)) continue;
     if (z.poly && !pointInPoly(x + 0.5, y + 0.5, z.poly)) continue;
-    return true;
+    return z;
   }
-  return false;
+  return null;
+}
+
+function inShadowZone(x, y) {
+  return !!matchShadowZone(x, y);
 }
 
 let seamCleaned = 0;
@@ -1226,7 +1231,8 @@ if (usePlateFill) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
         if (revealPlate[i] || distToRemoved[i] <= 0) continue;
-        if (!inShadowZone(x, y)) continue;
+        const sZone = matchShadowZone(x, y);
+        if (!sZone) continue;
         const art = allPixels[i];
         const plate = plateFillRgb[i];
         if (!art || !plate) continue;
@@ -1240,7 +1246,7 @@ if (usePlateFill) {
         const rim = allPixels[sy * W + sx];
         if (!rim) continue;
         const plateToRim = colorDistSq(plate, rim);
-        if (plateToRim > 1600 || plateToRim > colorDistSq(art, rim)) continue;
+        if (plateToRim > sZone.maxPlateToRim || plateToRim > colorDistSq(art, rim)) continue;
         revealPlate[i] = 1;
         attachGrid[i] = 1;
         shadowAttached++;
