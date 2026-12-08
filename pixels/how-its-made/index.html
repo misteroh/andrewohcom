@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How it's made · PIXELS</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #0e0c10;
+      color: #f4ede4;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 44px 20px 84px;
+    }
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 248, 239, 0.14);
+      background: rgba(255, 248, 239, 0.04);
+      color: #e7c89b;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .back-btn:hover {
+      background: rgba(255, 248, 239, 0.09);
+      border-color: rgba(231, 200, 155, 0.36);
+    }
+    .back-btn svg { display: block; }
+    .back-btn[hidden] { display: none; }
+
+    .wordmark {
+      margin: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fff8ef 0%, #e7c89b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .wordmark .byline {
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      text-transform: lowercase;
+      -webkit-text-fill-color: #9c9288;
+    }
+    .lead {
+      margin: 16px 0 0;
+      font-size: 16px;
+      line-height: 1.65;
+      color: rgba(244, 237, 228, 0.8);
+      max-width: 66ch;
+    }
+
+    .steps {
+      margin-top: 38px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .step {
+      padding: 22px 24px 24px;
+      background: #17141b;
+      border: 1px solid rgba(255, 248, 239, 0.1);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+    }
+    .step-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #c89f68;
+    }
+    .step h2 {
+      margin: 6px 0 0;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: #fff8ef;
+    }
+    .step p {
+      margin: 10px 0 0;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: rgba(244, 237, 228, 0.76);
+    }
+    .step code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 224, 186, 0.08);
+      border: 1px solid rgba(255, 224, 186, 0.14);
+      color: #f6dfc0;
+    }
+
+    .visual-pair {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .visual-single {
+      margin-top: 18px;
+    }
+    .frame {
+      margin: 0;
+      background: #0d0b10;
+      border: 1px solid rgba(255, 248, 239, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+    }
+    .frame img.pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .frame figcaption {
+      padding: 8px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      color: #9c9288;
+      border-top: 1px solid rgba(255, 248, 239, 0.06);
+    }
+
+    .spec-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .spec-tile {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 224, 186, 0.04);
+      border: 1px solid rgba(255, 224, 186, 0.1);
+    }
+    .spec-tile strong {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: #e7c89b;
+      margin-bottom: 4px;
+    }
+    .spec-tile span {
+      display: block;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(244, 237, 228, 0.72);
+    }
+
+    footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 248, 239, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: #78716c;
+    }
+    footer a {
+      color: #c89f68;
+      text-decoration: none;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      .page { padding: 32px 16px 64px; }
+      .step { padding: 18px 16px 20px; }
+      .visual-pair { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <nav class="top-nav">
+      <a class="back-btn" id="back-btn" href="../" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="back-label">Back</span>
+      </a>
+    </nav>
+
+    <h1 class="wordmark">PIXELS <span class="byline">how it's made</span></h1>
+    <p class="lead">
+      Each scene starts as a single real photograph and is rebuilt into a self-contained, interactive 3D voxel shadow box that runs live in your browser with Three.js.
+    </p>
+
+    <section class="steps">
+      <article class="step">
+        <div class="step-kicker">Step 01 · Illustration</div>
+        <h2>Re-illustrating the photo on a pixel grid</h2>
+        <p>
+          Rather than applying a mosaic filter, each full-resolution camera photo is re-illustrated as cozy indie-game pixel art with cohesive warm shading, subtle hue-shifted selective outlining (sel-out), and preserved likenesses, poses, and lighting.
+        </p>
+        <div class="visual-pair">
+          <figure class="frame">
+            <img src="../mendocino-cliffs/sources/reference_thumb.jpg" alt="Original camera photograph at Mendocino Cliffs" loading="lazy" />
+            <figcaption>Original photograph</figcaption>
+          </figure>
+          <figure class="frame">
+            <img class="pixelated" src="../mendocino-cliffs/sources/pixel_art.jpg" alt="Stylized pixel-art illustration of Mendocino Cliffs" loading="lazy" />
+            <figcaption>Pixel-art illustration</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-kicker">Step 02 · Segmentation &amp; Inpainting</div>
+        <h2>Separating subjects and filling what's behind them</h2>
+        <p>
+          Foreground subjects are isolated with local ONNX segmentation (<code>SlimSAM</code> / <code>RMBG-1.4</code>). Then the subjects are cleanly removed to build a 1:1 aligned background plate so that when you orbit or tilt in 3D, you see the real rocks, surf, or streets behind them with zero dark gaps or ghosted outlines.
+        </p>
+        <div class="visual-pair">
+          <figure class="frame">
+            <img src="../mendocino-cliffs/sources/mask_hero.png" alt="Subject segmentation mask" loading="lazy" />
+            <figcaption>SlimSAM subject mask</figcaption>
+          </figure>
+          <figure class="frame">
+            <img class="pixelated" src="../mendocino-cliffs/sources/bg_plate.jpg" alt="Subject-removed background plate" loading="lazy" />
+            <figcaption>1:1 aligned background plate</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-kicker">Step 03 · 3D Relief</div>
+        <h2>Continuous ML depth maps &amp; grounded contact</h2>
+        <p>
+          <code>Depth Anything V2</code> estimates continuous per-pixel depth for both the illustration and the subject-removed background plate (linearly aligned on unmasked pixels). Rim-halo repair and joint bilateral smoothing keep edges crisp while planting shoes and paws flush onto the ground plane so subjects never float as you orbit.
+        </p>
+        <div class="visual-single">
+          <figure class="frame">
+            <img src="../mendocino-cliffs/sources/depth.png" alt="Depth Anything V2 grayscale depth map" loading="lazy" />
+            <figcaption>Continuous depth map (brighter = closer)</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-kicker">Step 04 · Real-Time WebGL</div>
+        <h2>Perspective-compensated voxels inside a shadow box</h2>
+        <p>
+          The quantized 255-color palette, layer masks, and depth grids are run-length encoded into a single self-contained HTML file. At runtime, Three.js places every voxel at its 3D depth and scales it for perspective at the home camera distance so the straight-on view matches the 2D art pixel-for-pixel.
+        </p>
+        <div class="spec-grid">
+          <div class="spec-tile">
+            <strong>Smart Geometry</strong>
+            <span>Flat interior and water pixels render as 2-triangle front quads; full 3D boxes are reserved for silhouette rims and depth steps.</span>
+          </div>
+          <div class="spec-tile">
+            <strong>Optical Zoom</strong>
+            <span>Zooming adjusts camera FOV from a fixed optical distance so foreground subjects stay locked to the background without dolly distortion.</span>
+          </div>
+          <div class="spec-tile">
+            <strong>Shadow-Box Frame</strong>
+            <span>A procedural walnut-and-brass gallery frame stays straight-on while the diorama orbits inside the opening.</span>
+          </div>
+          <div class="spec-tile">
+            <strong>Micro-Animations</strong>
+            <span>Scene-specific touches like drifting clouds, gentle ocean swells, eye blinks, bokeh lights, and sparkles bring each frame to life.</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      <span>Built by Andrew Oh</span>
+      <a href="../mendocino-cliffs/">See this scene in 3D →</a>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const backBtn = document.getElementById('back-btn');
+      const backLabel = document.getElementById('back-label');
+
+      function hasAndrewCookie() {
+        const falsy = new Set(['', '0', 'false', 'no', 'off', 'null', 'undefined', 'nan']);
+        const cookies = document.cookie ? document.cookie.split('; ') : [];
+        for (const entry of cookies) {
+          const eq = entry.indexOf('=');
+          if (eq === -1) continue;
+          if (entry.slice(0, eq).trim() !== 'isAndrew') continue;
+          let val = entry.slice(eq + 1).trim();
+          try { val = decodeURIComponent(val); } catch {}
+          return !falsy.has(val.trim().toLowerCase());
+        }
+        return false;
+      }
+
+      let fromSameOriginScene = false;
+      try {
+        if (document.referrer) {
+          const ref = new URL(document.referrer);
+          if (ref.origin === location.origin && ref.pathname !== location.pathname) {
+            backBtn.href = ref.href;
+            backLabel.textContent = ref.pathname.endsWith('/pixels/') || ref.pathname.endsWith('/pixels/index.html')
+              ? 'Back to gallery'
+              : 'Back to scene';
+            backBtn.hidden = false;
+            fromSameOriginScene = true;
+          }
+        }
+      } catch {}
+
+      if (!fromSameOriginScene && hasAndrewCookie()) {
+        backBtn.href = '../';
+        backLabel.textContent = 'Back to gallery';
+        backBtn.hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>
