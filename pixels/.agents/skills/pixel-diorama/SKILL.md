@@ -107,6 +107,8 @@ The script cleans the mask (fills pinholes `< 320` px while preserving genuine o
 Because the plate matches the art outside that cleaned mask, set `"cutout": { "enabled": false }` and let `maskImage` be the silhouette. The color-distance matte chews ears, glass rims, and paws.
 
 > **Never stencil-darken `bg_plate.jpg` to `mask_hero.png`:** Never darken, tint, or paint cast shadows onto `bg_plate.jpg` using `mask_hero.png` as a mask. Any tonal change shaped like the subject mask immediately appears as a dark ghost silhouette behind the subject when orbiting. Keep `bg_plate.jpg` clean, natural, and continuous with the surrounding scene, and always re-verify with `render_orbit_sheet.mjs --hide-subject` after any `bg_plate.jpg` edit to confirm zero subject outline or tonal seam remains.
+>
+> **Absorb thin hair/fur wisps & never bisect cast shadows:** RMBG-1.4 often trims thin 1–2px dark ear/hair wisps and subject outlines outside `mask_hero.png`, stranding them on the background when orbiting. After generating `bg_plate_raw.jpg`, absorb any nearby dark wisp/outline pixels (`lum < 70` where `|pixel_art - bg_plate_raw| > 75` within ~16px of hair/ears or ~6px of clothing rims) into `mask_hero.png`. Likewise, when compositing `bg_plate_raw.jpg` into `pixel_art.jpg` to build `bg_plate.jpg`, extend the composite mask past any cast shadow next to limbs/sleeves so you never bisect a cast shadow and leave a light/dark arm-shaped cutout wedge on the background plate.
 
 A full redraw (`generate_assets.mjs --mode bg-plate`) is only a fallback when the LaMa file cannot be downloaded. If you use it, copy unoccluded pixels from `pixel_art.jpg` and keep only the filled hole.
 

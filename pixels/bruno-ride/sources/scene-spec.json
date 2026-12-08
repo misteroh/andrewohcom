@@ -49,9 +49,9 @@
     }
   ],
   "bgFill": {
-    "seamCleanPx": 0,
+    "seamCleanPx": 2,
     "shadowZones": [
-      { "rect": [0.68, 0.48, 1.0, 1.0] }
+      { "rect": [0.76, 0.72, 1.0, 0.90] }
     ],
     "regions": [
       {
