@@ -752,25 +752,32 @@
 
     function continuousOverlap(grid, layerMatch, x, y, wz, baseDepth) {
       let maxDz = 0;
+      let onEdge = false;
       const isHeroLayer = layerMatch !== null && !!metaList[layerMatch]?.isHero;
       const maxBridgeDz = isHeroLayer ? 0.45 : 0.20;
       const maxDepthCap = isHeroLayer ? 0.48 : 0.28;
       const checkNbr = (nx, ny) => {
         const ni = ny * W + nx;
-        if (layerMatch !== null && layerGrid[ni] !== layerMatch) return;
+        if (layerMatch !== null && layerGrid[ni] !== layerMatch) {
+          onEdge = true;
+          return;
+        }
         const dz = wz - grid[ni];
         if (dz > 0 && dz <= maxBridgeDz && dz > maxDz) maxDz = dz;
+        else if (dz > maxBridgeDz) onEdge = true;
       };
       if (x > 0) checkNbr(x - 1, y);
       if (x + 1 < W) checkNbr(x + 1, y);
       if (y > 0) checkNbr(x, y - 1);
       if (y + 1 < H) checkNbr(x, y + 1);
-      if (maxDz <= 0.0005) return { depth: baseDepth, sMult: 1 };
+      const flat = !onEdge && maxDz <= 0.02;
+      if (maxDz <= 0.0005) return { depth: baseDepth, sMult: 1, flat };
       const maxRadialSep = Math.max(Math.abs(toWorldX(x)), Math.abs(toWorldY(y))) * maxDz / CAM_Z0;
       const denom = Math.max(1e-4, PIXEL_SIZE * ((CAM_Z0 - wz) / CAM_Z0));
       return {
         depth: Math.max(baseDepth, Math.min(maxDepthCap, maxDz + 0.048)),
         sMult: 1 + Math.min(0.22, maxRadialSep / denom),
+        flat,
       };
     }
 
@@ -1186,6 +1193,7 @@
               z: fz - fov.depth * 0.5,
               s: fpScale * fov.sMult,
               depth: fov.depth,
+              flat: !!fov.flat,
               hex: VOXEL_DATA.paletteHex[fillIdx],
               layerIdx: fillLayerIdx,
               isDriftSky: skyHit,
@@ -1203,6 +1211,7 @@
             z: wz - depth * 0.5,
             s: pScale * ov.sMult,
             depth,
+            flat: !!ov.flat,
             hex,
             layerIdx: lIdx,
             isDriftSky: skyHit,
@@ -1232,6 +1241,7 @@
               z: fz - fDepth * 0.5,
               s: fpScale * fov.sMult,
               depth: fDepth,
+              flat: !!fov.flat,
               hex: VOXEL_DATA.paletteHex[fillIdx],
               layerIdx: fillLayerIdx,
               isDriftSky: skyHit,
@@ -1270,6 +1280,7 @@
             z: wz - depth * 0.5,
             s: pScale * ov.sMult,
             depth,
+            flat: !!ov.flat && maxHeroDz === 0,
             hex,
           };
           if (isMetallicVoxel(meta, x, y, hex)) {
@@ -1380,9 +1391,16 @@
       vertexColors: true,
     });
 
-    function buildInstancedBatch(voxels, material, parent) {
+    const frontQuadGeo = new THREE.PlaneGeometry(PIXEL_SIZE * 1.03, PIXEL_SIZE * 1.03);
+    frontQuadGeo.translate(0, 0, 0.5);
+    {
+      const qColors = new Float32Array(frontQuadGeo.attributes.position.count * 3).fill(1.0);
+      frontQuadGeo.setAttribute('color', new THREE.BufferAttribute(qColors, 3));
+    }
+
+    function buildInstancedMeshWithGeo(voxels, geo, material, parent) {
       if (!voxels.length) return null;
-      const im = new THREE.InstancedMesh(boxGeo, material, voxels.length);
+      const im = new THREE.InstancedMesh(geo, material, voxels.length);
       const dummy = new THREE.Object3D();
       const col = new THREE.Color();
       for (let i = 0; i < voxels.length; i++) {
@@ -1398,6 +1416,19 @@
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       parent.add(im);
       return im;
+    }
+
+    function buildInstancedBatch(voxels, material, parent) {
+      if (!voxels.length) return null;
+      const quads = [];
+      const boxes = [];
+      for (let i = 0; i < voxels.length; i++) {
+        if (voxels[i].flat) quads.push(voxels[i]);
+        else boxes.push(voxels[i]);
+      }
+      const qMesh = buildInstancedMeshWithGeo(quads, frontQuadGeo, material, parent);
+      const bMesh = buildInstancedMeshWithGeo(boxes, boxGeo, material, parent);
+      return bMesh || qMesh;
     }
 
     let waterMatUniforms = null;
@@ -1420,11 +1451,11 @@
         bgRoot.add(group);
       }
       if (waterVoxels.length > 0) {
-        const waterGeo = boxGeo.clone();
+        const waterGeo = frontQuadGeo.clone();
         const weights = new Float32Array(waterVoxels.length);
         const scaledWater = waterVoxels.map((v, idx) => {
           weights[idx] = v.waveWeight;
-          return { ...v, s: v.s * 1.02 };
+          return { ...v, s: v.s * 1.04 };
         });
         waterGeo.setAttribute('aWaveWeight', new THREE.InstancedBufferAttribute(weights, 1));
         waterMatUniforms = {
