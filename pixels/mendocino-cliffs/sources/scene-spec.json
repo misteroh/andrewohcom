@@ -1,6 +1,6 @@
 {
-  "title": "Mendocino Cliffs",
-  "description": "Three friends perched along the rugged Mendocino headlands above crashing turquoise water.",
+  "title": "Sandro, Henry, Alex at Mendocino Cliffs",
+  "description": "A boys trip for Henry and Sandro's birthdays",
   "exif": {
     "camera": "Sony α7 V",
     "lens": "Tamron 28-200mm f/2.8-5.6 Di III RXD",
@@ -12,8 +12,8 @@
   },
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
-    "width": 960,
-    "height": 640
+    "width": 1344,
+    "height": 900
   },
   "palette": {
     "count": 255
@@ -74,7 +74,7 @@
     "waveMotion": {
       "maskImage": "mask_water.png",
       "maskThreshold": 128,
-      "featherPx": 8,
+      "featherPx": 11,
       "speed": 1.0,
       "ampY": 0.024,
       "ampZ": 0.065,
