@@ -419,35 +419,34 @@
       </article>
 
       <article class="step">
-        <div class="step-kicker">Step 04 · Real-Time WebGL2</div>
-        <h2>Instanced voxel projection inside a two-pass stencil shadow box</h2>
+        <div class="step-kicker">Step 04 · Real-Time WebGL</div>
+        <h2>GPU-instanced voxels inside a two-pass shadow box</h2>
         <p>
-          At build time, <code>build_diorama_data.mjs</code> quantizes each scene to a 255-color palette and run-length encodes the color indices, layer masks, continuous depth grids (<code>depthGrid</code>, <code>bgDepthGrid</code>), occluded background fill (<code>bgFillGrid</code>), and shadow-attachment masks into a compact <code>VOXEL_DATA</code> payload embedded directly in a single HTML file—zero external textures or runtime asset fetches.
+          At build time, each scene is quantized to a 255-color palette and run-length encoded—along with its layer masks, depth maps, and behind-subject fill—into a single self-contained HTML file with no external textures or asset fetches.
         </p>
         <p>
-          On load, Three.js unpacks the RLE streams into GPU-instanced meshes (<code>THREE.InstancedMesh</code> with per-instance <code>Matrix4</code> transforms and <code>instanceColor</code> attributes). Every voxel at grid cell <code>(x, y)</code> and depth <code>z</code> is perspective-compensated against the home camera distance <code>CAM_Z0</code> so the straight-on view projects 1:1 onto the original 2D pixel grid while preserving true parallax when orbited:
+          In the browser, Three.js unpacks the voxel grids into GPU-instanced meshes (<code>InstancedMesh</code>) so hundreds of thousands of voxels render in just a handful of draw calls. Each voxel at depth <code>z</code> is scaled against the home camera distance so the straight-on view aligns pixel-for-pixel with the 2D art while still producing true 3D parallax when orbited:
         </p>
         <div class="formula-box">
-          pScale = (CAM_Z0 - z) / CAM_Z0<br />
-          worldPos = ((x - W/2) * PIXEL_SIZE * pScale, (H/2 - y) * PIXEL_SIZE * pScale, z)<br />
-          <span class="dim">// At camera (0, 0, CAM_Z0), perspective division cancels pScale → exact 2D alignment</span>
+          scale = (cameraZ - z) / cameraZ<br />
+          <span class="dim">// At the home camera, perspective projection cancels scale → exact 1:1 2D alignment</span>
         </div>
         <div class="spec-grid">
           <div class="spec-tile">
-            <strong>Hybrid Geometry &amp; bgStride LOD</strong>
-            <span>Flat interior voxels with low neighbor <code>Δz</code> batch into 2-triangle <code>PlaneGeometry</code> front quads (<code>1.03×</code> oversized to seal subpixel seams). Silhouette rims, extruded depth steps, and animated water use full 12-triangle <code>BoxGeometry</code> cubes. High-res scenes also support <code>bgStride</code> (e.g. <code>3×3</code>) to keep subjects crisp while lowering background triangle counts.</span>
+            <strong>Hybrid Voxel Geometry</strong>
+            <span>Flat interior pixels batch into lightweight 2-triangle front quads, while silhouette edges, depth steps, and animated water use full 3D cubes so hard orbit angles stay solid. High-res scenes can also downsample background voxels while keeping subjects crisp.</span>
           </div>
           <div class="spec-tile">
-            <strong>Two-Pass Stencil Aperture</strong>
-            <span>Each frame runs two render passes: <code>frameScene</code> draws the procedural walnut-and-brass shadow box and writes a stencil mask across the inner opening; <code>scene</code> then renders with <code>THREE.EqualStencilFunc</code> so orbiting 3D voxels are hardware-clipped cleanly behind the frame bezel.</span>
+            <strong>Two-Pass Stencil Frame</strong>
+            <span>Each frame renders in two passes: the procedural walnut-and-brass shadow box draws first and writes a stencil mask across its inner opening, then the 3D diorama renders strictly inside that mask so orbiting voxels clip cleanly behind the frame.</span>
           </div>
           <div class="spec-tile">
-            <strong>Optical FOV Zoom &amp; Frustum Pan</strong>
-            <span>Zooming adjusts <code>sceneCam.fov</code> from a fixed optical distance (<code>CAM_Z0</code>) instead of dollying the camera, keeping foreground subjects locked to the background without perspective distortion. Panning shifts both cameras via <code>setViewOffset()</code> so zoomed frames never clip at viewport edges.</span>
+            <strong>Optical Zoom &amp; Pan</strong>
+            <span>Zooming narrows the camera's field of view from a fixed distance rather than moving closer, keeping foreground subjects locked to the background without perspective distortion. Panning shifts the camera frustum so zoomed views never clip at the screen edges.</span>
           </div>
           <div class="spec-tile">
-            <strong>Per-Frame Micro-Animations</strong>
-            <span>Lightweight update loops drive edge-feathered ocean wave displacement (<code>waveMotion</code>), alpha-masked cloud sprite drift, eyelids that sample adjacent fur/skin colors for natural blinks, depth-of-field bokeh discs, and ambient floating motes.</span>
+            <strong>Micro-Animations</strong>
+            <span>Lightweight per-frame updates drive edge-feathered ocean swells, alpha-masked drifting clouds, natural eye blinks sampled from surrounding skin or fur, bokeh lights, and floating dust motes.</span>
           </div>
         </div>
       </article>
