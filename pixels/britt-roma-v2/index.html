@@ -1770,8 +1770,8 @@
       const backDim = dimAt(zBack, BOX_LIP);
       backGroup.add(makeQuadMesh([-backDim.w, -backDim.h, zBack], [backDim.w, -backDim.h, zBack], [backDim.w, backDim.h, zBack], [-backDim.w, backDim.h, zBack], rabbetMat, '#120d12', '#120d12'));
 
-      // Heavily Gaussian-blurred enlarged backdrop behind the diorama ("Ambilight" bleed)
-      // generated at runtime from VOXEL_DATA (zero extra bytes) so orbiting never hits a black void.
+      // Option 3 combo: heavily Gaussian-blurred backdrop recessed inside subtle matte dark
+      // museum-board shadow-box walls (generated at runtime from VOXEL_DATA, zero extra bytes).
       {
         const sw = Math.max(32, Math.round(W / 6));
         const sh = Math.max(32, Math.round(H / 6));
@@ -1804,19 +1804,19 @@
         blurCanvas.width = bw;
         blurCanvas.height = bh;
         const bctx = blurCanvas.getContext('2d');
-        // Draw unblurred stretched base first so blur edges never fade to transparent black
         bctx.drawImage(srcCanvas, -bw * 0.12, -bh * 0.12, bw * 1.24, bh * 1.24);
-        bctx.filter = 'blur(22px) saturate(1.12) brightness(0.68)';
+        bctx.filter = 'blur(24px) saturate(1.08) brightness(0.58)';
         bctx.drawImage(srcCanvas, -bw * 0.08, -bh * 0.08, bw * 1.16, bh * 1.16);
         bctx.filter = 'none';
-        const vig = bctx.createRadialGradient(bw * 0.5, bh * 0.5, Math.min(bw, bh) * 0.25, bw * 0.5, bh * 0.5, Math.max(bw, bh) * 0.72);
+        const vig = bctx.createRadialGradient(bw * 0.5, bh * 0.5, Math.min(bw, bh) * 0.22, bw * 0.5, bh * 0.5, Math.max(bw, bh) * 0.72);
         vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        vig.addColorStop(1, 'rgba(8, 6, 12, 0.38)');
+        vig.addColorStop(1, 'rgba(8, 6, 12, 0.48)');
         bctx.fillStyle = vig;
         bctx.fillRect(0, 0, bw, bh);
 
         const blurTex = new THREE.CanvasTexture(blurCanvas);
         blurTex.colorSpace = THREE.SRGBColorSpace;
+        const zWallFront = Math.max(zFront, maxVoxelZ + 0.06);
         const zBackdrop = Math.min(zBack, minVoxelZ - 0.28);
         const sBack = (CAM_Z0 - zBackdrop) / CAM_Z0;
         const backGeo = new THREE.PlaneGeometry(halfW * 2 * sBack * 1.55, halfH * 2 * sBack * 1.55);
@@ -1829,6 +1829,37 @@
         backMesh.position.set(0, 0, zBackdrop);
         backMesh.renderOrder = -10;
         scene.add(backMesh);
+
+        // Sleek matte dark museum-board side walls framing the recessed opening
+        const matteWallMat = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          vertexColors: true,
+          side: THREE.FrontSide,
+        });
+        const sceneDimAt = (z) => {
+          const s = (CAM_Z0 - z) / CAM_Z0;
+          return { w: (halfW + 0.015) * s, h: (halfH + 0.015) * s };
+        };
+        const wf = sceneDimAt(zWallFront);
+        const wb = sceneDimAt(zBackdrop);
+        const innerBoxGroup = new THREE.Group();
+        innerBoxGroup.add(makeQuadMesh(
+          [wf.w, wf.h, zWallFront], [-wf.w, wf.h, zWallFront], [-wb.w, wb.h, zBackdrop], [wb.w, wb.h, zBackdrop],
+          matteWallMat, '#1c161c', '#0e0b10'
+        ));
+        innerBoxGroup.add(makeQuadMesh(
+          [-wf.w, -wf.h, zWallFront], [wf.w, -wf.h, zWallFront], [wb.w, -wb.h, zBackdrop], [-wb.w, -wb.h, zBackdrop],
+          matteWallMat, '#241c20', '#100d12'
+        ));
+        innerBoxGroup.add(makeQuadMesh(
+          [-wf.w, wf.h, zWallFront], [-wf.w, -wf.h, zWallFront], [-wb.w, -wb.h, zBackdrop], [-wb.w, wb.h, zBackdrop],
+          matteWallMat, '#20191e', '#0f0c11'
+        ));
+        innerBoxGroup.add(makeQuadMesh(
+          [wf.w, -wf.h, zWallFront], [wf.w, wf.h, zWallFront], [wb.w, wb.h, zBackdrop], [wb.w, -wb.h, zBackdrop],
+          matteWallMat, '#1d171c', '#0e0b10'
+        ));
+        scene.add(innerBoxGroup);
       }
 
       const sceneCam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far);
