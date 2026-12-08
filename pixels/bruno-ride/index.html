@@ -923,6 +923,8 @@
     let isDragging = false;
     let mouseOrbiting = false;
     let dragSnapBack = false;
+    let mouseSnapBackEnabled = true;
+    let lastBackspaceAt = 0;
     let camLerpActive = false;
     const camGoalPos = PRESETS.portrait.pos.clone();
     const camGoalTarget = PRESETS.portrait.target.clone();
@@ -951,7 +953,7 @@
       isDragging = false;
       if (mouseOrbiting) {
         mouseOrbiting = false;
-        dragSnapBack = true;
+        if (mouseSnapBackEnabled) dragSnapBack = true;
       }
       if (motionEnabled) {
         motionAnchorDirty = true;
@@ -3020,6 +3022,17 @@
     window.addEventListener('keydown', (e) => {
       if (e.key === 'h' || e.key === 'H') setUiHidden(!uiHidden);
       else if (e.key === 'Escape' && refVisible) setRefVisible(false);
+      else if (e.key === 'Backspace' && !e.repeat && !e.target?.isContentEditable && e.target?.tagName !== 'INPUT' && e.target?.tagName !== 'TEXTAREA') {
+        const now = performance.now();
+        if (now - lastBackspaceAt <= 450) {
+          lastBackspaceAt = 0;
+          mouseSnapBackEnabled = !mouseSnapBackEnabled;
+          if (!mouseSnapBackEnabled) dragSnapBack = false;
+          showMotionToast(mouseSnapBackEnabled ? 'Snap-back on' : 'Snap-back off', 1400);
+        } else {
+          lastBackspaceAt = now;
+        }
+      }
     });
 
     // =========================================================================
