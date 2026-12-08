@@ -315,13 +315,15 @@ for (let i = 0; i < W * H; i++) {
   idxGrid[i] = best;
 }
 
+const bgAntialias = spec.bgFill?.antialias !== false;
 let genBgIdxGrid = null;
 let genBgRgb = null;
 if (args['bg-image']) {
+  const bgScaleFlags = bgAntialias ? 'area' : 'neighbor';
   const bgRawRgb = execFileSync('ffmpeg', [
     '-v', 'error',
     '-i', args['bg-image'],
-    '-vf', `scale=${W}:${H}:flags=neighbor`,
+    '-vf', `scale=${W}:${H}:flags=${bgScaleFlags}`,
     '-f', 'rawvideo',
     '-pix_fmt', 'rgb24',
     'pipe:1',
@@ -1224,6 +1226,20 @@ if (usePlateFill) {
         attachGrid[i] = 1;
         shadowAttached++;
       }
+    }
+  }
+}
+
+// Apply area-averaged anti-aliasing to non-hero background pixels from the subject-free bg_plate
+// so background diagonals/lines stay smooth without ever blurring hero edges onto the background.
+if (bgAntialias && genBgIdxGrid && genBgRgb) {
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (plateRemovedFlag[layerGrid[i]] || attachGrid[i] || inShadowZone(x, y)) continue;
+      if (genBgIdxGrid[i] === 255) continue;
+      idxGrid[i] = genBgIdxGrid[i];
+      allPixels[i] = genBgRgb[i];
     }
   }
 }
