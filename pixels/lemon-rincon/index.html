@@ -1675,12 +1675,12 @@
         const bctx = blurCanvas.getContext('2d');
         // Draw unblurred stretched base first so blur edges never fade to transparent black
         bctx.drawImage(srcCanvas, -bw * 0.12, -bh * 0.12, bw * 1.24, bh * 1.24);
-        bctx.filter = 'blur(22px) saturate(1.10) brightness(0.30)';
+        bctx.filter = 'blur(22px) saturate(1.10) brightness(0.46)';
         bctx.drawImage(srcCanvas, -bw * 0.08, -bh * 0.08, bw * 1.16, bh * 1.16);
         bctx.filter = 'none';
         const vig = bctx.createRadialGradient(bw * 0.5, bh * 0.5, Math.min(bw, bh) * 0.25, bw * 0.5, bh * 0.5, Math.max(bw, bh) * 0.72);
         vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        vig.addColorStop(1, 'rgba(8, 6, 12, 0.48)');
+        vig.addColorStop(1, 'rgba(8, 6, 12, 0.42)');
         bctx.fillStyle = vig;
         bctx.fillRect(0, 0, bw, bh);
 
@@ -2135,22 +2135,72 @@
               }
             }
           }
-          // Close small interior 1-2px holes inside each cloud
-          for (let pass = 0; pass < 2; pass++) {
-            const add = [];
-            for (let py = minY; py <= maxY; py++) {
-              for (let px = minX; px <= maxX; px++) {
-                const idx = py * W + px;
-                if (inBlob.has(idx) || !filled[idx]) continue;
-                let n = 0;
-                if (px > 0 && inBlob.has(idx - 1)) n++;
-                if (px + 1 < W && inBlob.has(idx + 1)) n++;
-                if (py > yMinCloud && inBlob.has(idx - W)) n++;
-                if (py + 1 < yMaxCloud && inBlob.has(idx + W)) n++;
-                if (n >= 3) add.push(idx);
+          // Close ALL interior holes inside each cloud via exterior flood-fill from padded bbox
+          const bw0 = Math.max(0, minX - 1);
+          const bw1 = Math.min(W - 1, maxX + 1);
+          const bh0 = Math.max(yMinCloud, minY - 1);
+          const bh1 = Math.min(yMaxCloud - 1, maxY + 1);
+          const subW = bw1 - bw0 + 1;
+          const subH = bh1 - bh0 + 1;
+          const ext = new Uint8Array(subW * subH);
+          const eq = [];
+          const trySeedExt = (sx, sy) => {
+            const si = sy * subW + sx;
+            if (ext[si]) return;
+            const gi = (bh0 + sy) * W + (bw0 + sx);
+            if (inBlob.has(gi)) return;
+            ext[si] = 1;
+            eq.push(si);
+          };
+          for (let sx = 0; sx < subW; sx++) { trySeedExt(sx, 0); trySeedExt(sx, subH - 1); }
+          for (let sy = 0; sy < subH; sy++) { trySeedExt(0, sy); trySeedExt(subW - 1, sy); }
+          while (eq.length) {
+            const si = eq.pop();
+            const sx = si % subW;
+            const sy = (si - sx) / subW;
+            if (sx > 0) trySeedExt(sx - 1, sy);
+            if (sx + 1 < subW) trySeedExt(sx + 1, sy);
+            if (sy > 0) trySeedExt(sx, sy - 1);
+            if (sy + 1 < subH) trySeedExt(sx, sy + 1);
+          }
+          const holePixels = [];
+          for (let sy = 0; sy < subH; sy++) {
+            for (let sx = 0; sx < subW; sx++) {
+              if (ext[sy * subW + sx]) continue;
+              const gi = (bh0 + sy) * W + (bw0 + sx);
+              if (!inBlob.has(gi)) {
+                inBlob.add(gi);
+                if (!filled[gi]) holePixels.push(gi);
               }
             }
-            for (const idx of add) inBlob.add(idx);
+          }
+          if (holePixels.length) {
+            const fq = [];
+            const fSeen = new Set();
+            for (const gi of inBlob) {
+              if (filled[gi]) { fq.push(gi); fSeen.add(gi); }
+            }
+            for (let head = 0; head < fq.length; head++) {
+              const cur = fq[head];
+              const cx = cur % W;
+              const cy = (cur - cx) / W;
+              const cp = cur * 3;
+              const nbrs = [];
+              if (cx > 0) nbrs.push(cur - 1);
+              if (cx + 1 < W) nbrs.push(cur + 1);
+              if (cy > yMinCloud) nbrs.push(cur - W);
+              if (cy + 1 < yMaxCloud) nbrs.push(cur + W);
+              for (const ni of nbrs) {
+                if (!inBlob.has(ni) || fSeen.has(ni)) continue;
+                fSeen.add(ni);
+                const np = ni * 3;
+                origRgb[np] = origRgb[cp];
+                origRgb[np + 1] = origRgb[cp + 1];
+                origRgb[np + 2] = origRgb[cp + 2];
+                filled[ni] = 1;
+                fq.push(ni);
+              }
+            }
           }
           const comp = [];
           for (const idx of inBlob) {
@@ -2182,6 +2232,13 @@
         cloudErase = next;
       }
 
+      // Track lowest sky row per column so skyRgba stays transparent below the horizon (no blue edge bleed)
+      const colMaxSkyY = new Int16Array(W).fill(-1);
+      for (let x = 0; x < W; x++) {
+        for (let y = H - 1; y >= 0; y--) {
+          if (filled[y * W + x]) { colMaxSkyY[x] = y; break; }
+        }
+      }
       // Static sky DataTexture (W x H): preserves 100% of sunshine halo, rays, and blue sky; only fills clouds & occluded gaps
       const skyRgba = new Uint8Array(W * H * 4);
       for (let y = 0; y < H; y++) {
@@ -2190,6 +2247,10 @@
           const i = y * W + x;
           const p = i * 3;
           const d = (ty * W + x) * 4;
+          if (colMaxSkyY[x] < 0 || y > colMaxSkyY[x] + 10) {
+            skyRgba[d + 3] = 0;
+            continue;
+          }
           if (filled[i] && !cloudErase[i]) {
             skyRgba[d] = origRgb[p];
             skyRgba[d + 1] = origRgb[p + 1];
@@ -2259,7 +2320,7 @@
 
       const wz = (cloudDriftCfg.z ?? depthMapCfg?.zFar ?? -2.55) * Z_SCALE;
       const pScale = (CAM_Z0 - wz) / CAM_Z0;
-      const overscan = 1.03;
+      const overscan = 0.996;
       const planeW = W * PIXEL_SIZE * pScale * overscan;
       const planeH = H * PIXEL_SIZE * pScale * overscan;
 
@@ -2303,12 +2364,14 @@
           varying vec2 vUv;
           void main() {
             vec2 centered = (vUv - 0.5) * uOverscan + 0.5;
+            if (centered.x < 0.0 || centered.x > 1.0 || centered.y < 0.0 || centered.y > 1.0) discard;
             float sx = clamp(centered.x, 0.0, 0.9999);
             float v = clamp(centered.y, 0.0, 0.9999);
             vec2 skyUv = (floor(vec2(sx, v) * uSkySize) + 0.5) / uSkySize;
             float cloudU = fract((centered.x * uSkySize.x) / uCloudSize.x - uTime * uSpeed);
             vec2 cloudUv = (floor(vec2(cloudU, v) * uCloudSize) + 0.5) / uCloudSize;
             vec4 sky = texture2D(uSkyMap, skyUv);
+            if (sky.a < 0.5) discard;
             vec4 cloud = texture2D(uCloudMap, cloudUv);
             vec3 col = mix(sky.rgb, cloud.rgb, cloud.a);
             gl_FragColor = vec4(col * uTint, 1.0);
