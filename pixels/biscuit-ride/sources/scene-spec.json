@@ -1,0 +1,121 @@
+{
+  "title": "Biscuit's Car Ride",
+  "description": "Biscuit grinning up from the passenger seat with his tongue out on a car ride.",
+  "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255,
+    "pinnedAccents": [
+      "#ffffff",
+      "#f29cb0",
+      "#e07e96",
+      "#d49c64",
+      "#1c191b",
+      "#e8c97a"
+    ]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.55,
+    "zNear": 0.30,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32,
+    "heroFlatten": 0
+  },
+  "cutout": {
+    "enabled": false
+  },
+  "layers": [
+    {
+      "id": "car_interior",
+      "isHero": false,
+      "z": -2.5,
+      "depth": 0.5,
+      "rect": [0, 0, 1, 1]
+    },
+    {
+      "id": "biscuit",
+      "isHero": true,
+      "plateRemoved": true,
+      "z": 0.1,
+      "depth": 0.30,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128
+    }
+  ],
+  "bgFill": {
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 1,
+        "layerId": "car_interior",
+        "mode": "nearest",
+        "maxSearchPx": 48
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1
+    },
+    "motes": {
+      "count": 0
+    },
+    "blinks": [
+      {
+        "rect": [0.415, 0.484, 0.474, 0.524],
+        "lidSample": [0.445, 0.476],
+        "shadowSample": [0.445, 0.526],
+        "lashHex": "#141114",
+        "lashRowOffset": 2,
+        "layerId": "biscuit",
+        "intervalMin": 3.0,
+        "intervalMax": 5.5,
+        "duration": 0.18
+      },
+      {
+        "rect": [0.584, 0.476, 0.646, 0.514],
+        "lidSample": [0.614, 0.468],
+        "shadowSample": [0.614, 0.516],
+        "lashHex": "#141114",
+        "lashRowOffset": 2,
+        "layerId": "biscuit",
+        "intervalMin": 3.0,
+        "intervalMax": 5.5,
+        "duration": 0.18
+      }
+    ],
+    "sparkles": []
+  },
+  "ui": {
+    "frontLabel": "Portrait",
+    "bgColor": "#0d0b10",
+    "fogColor": "#120f18"
+  },
+  "lighting": {
+    "ambientColor": "#fff9f2",
+    "ambientIntensity": 2.35,
+    "keyColor": "#ffefe0",
+    "keyIntensity": 0.68
+  },
+  "presets": {
+    "portrait": {
+      "pos": [0, 0, 9.85],
+      "target": [0, 0, 0]
+    },
+    "tilt": {
+      "pos": [0.85, 0.16, 9.6],
+      "target": [0.04, -0.01, -0.45]
+    },
+    "wide": {
+      "pos": [-0.95, 0.24, 11.4],
+      "target": [0, -0.02, -0.45]
+    }
+  }
+}
