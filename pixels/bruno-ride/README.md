@@ -1,4 +1,4 @@
-# Biscuit's Car Ride
+# Bruno's Car Ride
 
 An interactive Three.js `336 × 456` (153,216-pixel) 3D pixel-voxel diorama.
 

@@ -1,6 +1,6 @@
 {
-  "title": "Biscuit's Car Ride",
-  "description": "Biscuit grinning up from the passenger seat with his tongue out on a car ride.",
+  "title": "Bruno's Car Ride",
+  "description": "Bruno grinning up from the passenger seat with his tongue out on a car ride.",
   "subtitle": "3D Pixel Diorama · Drag to orbit · Tap for the original photo",
   "grid": {
     "targetPixels": 153600
@@ -39,7 +39,7 @@
       "rect": [0, 0, 1, 1]
     },
     {
-      "id": "biscuit",
+      "id": "bruno",
       "isHero": true,
       "plateRemoved": true,
       "z": 0.1,
@@ -69,23 +69,23 @@
     },
     "blinks": [
       {
-        "rect": [0.415, 0.484, 0.474, 0.524],
-        "lidSample": [0.445, 0.476],
-        "shadowSample": [0.445, 0.526],
-        "lashHex": "#141114",
+        "rect": [0.422, 0.489, 0.468, 0.517],
+        "lidSample": [0.610, 0.476],
+        "shadowSample": [0.610, 0.514],
+        "lashHex": "#0f0c0e",
         "lashRowOffset": 2,
-        "layerId": "biscuit",
+        "layerId": "bruno",
         "intervalMin": 3.0,
         "intervalMax": 5.5,
         "duration": 0.18
       },
       {
-        "rect": [0.584, 0.476, 0.646, 0.514],
-        "lidSample": [0.614, 0.468],
-        "shadowSample": [0.614, 0.516],
-        "lashHex": "#141114",
+        "rect": [0.588, 0.480, 0.635, 0.508],
+        "lidSample": [0.610, 0.476],
+        "shadowSample": [0.610, 0.514],
+        "lashHex": "#0f0c0e",
         "lashRowOffset": 2,
-        "layerId": "biscuit",
+        "layerId": "bruno",
         "intervalMin": 3.0,
         "intervalMax": 5.5,
         "duration": 0.18
