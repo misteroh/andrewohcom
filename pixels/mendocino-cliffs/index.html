@@ -1705,6 +1705,13 @@
         const orbitDist = Math.max(0.5, camera.position.distanceTo(controls.target));
         backGroup.position.set(0, 0, 0);
         bezelGroup.position.set(0, 0, 0);
+        const viewSize = renderFrameAndScene._viewSize || (renderFrameAndScene._viewSize = new THREE.Vector2());
+        const openingCenter = renderFrameAndScene._openingCenter || (renderFrameAndScene._openingCenter = new THREE.Vector3());
+        renderer.getSize(viewSize);
+        const slideX = Math.round(THREE.MathUtils.clamp(slidePx.x, -viewSize.x * 0.46, viewSize.x * 0.46));
+        const slideY = Math.round(THREE.MathUtils.clamp(slidePx.y, -viewSize.y * 0.46, viewSize.y * 0.46));
+        const hasSlide = (slideX !== 0 || slideY !== 0) && viewSize.x > 0 && viewSize.y > 0;
+
         const baseHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
         frameCamera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(baseHalf * (orbitDist / viewD)));
         frameCamera.aspect = camera.aspect;
@@ -1713,19 +1720,19 @@
         frameCamera.position.set(controls.target.x, controls.target.y, controls.target.z + viewD);
         frameCamera.up.set(0, 1, 0);
         frameCamera.lookAt(controls.target);
-        frameCamera.updateProjectionMatrix();
+        if (hasSlide) {
+          frameCamera.setViewOffset(viewSize.x, viewSize.y, -slideX, slideY, viewSize.x, viewSize.y);
+          camera.setViewOffset(viewSize.x, viewSize.y, -slideX, slideY, viewSize.x, viewSize.y);
+        } else {
+          frameCamera.clearViewOffset();
+          camera.clearViewOffset();
+        }
         frameScene.fog.density = FOG_DENSITY_AT_CAM0 * (CAM_Z0 / orbitDist);
         frameScene.fog.color.copy(scene.fog.color);
 
-        const viewSize = renderFrameAndScene._viewSize || (renderFrameAndScene._viewSize = new THREE.Vector2());
-        const openingCenter = renderFrameAndScene._openingCenter || (renderFrameAndScene._openingCenter = new THREE.Vector3());
-        renderer.getSize(viewSize);
-        const slideX = Math.round(THREE.MathUtils.clamp(slidePx.x, -viewSize.x * 0.46, viewSize.x * 0.46));
-        const slideY = Math.round(THREE.MathUtils.clamp(slidePx.y, -viewSize.y * 0.46, viewSize.y * 0.46));
         renderer.setScissorTest(false);
         renderer.setViewport(0, 0, viewSize.x, viewSize.y);
         renderer.clear(true, true, true);
-        renderer.setViewport(slideX, slideY, viewSize.x, viewSize.y);
         renderer.autoClear = false;
         backGroup.visible = true;
         renderer.render(frameScene, frameCamera);
@@ -1735,8 +1742,8 @@
         const ndcX = (halfW + 0.02) / (viewD * halfHf);
         const ndcY = (halfH + 0.02) / (viewD * halfV);
         openingCenter.set(0, 0, 0).project(frameCamera);
-        const cx = (openingCenter.x * 0.5 + 0.5) * viewSize.x + slideX;
-        const cy = (openingCenter.y * 0.5 + 0.5) * viewSize.y + slideY;
+        const cx = (openingCenter.x * 0.5 + 0.5) * viewSize.x;
+        const cy = (openingCenter.y * 0.5 + 0.5) * viewSize.y;
         const sx = Math.floor(cx - ndcX * viewSize.x * 0.5);
         const sy = Math.floor(cy - ndcY * viewSize.y * 0.5);
         const sw = Math.ceil(viewSize.x * ndcX);
@@ -1749,11 +1756,11 @@
         renderer.setScissor(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
         renderer.render(scene, camera);
         renderer.setScissorTest(false);
+        if (hasSlide) camera.clearViewOffset();
         renderer.clearDepth();
         backGroup.visible = false;
         renderer.render(frameScene, frameCamera);
         backGroup.visible = true;
-        renderer.setViewport(0, 0, viewSize.x, viewSize.y);
         renderer.autoClear = true;
       }
     }
