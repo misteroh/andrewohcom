@@ -969,8 +969,7 @@
         if (mouseSnapBackEnabled) dragSnapBack = true;
       }
       if (motionEnabled) {
-        motionAnchorDirty = true;
-        motionSettleUntil = lastElapsed + 0.25;
+        motionAnchor.radius = camera.position.distanceTo(controls.target);
       }
     });
 
@@ -2412,7 +2411,7 @@
 
     function captureMotionAnchor() {
       motionWorkVec.copy(camera.position).sub(controls.target);
-      motionAnchor.setFromVector3(motionWorkVec);
+      motionAnchor.set(Math.max(controls.minDistance, motionWorkVec.length()), Math.PI / 2, 0);
       motionState.x = 0;
       motionState.y = 0;
       motionState.tx = 0;
@@ -2421,12 +2420,14 @@
       accelState.calibrated = false;
     }
 
+    let motionReceivedAccel = false;
+
     function onDeviceOrientation(e) {
-      if (!motionEnabled || e.beta == null || e.gamma == null) return;
+      if (!motionEnabled || motionReceivedAccel || e.beta == null || e.gamma == null) return;
       motionReceivedOrientation = true;
       motionReceivedAnyData = true;
 
-      const alpha = THREE.MathUtils.degToRad(e.alpha ?? 0);
+      const alpha = 0;
       const beta = THREE.MathUtils.degToRad(e.beta);
       const gamma = THREE.MathUtils.degToRad(e.gamma);
       const orient = getScreenOrientRad();
@@ -2455,7 +2456,7 @@
     }
 
     function onDeviceMotion(e) {
-      if (!motionEnabled || motionReceivedOrientation) return;
+      if (!motionEnabled) return;
       const acc = e.accelerationIncludingGravity;
       if (!acc || (acc.x == null && acc.y == null && acc.z == null)) return;
 
@@ -2464,6 +2465,7 @@
       const az = acc.z || 0;
       if (Math.hypot(ax, ay, az) < 0.5) return;
 
+      motionReceivedAccel = true;
       motionReceivedAnyData = true;
       if (!accelState.hasFilter) {
         accelState.gx = ax;
@@ -2471,9 +2473,9 @@
         accelState.gz = az;
         accelState.hasFilter = true;
       } else {
-        accelState.gx += (ax - accelState.gx) * 0.18;
-        accelState.gy += (ay - accelState.gy) * 0.18;
-        accelState.gz += (az - accelState.gz) * 0.18;
+        accelState.gx += (ax - accelState.gx) * 0.22;
+        accelState.gy += (ay - accelState.gy) * 0.22;
+        accelState.gz += (az - accelState.gz) * 0.22;
       }
 
       const mag = Math.hypot(accelState.gx, accelState.gy, accelState.gz) || 1;
@@ -2550,13 +2552,13 @@
           btnSway.setAttribute('aria-pressed', 'false');
         }
         motionReceivedOrientation = false;
+        motionReceivedAccel = false;
         motionReceivedAnyData = false;
         accelState.hasFilter = false;
         motionAnchorDirty = false;
         captureMotionAnchor();
 
-        const usingSensor = startOrientationSensor();
-        if (!usingSensor) attachLegacyMotion();
+        attachLegacyMotion();
         if (!silent) {
           showMotionToast('Tilt phone to orbit');
         }
@@ -2574,6 +2576,7 @@
         motionState.y = 0;
         motionState.tx = 0;
         motionState.ty = 0;
+        dragSnapBack = true;
       }
     }
 
