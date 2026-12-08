@@ -1,10 +1,10 @@
 # Mendocino Cliffs
 
-An interactive Three.js `1344 × 900` (1,209,600-pixel) 3D pixel-voxel diorama.
+An interactive Three.js `640 × 424` (271,360-pixel) 3D pixel-voxel diorama.
 
 ## Features
 
-- **High-resolution `1344 × 900` 3D voxel diorama** with a 255-color palette and 2 semantic depth layers.
+- **High-resolution `640 × 424` 3D voxel diorama** with a 255-color palette and 2 semantic depth layers.
 - **Generative multi-layer background fill & 3D shadow-box framing** behind foreground and midground layers so orbiting or tilting in 3D reveals clean depth with zero dark gaps or jagged borders.
 - **Interactive camera & effects**: breathing motion, animated blinks/sparkles/bokeh lights (when configured), `OrbitControls`, phone tilt **Motion** mode, and retro **Pixel Mode**.
 
