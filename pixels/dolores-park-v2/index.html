@@ -1834,16 +1834,30 @@
 
     const blinkControllers = [];
     const blinkGroups = new Map();
+    function darkenHex(hex, mult) {
+      const c = new THREE.Color(hex);
+      c.multiplyScalar(mult);
+      return "#" + c.getHexString();
+    }
     for (const bl of (VOXEL_DATA.effects.blinks || [])) {
       const meta = metaList[bl.layerIdx] || metaList[0];
       const voxels = [];
       const rows = bl.y1 - bl.y0;
       const cols = bl.x1 - bl.x0;
-      // A large drawn eye gets one crease. A few-pixel eye just closes into the surrounding skin or fur.
-      const creaseY = rows >= 6 && cols >= 8 ? bl.y0 + Math.round(rows * 0.45) : -1;
+      const cx = (bl.x0 + bl.x1) * 0.5;
+      const cy = (bl.y0 + bl.y1) * 0.5;
+      const rx = Math.max(1, cols * 0.52);
+      const ry = Math.max(1, rows * 0.52);
+      const hasCrease = rows >= 6 && cols >= 8;
+      const lowerLidHex = darkenHex(bl.lidHex, 0.84);
       for (let y = bl.y0; y <= bl.y1; y++) {
         for (let x = bl.x0; x <= bl.x1; x++) {
-          const hex = y === creaseY && x > bl.x0 && x < bl.x1 ? bl.lashHex : bl.lidHex;
+          const nx = (x - cx) / rx;
+          const ny = (y - cy) / ry;
+          if (nx * nx + ny * ny > 1.05) continue;
+          const arcY = Math.round(cy + rows * 0.10 * (1 - nx * nx));
+          const isCrease = hasCrease && y === arcY && Math.abs(nx) < 0.78;
+          const hex = isCrease ? bl.lashHex : (y > arcY ? lowerLidHex : bl.lidHex);
           const wz = sampleEffectZ(meta, x, y) + 0.015;
           const pScale = (CAM_Z0 - wz) / CAM_Z0;
           const depth = 0.07;
