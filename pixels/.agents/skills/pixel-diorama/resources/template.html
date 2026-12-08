@@ -1890,6 +1890,78 @@
       const backDim = dimAt(zBack, BOX_LIP);
       backGroup.add(makeQuadMesh([-backDim.w, -backDim.h, zBack], [backDim.w, -backDim.h, zBack], [backDim.w, backDim.h, zBack], [-backDim.w, backDim.h, zBack], rabbetMat, '#120d12', '#120d12'));
 
+      // Physical 3D shadow-box interior walls inside `scene` so orbiting reveals a warm
+      // matte gallery-box lining tinted by each edge's bounced color instead of a black void.
+      {
+        const sampleEdgeColor = (x0, x1, y0, y1) => {
+          let r = 0, g = 0, b = 0, n = 0;
+          const c = new THREE.Color();
+          const stepX = Math.max(1, Math.floor((x1 - x0) / 48));
+          const stepY = Math.max(1, Math.floor((y1 - y0) / 48));
+          for (let y = y0; y < y1; y += stepY) {
+            for (let x = x0; x < x1; x += stepX) {
+              const hex = VOXEL_DATA.paletteHex[idxGrid[y * W + x]];
+              if (!hex) continue;
+              c.set(hex);
+              r += c.r; g += c.g; b += c.b; n++;
+            }
+          }
+          if (!n) return new THREE.Color('#2a201b');
+          return new THREE.Color(r / n, g / n, b / n);
+        };
+        const strip = Math.max(4, Math.min(10, Math.round(Math.min(W, H) * 0.02)));
+        const topEdge = sampleEdgeColor(0, W, 0, strip);
+        const botEdge = sampleEdgeColor(0, W, H - strip, H);
+        const leftEdge = sampleEdgeColor(0, strip, 0, H);
+        const rightEdge = sampleEdgeColor(W - strip, W, 0, H);
+        const avgEdge = topEdge.clone().add(botEdge).add(leftEdge).add(rightEdge).multiplyScalar(0.25);
+
+        const bounceTint = (edgeCol, baseHex, mixAmt, lumScale) => {
+          const out = new THREE.Color(baseHex).lerp(edgeCol, mixAmt);
+          out.multiplyScalar(lumScale);
+          return '#' + out.getHexString();
+        };
+
+        const innerWallMat = new THREE.MeshStandardMaterial({
+          map: woodTex,
+          roughness: 0.92,
+          metalness: 0.02,
+          vertexColors: true,
+          side: THREE.FrontSide,
+        });
+        const zWallFront = Math.max(zFront, maxVoxelZ + 0.06);
+        const zWallBack = Math.min(zBack, minVoxelZ - 0.12);
+        const sceneDimAt = (z) => {
+          const s = (CAM_Z0 - z) / CAM_Z0;
+          return { w: (halfW + 0.015) * s, h: (halfH + 0.015) * s };
+        };
+        const wf = sceneDimAt(zWallFront);
+        const wb = sceneDimAt(zWallBack);
+        const innerBoxGroup = new THREE.Group();
+        innerBoxGroup.add(makeQuadMesh(
+          [wf.w, wf.h, zWallFront], [-wf.w, wf.h, zWallFront], [-wb.w, wb.h, zWallBack], [wb.w, wb.h, zWallBack],
+          innerWallMat, bounceTint(topEdge, '#3e2d24', 0.50, 0.92), bounceTint(topEdge, '#181216', 0.24, 0.65)
+        ));
+        innerBoxGroup.add(makeQuadMesh(
+          [-wf.w, -wf.h, zWallFront], [wf.w, -wf.h, zWallFront], [wb.w, -wb.h, zWallBack], [-wb.w, -wb.h, zWallBack],
+          innerWallMat, bounceTint(botEdge, '#4a3528', 0.50, 0.96), bounceTint(botEdge, '#1a1418', 0.24, 0.68)
+        ));
+        innerBoxGroup.add(makeQuadMesh(
+          [-wf.w, wf.h, zWallFront], [-wf.w, -wf.h, zWallFront], [-wb.w, -wb.h, zWallBack], [-wb.w, wb.h, zWallBack],
+          innerWallMat, bounceTint(leftEdge, '#423025', 0.50, 0.94), bounceTint(leftEdge, '#181216', 0.24, 0.66)
+        ));
+        innerBoxGroup.add(makeQuadMesh(
+          [wf.w, -wf.h, zWallFront], [wf.w, wf.h, zWallFront], [wb.w, wb.h, zWallBack], [wb.w, -wb.h, zWallBack],
+          innerWallMat, bounceTint(rightEdge, '#3d2c23', 0.50, 0.90), bounceTint(rightEdge, '#181216', 0.24, 0.64)
+        ));
+        const backTint = bounceTint(avgEdge, '#161116', 0.20, 0.72);
+        innerBoxGroup.add(makeQuadMesh(
+          [-wb.w, -wb.h, zWallBack], [wb.w, -wb.h, zWallBack], [wb.w, wb.h, zWallBack], [-wb.w, wb.h, zWallBack],
+          innerWallMat, backTint, backTint
+        ));
+        scene.add(innerBoxGroup);
+      }
+
       const sceneCam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far);
       const sceneOrbitOffset = new THREE.Vector3();
 
