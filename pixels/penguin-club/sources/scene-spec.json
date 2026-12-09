@@ -34,7 +34,7 @@
     "rimRepairPx": 3,
     "smoothRadius": 2,
     "colorSigma": 32,
-    "heroFlatten": 0.45
+    "heroFlatten": 0.9
   },
   "cutout": {
     "enabled": false
