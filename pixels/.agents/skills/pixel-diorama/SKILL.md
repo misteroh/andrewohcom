@@ -73,7 +73,7 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
 
 For portrait photos (`H > W`, e.g. `3:4` or `4:5`), default to `--aspect 2:3 --extend auto` (or `--extend top` / `--extend bottom` / `--extend both` depending on whether extra sky/ceiling above or floor/ground below looks better) so the AI naturally outpaints the top and/or bottom instead of cropping the sides or squashing the subject.
 
-> **Selection & Canonical Prompt Rule:** Prefer running [generate_assets.mjs](./scripts/generate_assets.mjs) directly (which defaults to `gemini-nano-banana-2.1`) whenever `GEMINI_API_KEY`, `GOOGLE_API_KEY`, or `OPENAI_API_KEY` is set in the shell. When no API key is configured and you delegate to Antigravity's built-in `image-generator` subagent instead, **do not ad-lib a new style prompt** — run `generate_assets.mjs` with `--dry-run` first (for `--mode pixel-art` or `--mode bg-plate`) and pass its exact printed prompt to `image-generator` so the cozy indie-game palette, warm harmonious shading, and clean sel-out edge style stay identical across both paths.
+> **Selection & Canonical Prompt Rule:** Prefer running [generate_assets.mjs](./scripts/generate_assets.mjs) directly (which defaults to `gemini-nano-banana-3`) whenever `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `VERTEX_API_KEY`, or `OPENAI_API_KEY` is set in the shell. When no API key is configured and you delegate to Antigravity's built-in `image-generator` subagent instead, **do not ad-lib a new style prompt** — run `generate_assets.mjs` with `--dry-run` first (for `--mode pixel-art`, `--mode decompose`, or `--mode bg-plate`) and pass its exact printed prompt to `image-generator` so the cozy indie-game palette, warm harmonious shading, and clean sel-out edge style stay identical across both paths.
 >
 > **Structured `--extra` Scene Breakdown:** After inspecting `reference.jpg` in Step 1, write `--extra` as a rich, structured breakdown rather than a one-sentence summary: (1) **Subject & Pose** (likeness, expression, gaze, hands/paws), (2) **Hair, Clothing & Small Accents** (jewelry, glasses, hats/berets, patterns, textures to keep crisp), and (3) **Background Zones** (left/right/sky/foreground elements, lighting mood, and natural bokeh/atmosphere).
 
@@ -112,22 +112,31 @@ Because the plate matches the art outside that cleaned mask, set `"cutout": { "e
 
 A full redraw (`generate_assets.mjs --mode bg-plate`) is only a fallback when the LaMa file cannot be downloaded. If you use it, copy unoccluded pixels from `pixel_art.jpg` and keep only the filled hole.
 
-### 2c. Generate a redrawn plate only when LaMa is unavailable
-Generate `<target-dir>/sources/bg_plate.jpg` from the approved `pixel_art.jpg` using your image-editing tool/subagent **or**:
+### 2c. Nano Banana 3 Native Layer Decomposition & Hard-Mask Plates (Recommended when Gemini API is configured)
+With `gemini-nano-banana-3`, you can split an approved `pixel_art.jpg` into **Layer 0 (inpainted background plate)** plus **aligned transparent RGBA foreground/midground layers** (and auto-extracted `mask_layer_*.png` alpha masks) in one API call:
+
+```bash
+node "<skill-dir>/scripts/generate_assets.mjs" \
+  --mode decompose \
+  --input "<target-dir>/sources/pixel_art.jpg" \
+  --out-dir "<target-dir>/sources/v3_layers" \
+  --out "<target-dir>/sources/bg_plate_raw.jpg" \
+  --extra "<list back-to-front layers: Layer 0 clean background, Layer 1 hero subject, optional Layer 2 foreground frame>"
+```
+
+- Inspect every returned `layer_*.png` and `mask_layer_*.png` alongside `pixel_art.jpg`. Copy unoccluded pixels 1:1 from `pixel_art.jpg` (or run `inpaint_subject.mjs --seed bg_plate_raw.jpg`) so unmasked background stays 1:1 aligned and `bgSeamJumpPixels` stays `0`.
+- For targeted background removal or cast-shadow cleanup, pass a binary PNG mask (`--mask`) to `--mode bg-plate` or `--mode bg-patch` so Nano Banana 3 edits **only** white mask pixels and preserves black unmasked pixels 1:1:
 
 ```bash
 node "<skill-dir>/scripts/generate_assets.mjs" \
   --mode bg-plate \
   --input "<target-dir>/sources/pixel_art.jpg" \
-  --out "<target-dir>/sources/bg_plate.jpg" \
-  --aspect 3:2 \
-  --extra "<list foreground hero subjects, furniture, sculptures, and edge frames to remove and fill>"
+  --mask "<target-dir>/sources/mask_bg_exclude.png" \
+  --out "<target-dir>/sources/bg_plate_raw.jpg" \
+  --extra "<list foreground hero subjects, cast shadows, and edge frames inside the mask to remove and fill>"
 ```
 
-- Keep the exact same pixel-art style, camera framing, palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern. Unoccluded pixels must be copied 1:1, not redrawn.
-- **Completely remove foreground hero subjects AND edge-occluding foreground frames/props** (people, pets, foreground furniture/tables, sculptures, vertical pillars, or sliding doorway frames). Fill the occluded walls, railings, houses, foliage, and floors seamlessly using matching pixel clusters and lighting — no leftover subject outlines, shadows, or ghosting.
-- The `--bg-image` plate is used for Step 5a cutout matting and for layer-classified behind-subject/behind-removed-frame fill (`plateRemoved` layers), **never** copied behind unremoved midground layers (which use eroded-interior Chamfer continuation so trees, railings, or passersby never clone onto deeper walls).
-- Verify sky/background alignment against `pixel_art.jpg` (`--bg-image` is strongly recommended for clean 3D tilts; if no image generator is available, the builder synthesizes clean occluded continuation from each deeper layer's eroded interior plus `bgFill.regions` fallback).
+- When `--mask` is omitted (or using a fallback model), `--mode bg-plate` still runs full-frame plate redraws; keep exact pixel-art style, framing, and 1:1 alignment on unoccluded pixels, and verify against `pixel_art.jpg` before building.
 
 ### 2d. Generate ML Depth Map & Instance Masks (Default — ML 3D Depth)
 All new dioramas default to **ML 3D Depth**, pairing local ONNX segmentation (`SlimSAM` / `RMBG-1.4`) with continuous `Depth Anything V2` relief via [ml_segment.mjs](./scripts/ml_segment.mjs):

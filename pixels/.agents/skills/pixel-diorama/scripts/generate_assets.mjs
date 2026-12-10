@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 function parseArgs(argv) {
   const args = {};
@@ -16,23 +17,34 @@ function parseArgs(argv) {
 
 function usage() {
   console.error(
-    'Usage: generate_assets.mjs --mode <pixel-art|bg-plate|bg-patch> --input <path> --out <path> ' +
-    '[--provider auto|gemini|vertex|openai] [--project <gcp-project>] [--model <model>] [--aspect <3:2|2:3|1:1|4:3|3:4>] ' +
-    '[--extend <auto|top|bottom|both>] [--rect <u0,v0,u1,v1>] [--prompt "<custom prompt>"] [--extra "<additional scene notes>"] [--dry-run]'
+    'Usage: generate_assets.mjs --mode <pixel-art|bg-plate|bg-patch|decompose|cutout> --input <path> ' +
+    '(--out <path> | --out-dir <dir>) ' +
+    '[--provider auto|gemini|vertex|openai] [--project <gcp-project>] [--model <model>] ' +
+    '[--aspect <3:2|2:3|1:1|4:3|3:4>] [--size <1K|2K|4K|8K>] [--background <auto|transparent|opaque>] ' +
+    '[--mask <binary-mask.png>] [--extend <auto|top|bottom|both>] [--rect <u0,v0,u1,v1>] ' +
+    '[--prompt "<custom prompt>"] [--extra "<additional scene notes>"] [--dry-run]'
   );
 }
 
 const args = parseArgs(process.argv);
 const mode = args.mode;
-if (!mode || !['pixel-art', 'bg-plate', 'bg-patch'].includes(mode) || !args.input || !args.out) {
+const validModes = ['pixel-art', 'bg-plate', 'bg-patch', 'decompose', 'cutout'];
+if (!mode || !validModes.includes(mode) || !args.input || (!args.out && !args['out-dir'])) {
   usage();
   process.exit(1);
 }
 
 const inputPath = path.resolve(args.input);
-const outPath = path.resolve(args.out);
+const outPath = args.out ? path.resolve(args.out) : null;
+const outDir = args['out-dir'] ? path.resolve(args['out-dir']) : (outPath ? path.dirname(outPath) : null);
+const maskPath = args.mask ? path.resolve(args.mask) : null;
+
 if (!fs.existsSync(inputPath)) {
   console.error(`Input image not found: ${inputPath}`);
+  process.exit(1);
+}
+if (maskPath && !fs.existsSync(maskPath)) {
+  console.error(`Mask image not found: ${maskPath}`);
   process.exit(1);
 }
 
@@ -43,7 +55,13 @@ function detectMimeType(filePath) {
   return 'image/jpeg';
 }
 
-function defaultPrompt(modeVal, aspectVal, extraVal, rectVal, extendVal) {
+function extFromMime(mime) {
+  if (mime === 'image/png') return '.png';
+  if (mime === 'image/webp') return '.webp';
+  return '.jpg';
+}
+
+function defaultPrompt(modeVal, aspectVal, extraVal, rectVal, extendVal, hasMask) {
   const aspectHint = aspectVal ? `exact ${aspectVal} framing` : 'the exact same aspect ratio and framing';
   let extendHint = '';
   if (modeVal === 'pixel-art' && extendVal) {
@@ -73,17 +91,42 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal, extendVal) {
       `outlines, jarring sticker-like hard cutouts, or blurry photographic halo fringes. Render fine details ` +
       `(hair, rim-lights, ears, paws/feet, crystal glassware) cleanly and delicately.`;
   } else if (modeVal === 'bg-plate') {
+    if (hasMask) {
+      base =
+        `Edit ONLY the white masked region of this pixel-art image while leaving all black unmasked areas ` +
+        `completely unchanged. Completely remove every foreground subject, cast shadow, prop, and edge-occluding ` +
+        `frame inside the white mask. Fill the masked region seamlessly with the background walls, sky, railings, ` +
+        `foliage, or floor behind them using the exact same crisp square pixel clusters, palette, and lighting — ` +
+        `no leftover subject outlines, shadows, or ghosting.`;
+    } else {
+      base =
+        `Generate an aligned 16-bit SNES-era pixel-art background plate (${aspectHint}) matching the exact same ` +
+        `pixel-art style, palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern as the input image ` +
+        `with 1:1 pixel alignment on all unoccluded areas: pixels that stay must be copied, not redrawn. Completely ` +
+        `remove every foreground subject, furniture, sculpture, and edge-occluding frame or pillar. Fill what they ` +
+        `covered seamlessly with the sky, walls, railings, foliage, or floor behind them using matching pixel clusters ` +
+        `and lighting — no leftover subject outlines, shadows, or ghosting.`;
+    }
+  } else if (modeVal === 'decompose') {
     base =
-      `Generate an aligned 16-bit SNES-era pixel-art background plate (${aspectHint}) matching the exact same ` +
-      `pixel-art style, palette, sky, clouds, hills/buildings, foliage, and floor/deck pattern as the input image ` +
-      `with 1:1 pixel alignment on all unoccluded areas: pixels that stay must be copied, not redrawn. Completely ` +
-      `remove every foreground subject, furniture, sculpture, and edge-occluding frame or pillar. Fill what they ` +
-      `covered seamlessly with the sky, walls, railings, foliage, or floor behind them using matching pixel clusters ` +
-      `and lighting — no leftover subject outlines, shadows, or ghosting.`;
+      `Decompose this pixel-art scene into separate full-canvas raster PNG layers in back-to-front order, ` +
+      `preserving exact 1:1 pixel canvas alignment, scale, palette, and crisp square pixel clusters across every layer. ` +
+      `First return Layer 0 as one opaque, cleanly inpainted background plate with all foreground subjects, ` +
+      `their cast shadows, and any edge-occluding foreground frames completely removed and seamlessly filled. ` +
+      `Then return each major foreground/midground subject or foreground frame as its own separate RGBA PNG layer ` +
+      `on a fully transparent background, locked to its exact original position and scale with clean pixel edges ` +
+      `and zero leftover background halo.`;
+  } else if (modeVal === 'cutout') {
+    base =
+      `Isolate the foreground subject of this pixel-art image onto a fully transparent RGBA background, ` +
+      `preserving 1:1 pixel alignment, scale, crisp square pixel clusters, and delicate edge details ` +
+      `(hair, fur wisps, ears, paws/feet, glassware) with zero background halo.`;
   } else {
-    const regionDesc = rectVal
-      ? `inside normalized region [${rectVal}] (0,0 = top-left, 1,1 = bottom-right)`
-      : 'in the defective occluded region described below';
+    const regionDesc = hasMask
+      ? 'inside the white binary mask region'
+      : (rectVal
+        ? `inside normalized region [${rectVal}] (0,0 = top-left, 1,1 = bottom-right)`
+        : 'in the defective occluded region described below');
     base =
       `Keep the entire input pixel-art image 1:1 aligned and completely unchanged (${aspectHint}) EXCEPT ` +
       `${regionDesc}. Inside that target patch only, seamlessly repaint and repair any smeared stripes, ` +
@@ -95,8 +138,13 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal, extendVal) {
 
 const aspect = args.aspect && ['3:2', '2:3', '1:1', '4:3', '3:4'].includes(args.aspect) ? args.aspect : null;
 const extend = args.extend && ['auto', 'top', 'bottom', 'both'].includes(args.extend) ? args.extend : null;
+const imageSize = args.size && ['1K', '2K', '4K', '8K'].includes(args.size.toUpperCase()) ? args.size.toUpperCase() : null;
+const rawBg = args.background ? args.background.toUpperCase() : null;
+const background = rawBg && ['AUTO', 'TRANSPARENT', 'OPAQUE'].includes(rawBg)
+  ? rawBg
+  : (mode === 'cutout' ? 'TRANSPARENT' : (mode === 'decompose' ? 'AUTO' : null));
 const rect = args.rect || null;
-const prompt = args.prompt || defaultPrompt(mode, aspect, args.extra, rect, extend);
+const prompt = args.prompt || defaultPrompt(mode, aspect, args.extra, rect, extend, !!maskPath);
 const mimeType = detectMimeType(inputPath);
 const dryRun = args['dry-run'] === 'true';
 
@@ -129,7 +177,7 @@ if (provider === 'auto') {
 const model =
   args.model ||
   process.env.PIXEL_DIORAMA_IMAGE_MODEL ||
-  ((provider === 'gemini' || provider === 'vertex') ? 'gemini-nano-banana-2.1' : 'gpt-image-1');
+  ((provider === 'gemini' || provider === 'vertex') ? 'gemini-nano-banana-3' : 'gpt-image-1');
 
 if (dryRun) {
   console.log(JSON.stringify({
@@ -139,10 +187,14 @@ if (dryRun) {
     provider,
     model,
     project: gcpProject || null,
-    aspect: aspect || 'preserve-input',
+    aspect: maskPath ? 'locked-to-base-image' : (aspect || 'preserve-input'),
+    imageSize: imageSize || 'default-1K',
+    background: background || 'default',
+    mask: maskPath,
     rect,
     input: inputPath,
     out: outPath,
+    outDir,
     mimeType,
     prompt,
   }, null, 2));
@@ -162,26 +214,51 @@ if (provider === 'openai' && !openaiKey) {
   console.error('OPENAI_API_KEY is required when using --provider openai.');
   process.exit(1);
 }
+if (provider === 'openai' && (mode === 'decompose' || mode === 'cutout')) {
+  console.error(`--mode ${mode} requires Gemini Nano Banana 3 (--provider gemini or vertex).`);
+  process.exit(1);
+}
 
 const inputBuf = fs.readFileSync(inputPath);
+const maskBuf = maskPath ? fs.readFileSync(maskPath) : null;
 
 async function runGemini(isVertex = false) {
+  const imageConfig = {};
+  if (aspect && !maskPath) {
+    imageConfig.aspectRatio = aspect;
+  }
+  if (background) {
+    imageConfig.background = background;
+  }
+  if (imageSize && !(maskPath && (imageSize === '4K' || imageSize === '8K'))) {
+    imageConfig.imageSize = imageSize;
+  }
+
   const generationConfig = {
     responseModalities: ['TEXT', 'IMAGE'],
   };
-  if (aspect) {
-    generationConfig.imageConfig = { aspectRatio: aspect };
+  if (Object.keys(imageConfig).length > 0) {
+    generationConfig.imageConfig = imageConfig;
   }
+
+  const userParts = [{ text: prompt }];
+  if (maskBuf) {
+    userParts.push({
+      inlineData: { mimeType, data: inputBuf.toString('base64') },
+      imageMetadata: { referenceType: 'BASE_IMAGE' },
+    });
+    userParts.push({
+      inlineData: { mimeType: 'image/png', data: maskBuf.toString('base64') },
+      imageMetadata: { referenceType: 'MASK' },
+    });
+  } else {
+    userParts.push({
+      inlineData: { mimeType, data: inputBuf.toString('base64') },
+    });
+  }
+
   const payload = {
-    contents: [
-      {
-        role: 'user',
-        parts: [
-          { text: prompt },
-          { inlineData: { mimeType, data: inputBuf.toString('base64') } },
-        ],
-      },
-    ],
+    contents: [{ role: 'user', parts: userParts }],
     generationConfig,
   };
 
@@ -226,22 +303,31 @@ async function runGemini(isVertex = false) {
   if (!res.ok) {
     throw new Error(`${isVertex ? 'Vertex AI' : 'Gemini'} API error (${res.status}): ${JSON.stringify(body)}`);
   }
+
   const parts = body?.candidates?.[0]?.content?.parts || [];
-  let fallback = null;
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const part = parts[i];
+  const images = [];
+  const thoughtImages = [];
+  const texts = [];
+  for (const part of parts) {
+    if (part.text && !part.thought) texts.push(part.text);
     const inline = part.inlineData || part.inline_data;
     if (!inline?.data) continue;
-    const result = {
+    const item = {
       buffer: Buffer.from(inline.data, 'base64'),
       outMime: inline.mimeType || inline.mime_type || 'image/png',
-      usageMetadata: body?.usageMetadata ?? null,
     };
-    if (!part.thought) return result;
-    if (!fallback) fallback = result;
+    if (part.thought) thoughtImages.push(item);
+    else images.push(item);
   }
-  if (fallback) return fallback;
-  throw new Error(`${isVertex ? 'Vertex AI' : 'Gemini'} response contained no image part: ${JSON.stringify(body)}`);
+  const finalImages = images.length > 0 ? images : thoughtImages;
+  if (finalImages.length === 0) {
+    throw new Error(`${isVertex ? 'Vertex AI' : 'Gemini'} response contained no image part: ${JSON.stringify(body)}`);
+  }
+  return {
+    images: finalImages,
+    texts,
+    usageMetadata: body?.usageMetadata ?? null,
+  };
 }
 
 async function runOpenAI() {
@@ -250,6 +336,9 @@ async function runOpenAI() {
   form.append('model', model);
   form.append('prompt', prompt);
   form.append('image', new Blob([inputBuf], { type: mimeType }), path.basename(inputPath));
+  if (maskBuf) {
+    form.append('mask', new Blob([maskBuf], { type: 'image/png' }), path.basename(maskPath));
+  }
   if (aspect && sizeMap[aspect]) {
     form.append('size', sizeMap[aspect]);
   }
@@ -265,30 +354,99 @@ async function runOpenAI() {
   const item = body?.data?.[0];
   if (item?.b64_json) {
     return {
-      buffer: Buffer.from(item.b64_json, 'base64'),
-      outMime: 'image/png',
+      images: [{ buffer: Buffer.from(item.b64_json, 'base64'), outMime: 'image/png' }],
+      texts: [],
+      usageMetadata: null,
     };
   }
   if (item?.url) {
     const imgRes = await fetch(item.url);
     if (!imgRes.ok) throw new Error(`Failed downloading OpenAI result URL (${imgRes.status})`);
     return {
-      buffer: Buffer.from(await imgRes.arrayBuffer()),
-      outMime: imgRes.headers.get('content-type') || 'image/png',
+      images: [{
+        buffer: Buffer.from(await imgRes.arrayBuffer()),
+        outMime: imgRes.headers.get('content-type') || 'image/png',
+      }],
+      texts: [],
+      usageMetadata: null,
     };
   }
   throw new Error(`OpenAI response contained no image data: ${JSON.stringify(body)}`);
 }
 
+function tryExtractAlpha(pngPath, outMaskPath) {
+  const res = spawnSync('ffmpeg', [
+    '-y', '-v', 'error', '-i', pngPath,
+    '-vf', 'format=rgba,alphaextract',
+    outMaskPath,
+  ], { encoding: 'utf8' });
+  return res.status === 0;
+}
+
 const result = provider === 'openai' ? await runOpenAI() : await runGemini(provider === 'vertex');
-fs.mkdirSync(path.dirname(outPath), { recursive: true });
-fs.writeFileSync(outPath, result.buffer);
-console.log(JSON.stringify({
-  ok: true,
-  provider,
-  model,
-  out: outPath,
-  bytes: result.buffer.length,
-  mimeType: result.outMime,
-  usageMetadata: result.usageMetadata ?? null,
-}));
+
+if (mode === 'decompose') {
+  fs.mkdirSync(outDir, { recursive: true });
+  const savedLayers = [];
+  for (let i = 0; i < result.images.length; i++) {
+    const img = result.images[i];
+    const ext = extFromMime(img.outMime);
+    const filename = i === 0 ? `layer_0_bg${ext}` : `layer_${i}${ext}`;
+    const filePath = path.join(outDir, filename);
+    fs.writeFileSync(filePath, img.buffer);
+    let maskOut = null;
+    if (i > 0 && img.outMime === 'image/png') {
+      const candidateMask = path.join(outDir, `mask_layer_${i}.png`);
+      if (tryExtractAlpha(filePath, candidateMask)) {
+        maskOut = candidateMask;
+      }
+    }
+    savedLayers.push({
+      index: i,
+      role: i === 0 ? 'background' : `foreground_${i}`,
+      path: filePath,
+      maskPath: maskOut,
+      bytes: img.buffer.length,
+      mimeType: img.outMime,
+    });
+  }
+  if (outPath && result.images.length > 0) {
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, result.images[0].buffer);
+  }
+  console.log(JSON.stringify({
+    ok: true,
+    mode,
+    provider,
+    model,
+    layerCount: savedLayers.length,
+    layers: savedLayers,
+    out: outPath,
+    outDir,
+    texts: result.texts,
+    usageMetadata: result.usageMetadata ?? null,
+  }, null, 2));
+} else {
+  const chosen = result.images[result.images.length - 1];
+  const target = outPath || path.join(outDir, `out${extFromMime(chosen.outMime)}`);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, chosen.buffer);
+  let maskOut = null;
+  if (mode === 'cutout' && chosen.outMime === 'image/png') {
+    const candidateMask = target.replace(/\.[^.]+$/, '_mask.png');
+    if (tryExtractAlpha(target, candidateMask)) {
+      maskOut = candidateMask;
+    }
+  }
+  console.log(JSON.stringify({
+    ok: true,
+    mode,
+    provider,
+    model,
+    out: target,
+    maskOut,
+    bytes: chosen.buffer.length,
+    mimeType: chosen.outMime,
+    usageMetadata: result.usageMetadata ?? null,
+  }));
+}
