@@ -1,0 +1,152 @@
+{
+  "title": "Rincon Park Frenchie (v3)",
+  "description": "Nano Banana 3 native layer decomposition variant — Lemon strikes a pose at Rincon Park along the Embarcadero in bright afternoon sun.",
+  "exif": {
+    "camera": "Fujifilm X-S20",
+    "lens": "Tamron 17-70mm f/2.8 Di III-A VC RXD",
+    "focalLength": "17mm",
+    "aperture": "ƒ/2.8",
+    "shutter": "1/4700s",
+    "iso": "ISO 320",
+    "date": "May 30, 2026"
+  },
+  "subtitle": "3D Pixel Diorama (Nano Banana 3) · Drag to orbit · Tap for the original photo",
+  "grid": {
+    "targetPixels": 153600
+  },
+  "palette": {
+    "count": 255,
+    "pinnedAccents": [
+      "#66a6d8",
+      "#fffdf2",
+      "#c63c3a",
+      "#7db5a4",
+      "#f5ede2",
+      "#1b191d"
+    ]
+  },
+  "depthMap": {
+    "image": "depth.png",
+    "bgImage": "bg_depth.png",
+    "zFar": -2.55,
+    "zNear": 0.28,
+    "levels": 95,
+    "rimRepairPx": 3,
+    "smoothRadius": 2,
+    "colorSigma": 32,
+    "heroFlatten": 0.25
+  },
+  "cutout": {
+    "enabled": false,
+    "growPx": 3,
+    "closePx": 1,
+    "fgDistSq": 280,
+    "bgDistSq": 90
+  },
+  "layers": [
+    {
+      "id": "park_backdrop",
+      "isHero": false,
+      "z": -2.6,
+      "depth": 0.5,
+      "rect": [0, 0, 1, 1]
+    },
+    {
+      "id": "frenchie",
+      "isHero": true,
+      "plateRemoved": true,
+      "z": -0.15,
+      "depth": 0.32,
+      "maskImage": "mask_hero.png",
+      "maskThreshold": 128
+    }
+  ],
+  "bgFill": {
+    "regions": [
+      {
+        "vMin": 0,
+        "vMax": 0.62,
+        "layerId": "park_backdrop",
+        "mode": "nearest",
+        "maxSearchPx": 32
+      },
+      {
+        "vMin": 0.62,
+        "vMax": 1,
+        "layerId": "park_backdrop",
+        "mode": "nearest",
+        "maxSearchPx": 28
+      }
+    ]
+  },
+  "effects": {
+    "breathing": {
+      "amplitude": 0,
+      "speed": 1
+    },
+    "cloudDrift": {
+      "layerId": "park_backdrop",
+      "maskImage": "mask_sky.png",
+      "speed": 0.011,
+      "lowMult": 1,
+      "horizonV": 0.46,
+      "topFadeV": [0.118, 0.122],
+      "z": -2.62
+    },
+    "motes": {
+      "count": 16,
+      "colorA": "#fff2b8",
+      "colorB": "#d8f0ff",
+      "zMin": -1.6,
+      "zMax": 0.1
+    },
+    "blinks": [
+      {
+        "rect": [0.5192, 0.5561, 0.5685, 0.5729],
+        "lidSample": [0.5445, 0.5529],
+        "shadowSample": [0.5445, 0.576],
+        "lidHex": "#c9b29c",
+        "lashHex": "#241b15",
+        "lashRowOffset": 2,
+        "layerId": "frenchie",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.12
+      },
+      {
+        "rect": [0.6094, 0.5529, 0.643, 0.5745],
+        "lidSample": [0.6262, 0.5497],
+        "shadowSample": [0.6262, 0.577],
+        "lidHex": "#b69c88",
+        "lashHex": "#241b15",
+        "lashRowOffset": 2,
+        "layerId": "frenchie",
+        "intervalMin": 3.2,
+        "intervalMax": 5.8,
+        "duration": 0.12
+      }
+    ],
+    "sparkles": [
+      { "pos": [0.5901, 0.6899], "z": 0.08, "color": "#fff6d8", "phase": 0 },
+      { "pos": [0.4724, 0.504], "z": 0.08, "color": "#fff6d8", "phase": 1.7 },
+      { "pos": [0.4712, 0.5938], "z": 0.08, "color": "#fff6d8", "phase": 3.4 },
+      { "pos": [0.601, 0.5433], "z": 0.08, "color": "#fff6d8", "phase": 5.1 }
+    ]
+  },
+  "ui": {
+    "frontLabel": "Portrait",
+    "bgColor": "#0c0f14",
+    "fogColor": "#10151c"
+  },
+  "lighting": {
+    "ambientColor": "#fffaf4",
+    "ambientIntensity": 2.42,
+    "keyColor": "#fff1d8",
+    "keyIntensity": 0.72
+  },
+  "presets": {
+    "portrait": { "pos": [0, 0, 9.85], "target": [0, 0, 0] },
+    "tilt": { "pos": [1.15, 0.28, 8.9], "target": [-0.02, -0.02, -0.4] },
+    "wide": { "pos": [-1.05, 0.36, 11.4], "target": [0.05, 0, -0.75] }
+  }
+}
