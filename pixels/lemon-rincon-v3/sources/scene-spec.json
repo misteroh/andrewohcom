@@ -1,6 +1,6 @@
 {
   "title": "Rincon Park Frenchie (v3)",
-  "description": "Nano Banana 3 native layer decomposition variant — Lemon strikes a pose at Rincon Park along the Embarcadero in bright afternoon sun.",
+  "description": "Nano Banana 3 native 3-layer decomposition variant — Lemon strikes a pose in front of Cupid's Span at Rincon Park along the Embarcadero.",
   "exif": {
     "camera": "Fujifilm X-S20",
     "lens": "Tamron 17-70mm f/2.8 Di III-A VC RXD",
@@ -49,7 +49,18 @@
       "isHero": false,
       "z": -2.6,
       "depth": 0.5,
+      "plateImage": "backdrop_plate.jpg",
+      "depthImage": "backdrop_depth.png",
       "rect": [0, 0, 1, 1]
+    },
+    {
+      "id": "cupids_span",
+      "isHero": false,
+      "z": -0.95,
+      "depth": 0.34,
+      "maskImage": "mask_arrow.png",
+      "maskThreshold": 128,
+      "minComponentPx": 8
     },
     {
       "id": "frenchie",
@@ -62,6 +73,11 @@
     }
   ],
   "bgFill": {
+    "shadowZones": [
+      {
+        "rect": [0.08, 0.74, 0.60, 0.92]
+      }
+    ],
     "regions": [
       {
         "vMin": 0,
@@ -90,7 +106,7 @@
       "speed": 0.011,
       "lowMult": 1,
       "horizonV": 0.46,
-      "topFadeV": [0.118, 0.122],
+      "topFadeV": [0.11, 0.16],
       "z": -2.62
     },
     "motes": {
@@ -102,10 +118,10 @@
     },
     "blinks": [
       {
-        "rect": [0.5192, 0.5561, 0.5685, 0.5729],
-        "lidSample": [0.5445, 0.5529],
-        "shadowSample": [0.5445, 0.576],
-        "lidHex": "#c9b29c",
+        "rect": [0.5204, 0.5569, 0.5685, 0.5769],
+        "lidSample": [0.5445, 0.5537],
+        "shadowSample": [0.5445, 0.578],
+        "lidHex": "#8b7156",
         "lashHex": "#241b15",
         "lashRowOffset": 2,
         "layerId": "frenchie",
@@ -114,10 +130,10 @@
         "duration": 0.12
       },
       {
-        "rect": [0.6094, 0.5529, 0.643, 0.5745],
-        "lidSample": [0.6262, 0.5497],
-        "shadowSample": [0.6262, 0.577],
-        "lidHex": "#b69c88",
+        "rect": [0.6094, 0.5529, 0.643, 0.5761],
+        "lidSample": [0.62, 0.549],
+        "shadowSample": [0.62, 0.578],
+        "lidHex": "#744a2b",
         "lashHex": "#241b15",
         "lashRowOffset": 2,
         "layerId": "frenchie",

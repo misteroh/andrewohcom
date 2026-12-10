@@ -78,17 +78,18 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal, extendVal, hasMask
   let base;
   if (modeVal === 'pixel-art') {
     base =
-      `Redraw this reference photo from scratch as authentic 16-bit SNES / GBA era pixel art ` +
-      `(${aspectHint}, zero borders, zero frames, zero text or watermarks) on a chunky low-resolution logical pixel grid ` +
-      `(around 280x220 art pixels scaled up with crisp nearest-neighbor 3x3 or 4x4 square pixel blocks, zero anti-aliasing, ` +
-      `zero smooth vector lines, zero cel-shading or posterize filter, and zero photographic Gaussian blur).${extendHint} ` +
-      `Every single element — foreground subject, hair, skin, clothes, background architecture, people, foliage, grass, ` +
-      `sky, and clouds — MUST be built out of chunky, clearly visible stair-stepped square pixel blocks with intentional ` +
-      `hand-placed pixel clusters, classic subtle dithering, a warm cohesive ~64-128 color retro game palette, and crisp ` +
-      `dark hue-shifted 1-art-pixel outlines around forms (similar to classic SNES RPG / Coffee Talk / Eastward / Owlboy pixel art). ` +
-      `Faithfully preserve the layout, lighting, pose, expression, and likeness, while re-illustrating background elements ` +
-      `(including lights, brickwork, buildings, and foliage) as crisp pixel-art sprites and glowing pixel orbs rather than ` +
-      `blurry photographic bokeh. Omit loose distracting clutter (such as stray cables or power cords) if present.`;
+      `Completely re-illustrate this entire reference photo from scratch as a charming, hand-drawn 16-bit SNES / GBA ` +
+      `indie-game pixel-art painting in the exact visual style of Coffee Talk, Eastward, and A Space for the Unbound ` +
+      `(${aspectHint}, zero borders, zero frames, zero text or watermarks).${extendHint} ` +
+      `CRITICAL: Lock EVERY single object — foreground subjects, skin/fur, hair, clothing, furniture, railings, grass/floor, ` +
+      `architecture, distant buildings/people, lights, sky, and clouds — onto ONE uniform chunky logical pixel grid ` +
+      `(crisp visible square pixel blocks everywhere, zero smooth anti-aliased vector lines, zero anime cel-art outlines). ` +
+      `Shade with clean, flat, intentional hand-placed pixel clusters and smooth warm cohesive color bands — ` +
+      `NO checkerboard or Bayer dithering noise on skin or fur, NO photographic lens blur or hazy bokeh, NO pixelated-photo ` +
+      `filter, and NO harsh heavy black sticker outlines. Use subtle warm hue-shifted selective outlines (sel-out) and rich, ` +
+      `vibrant lighting while faithfully preserving layout, pose, expression, and likeness. Re-illustrate background elements ` +
+      `(bricks, diners, foliage, lights, skyline) as crisp hand-drawn pixel art rather than blurry photos. ` +
+      `Omit loose distracting clutter (such as stray cables or power cords) if present.`;
   } else if (modeVal === 'bg-plate') {
     if (hasMask) {
       base =

@@ -83,6 +83,10 @@
     }
   ],
   "bgFill": {
+    "shadowZones": [
+      { "rect": [0.30, 0.82, 0.62, 0.94], "maxPlateToRim": 8000 },
+      { "rect": [0.64, 0.72, 0.99, 0.86], "maxPlateToRim": 8000 }
+    ],
     "regions": [
       {
         "vMin": 0,
@@ -124,10 +128,10 @@
     },
     "blinks": [
       {
-        "rect": [0.4621, 0.4398, 0.4858, 0.4537],
-        "lidSample": [0.4744, 0.4356],
-        "shadowSample": [0.4744, 0.4356],
-        "lidHex": "#c89f82",
+        "rect": [0.4612, 0.4366, 0.4858, 0.4601],
+        "lidSample": [0.4735, 0.4324],
+        "shadowSample": [0.4735, 0.4324],
+        "lidHex": "#cda080",
         "lashHex": "#120d10",
         "lashRowOffset": 2,
         "layerId": "lemon_and_chairs",
@@ -136,10 +140,10 @@
         "duration": 0.12
       },
       {
-        "rect": [0.5057, 0.442, 0.5198, 0.4555],
-        "lidSample": [0.511, 0.436],
-        "shadowSample": [0.511, 0.436],
-        "lidHex": "#dcc3a8",
+        "rect": [0.5057, 0.4377, 0.5227, 0.459],
+        "lidSample": [0.509, 0.435],
+        "shadowSample": [0.509, 0.435],
+        "lidHex": "#ebc2aa",
         "lashHex": "#120d10",
         "lashRowOffset": 2,
         "layerId": "lemon_and_chairs",

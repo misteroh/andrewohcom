@@ -1,15 +1,14 @@
 # Balcony Lemon (v3 — Nano Banana 3)
 
 ## Pipeline Comparison vs Original (`lemon-balcony`)
-- **Pixel art (`gemini-nano-banana-3`, `--mode pixel-art`)**: `1056×939`, sharper wicker weave on the ottoman & armchair, crisp folding red bistro chair, and clean San Francisco hillside + wooden slats.
+- **Pixel art (`gemini-nano-banana-3`, `--mode pixel-art` via AI Studio `GOOGLE_GENAI_API_KEY`)**: `1056×939`, generated with the uniform chunky pixel-grid *Coffee Talk / Eastward* prompt (no Bayer dithering, no photo bokeh blur, sel-out shading), preserving crisp wooden deck slats, red folding bistro chair, wicker furniture, Sutro Tower, and hillside neighborhood.
 - **Native 4-layer decomposition (`gemini-nano-banana-3`, `--mode decompose`)**:
-  - In a single API call (`~22s`), Nano Banana 3 returned 4 pixel-exact (`1056×939`) aligned layers:
-    - `layer_0_bg.jpg`: complete San Francisco hillside + neighborhood houses with the entire balcony railing, deck floor, furniture, dog, and left door frame cleanly removed and inpainted (`1.54 / 255` raw unoccluded RGB drift).
-    - `layer_1.png`: every vertical wooden railing slat, top rail, string-light wire, and the full wooden deck floor (including under the ottoman and chairs) on native RGBA transparency.
-    - `layer_2.png`: Lemon on the ottoman, red folding bistro chair + wooden side table (with transparent leg gaps), and brown wicker armchair on native RGBA transparency.
-    - `layer_3.png`: far-left cream vertical door/wall frame on native RGBA transparency.
-  - Replaced the entire manual slat-masking + multi-pass LaMa inpainting workflow of the original `lemon-balcony`.
+  - `1056×939` aligned layers (`2.35 / 255` mean unoccluded RGB drift):
+    - `scenic_backdrop` (`backdrop_plate.jpg`): San Francisco hillside, twin peaks / Sutro Tower, and sky cleanly separated from foreground balcony geometry.
+    - `balcony_midground` (`bg_plate.jpg`): wooden railing slats, top rail, string-light wires, and shadow-free wooden deck floor (`bg_depth.png` plane-smoothed `60,651` px and extended cleanly behind the left door edge).
+    - `lemon_and_chairs`: Lemon on the ottoman, red bistro chair + table, and wicker armchair (`plateRemoved: true`, hero-zone `shadowZones` attached cleanly onto the deck).
+    - `door_frame`: far-left cream door/wall frame (`z: +0.24`, `u <= 0.021`).
 - **Build & QA**:
-  - Grid: `416×368`, `255` colors, `253,202` voxels (`extraBgVoxels: 100,114`), `noSubjectHoles: 0`, `bgSeamWarning: false`, `floatingWarning: false` (`p20ContactDz: 0.034`).
-  - Clamped upper-left pine tree depth in `backdrop_depth.png` (`max = 95`) to reduce sky-boundary cracks during orbit.
-  - Fast per-eye blinks (`duration: 0.12s`) with sampled matte eyelid colors (`#c89f82`, `#dcc3a8`).
+  - Grid: `416×368`, `255` palette colors, `253,709` voxels (`extraBgVoxels: 100,621`), `noSubjectHoles: 0`, `plateRepaired: 344`, `seamCleaned: 1808`, `shadowAttached: 528`, `bgSeamJumpPixels: 0` (`bgSeamWarning: false`).
+  - Grounding & Orbits: `floatingWarning: false` (`p20ContactDz: 0.069`, `medianContactDz: 0.308`), `bgCrackPixels`: `2869` (standard 9-view orbit sheet), `1594` (hero zoom), `4153` (`--hide-subject --highlight-cracks`), `4276` (hard orbit).
+  - Effects: `cloudDrift` sky clouds (`mask_sky.png`), `4` sparkles, sunlit motes, and `0.12s` per-eye blinks (`#cda080`, `#ebc2aa`).

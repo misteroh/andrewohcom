@@ -94,10 +94,10 @@
     },
     "blinks": [
       {
-        "rect": [0.438, 0.351, 0.473, 0.377],
-        "lidSample": [0.45, 0.336],
-        "shadowSample": [0.45, 0.336],
-        "lidHex": "#d69981",
+        "rect": [0.435, 0.3441, 0.4806, 0.3824],
+        "lidSample": [0.448, 0.342],
+        "shadowSample": [0.448, 0.342],
+        "lidHex": "#e29f79",
         "lashHex": "#161418",
         "lashRowOffset": 2,
         "layerId": "portrait_hero",
