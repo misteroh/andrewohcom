@@ -17,7 +17,7 @@ Turn any reference photo into an interactive, multi-layered Three.js (`0.170.0`)
 
 - `node` (`>= 18`), `ffmpeg`, and `ffprobe` available in `PATH`.
 - An image-viewing tool (to inspect reference photos, generated art, and preview masks).
-- An image-generation capability: either a built-in image tool/subagent **or** the bundled [generate_assets.mjs](./scripts/generate_assets.mjs) CLI with `GEMINI_API_KEY` / `GOOGLE_API_KEY` or `OPENAI_API_KEY` set (or ask the user to supply both images if neither is available).
+- The bundled [generate_assets.mjs](./scripts/generate_assets.mjs) CLI (`gemini-nano-banana-3`) with `GEMINI_API_KEY` / `GOOGLE_API_KEY` / `VERTEX_API_KEY` (or `OPENAI_API_KEY`) set. Do **not** use built-in Antigravity `generate_image` / `image-generator` tools.
 - Optional: a browser automation / Chrome DevTools integration (for live WebGL inspection).
 
 ## Repository Source Convention (`<target-dir>/sources/`)
@@ -73,7 +73,7 @@ node "<skill-dir>/scripts/generate_assets.mjs" \
 
 For portrait photos (`H > W`, e.g. `3:4` or `4:5`), default to `--aspect 2:3 --extend auto` (or `--extend top` / `--extend bottom` / `--extend both` depending on whether extra sky/ceiling above or floor/ground below looks better) so the AI naturally outpaints the top and/or bottom instead of cropping the sides or squashing the subject.
 
-> **Selection & Canonical Prompt Rule:** Prefer running [generate_assets.mjs](./scripts/generate_assets.mjs) directly (which defaults to `gemini-nano-banana-3`) whenever `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `VERTEX_API_KEY`, or `OPENAI_API_KEY` is set in the shell. When no API key is configured and you delegate to Antigravity's built-in `image-generator` subagent instead, **do not ad-lib a new style prompt** — run `generate_assets.mjs` with `--dry-run` first (for `--mode pixel-art`, `--mode decompose`, or `--mode bg-plate`) and pass its exact printed prompt to `image-generator` so the cozy indie-game palette, warm harmonious shading, and clean sel-out edge style stay identical across both paths.
+> **Mandatory Image-Generation Rule:** **Always** generate all pixel art, layer decompositions, cutouts, and background plates via [generate_assets.mjs](./scripts/generate_assets.mjs) (`gemini-nano-banana-3` using `GEMINI_API_KEY` / `GOOGLE_API_KEY` / `VERTEX_API_KEY`, or `OPENAI_API_KEY`). **Never** use Antigravity's built-in `generate_image` tool or `image-generator` subagent — they do not expose `gemini-nano-banana-3`, native RGBA layer decomposition, or binary hard-mask editing. If no API key is configured in the environment, stop and prompt the user for `GEMINI_API_KEY` rather than falling back.
 >
 > **Structured `--extra` Scene Breakdown:** After inspecting `reference.jpg` in Step 1, write `--extra` as a rich, structured breakdown rather than a one-sentence summary: (1) **Subject & Pose** (likeness, expression, gaze, hands/paws), (2) **Hair, Clothing & Small Accents** (jewelry, glasses, hats/berets, patterns, textures to keep crisp), and (3) **Background Zones** (left/right/sky/foreground elements, lighting mood, and natural bokeh/atmosphere).
 
