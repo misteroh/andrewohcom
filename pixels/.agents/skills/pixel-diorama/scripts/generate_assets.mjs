@@ -78,18 +78,17 @@ function defaultPrompt(modeVal, aspectVal, extraVal, rectVal, extendVal, hasMask
   let base;
   if (modeVal === 'pixel-art') {
     base =
-      `Create a cute, charming, cozy high-resolution indie-game pixel-art illustration ` +
-      `(similar to Coffee Talk / A Space for the Unbound) based faithfully on this reference photo ` +
-      `(${aspectHint}, zero borders, zero frames, zero text or watermarks, crisp square pixel blocks, ` +
-      `clean intentional pixel clusters, cohesive ~256-color palette, warm harmonious shading, and subtle ` +
-      `cute stylization).${extendHint} Re-illustrate the scene cleanly on a pixel grid rather than applying a flat ` +
-      `pixelated-photo filter. Faithfully preserve the layout, lighting, natural skin tones, pose, expression, ` +
-      `and likeness, rendering foreground subjects with crisp pixel detail while keeping the background's ` +
-      `atmospheric depth-of-field softness. Omit loose distracting clutter (such as stray cables) if present. ` +
-      `Keep subject edges clean, natural, and well-defined using subtle hue-shifted pixel shading ` +
-      `(selective outlining / sel-out) that integrates harmonically with the scene lighting — avoid harsh black ` +
-      `outlines, jarring sticker-like hard cutouts, or blurry photographic halo fringes. Render fine details ` +
-      `(hair, rim-lights, ears, paws/feet, crystal glassware) cleanly and delicately.`;
+      `Redraw this reference photo from scratch as authentic 16-bit SNES / GBA era pixel art ` +
+      `(${aspectHint}, zero borders, zero frames, zero text or watermarks) on a chunky low-resolution logical pixel grid ` +
+      `(around 280x220 art pixels scaled up with crisp nearest-neighbor 3x3 or 4x4 square pixel blocks, zero anti-aliasing, ` +
+      `zero smooth vector lines, zero cel-shading or posterize filter, and zero photographic Gaussian blur).${extendHint} ` +
+      `Every single element — foreground subject, hair, skin, clothes, background architecture, people, foliage, grass, ` +
+      `sky, and clouds — MUST be built out of chunky, clearly visible stair-stepped square pixel blocks with intentional ` +
+      `hand-placed pixel clusters, classic subtle dithering, a warm cohesive ~64-128 color retro game palette, and crisp ` +
+      `dark hue-shifted 1-art-pixel outlines around forms (similar to classic SNES RPG / Coffee Talk / Eastward / Owlboy pixel art). ` +
+      `Faithfully preserve the layout, lighting, pose, expression, and likeness, while re-illustrating background elements ` +
+      `(including lights, brickwork, buildings, and foliage) as crisp pixel-art sprites and glowing pixel orbs rather than ` +
+      `blurry photographic bokeh. Omit loose distracting clutter (such as stray cables or power cords) if present.`;
   } else if (modeVal === 'bg-plate') {
     if (hasMask) {
       base =
